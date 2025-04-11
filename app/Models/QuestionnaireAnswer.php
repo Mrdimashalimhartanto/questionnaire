@@ -10,7 +10,6 @@ class QuestionnaireAnswer extends Model
     use HasFactory;
 
     protected $table = 'questionnaire_answers';
-
     protected $fillable = [
         'questionnaire_id',
         'answers_json',
