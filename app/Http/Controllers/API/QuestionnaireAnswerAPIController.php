@@ -9,9 +9,9 @@ use App\Models\QuestionnaireAnswer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
-class QuestionnaireAnswerController extends Controller
+class QuestionnaireAnswerAPIController extends Controller
 {
-    public function store(Request $request)
+    public function submitQuestionnaire(Request $request)
     {
         // ✅ Validasi hanya questionnaire_id & answers_json
         $validator = Validator::make($request->all(), [

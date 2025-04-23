@@ -1,23 +1,82 @@
 <?php
 
+use App\Http\Controllers\API\QuestionnaireAnswerAPIController;
+use App\Http\Controllers\API\QuestionnaireApiController;
 use App\Http\Controllers\API\UserController;
+use App\Http\Controllers\BrokerController;
 use App\Http\Controllers\QuestionnaireAnswerController;
 use App\Http\Controllers\QuestionnaireController;
+use App\Http\Controllers\QuestionnaireInstanceController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    // Login & Register
-    Route::post('register', [UserController::class, 'register']);
-    Route::post('login', [UserController::class, 'login']);
 
-    Route::middleware('auth:sanctum')->group(function () {
-        Route::get('users', [UserController::class, 'fetch']);
-        Route::post('logout', [UserController::class, 'logout']);
+    /**
+     * 🔐 Auth Routes (Public)
+     * POST /v1/register
+     * POST /v1/login
+     */
+    Route::controller(UserController::class)->group(function () {
+        Route::post('register', 'register');
+        Route::post('login', 'login');
     });
 
-    Route::get('questionnaires', [QuestionnaireController::class, 'index']);
-    Route::post('questionnaires', [QuestionnaireController::class, 'store']);
-    Route::get('questionnaires/{questionnaire_id}', [QuestionnaireController::class, 'show']);
-    Route::post('questionnaire-answers', [QuestionnaireAnswerController::class, 'store']);
+    /**
+     * 🔒 Protected Routes (Require Basic Auth)
+     */
+    Route::middleware('auth.basic')->group(function () {
+
+        /**
+         * 📋 Questionnaire Template Routes
+         * GET  /v1/all-questionnaires
+         * POST /v1/add-questionnaires
+         * GET  /v1/questionnaires/{questionnaire_id}
+         */
+        Route::controller(QuestionnaireAPIController::class)->group(function () {
+            Route::post('add-questionnaires', 'store');
+            Route::get('all-questionnaires', 'index');
+            Route::get('questionnaires/{questionnaire_id}', 'showQuestionnaireID');
+        });
+
+        /**
+         * 🧾 Questionnaire Instance Routes
+         * POST /v1/questionnaire-instances
+         * POST /v1/create-answers
+         * GET  /v1/questionnaire-instances/{qnr_id}
+         */
+        Route::controller(QuestionnaireInstanceController::class)->group(function () {
+            Route::post('questionnaire-instances', 'createFromTemplate');
+            Route::post('create-answers', 'submitQuestionnaire');
+            Route::get('questionnaire-instances/{qnr_id}', 'show');
+        });
+
+        /**
+         * 🤝 Broker Routes
+         * POST /v1/broker/create
+         * GET  /v1/broker/list
+         */
+        Route::controller(BrokerController::class)->group(function () {
+            Route::post('broker/create', 'create');
+            Route::get('broker/list', 'list');
+        });
+
+        /**
+         * 👤 User Routes
+         * GET  /v1/users
+         * POST /v1/logout
+         */
+        Route::controller(UserController::class)->group(function () {
+            Route::get('users', 'fetch');
+            Route::post('logout', 'logout');
+        });
+    });
 });
+
+/** ================================================================================================================= */
+// Route::middleware('auth:sanctum')->group(function () {
+//     Route::get('users', [UserController::class, 'fetch']);
+//     Route::post('logout', [UserController::class, 'logout']);
+// });
+
+

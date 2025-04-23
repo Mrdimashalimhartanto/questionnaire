@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Helpers\LogHelper;
 use App\Helpers\ResponseFormatter;
 use App\Models\Questionnaire;
+use App\Models\QuestionnaireInstance;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
 class QuestionnaireController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
         try {
             $questionnaires = Questionnaire::all();
@@ -117,6 +119,50 @@ class QuestionnaireController extends Controller
         } catch (Exception $e) {
             LogHelper::logQuestionnaireChange($id, 'delete_error', null, ['error' => $e->getMessage()]);
             return ResponseFormatter::error(null, 'Failed to delete questionnaire', 500);
+        }
+    }
+
+
+    // Create from template questionnaire
+    public function createFromTemplate(Request $request): JsonResponse
+    {
+        $request->validate([
+            'template_questionnaire_id' => 'required|string|exists:questionnaires,questionnaire_id',
+        ]);
+
+        try {
+            $template = Questionnaire::where('questionnaire_id', $request->template_questionnaire_id)->first();
+
+            $newInstance = QuestionnaireInstance::create([
+                'template_questionnaire_id' => $template->questionnaire_id,
+                'questionnaire_name' => $template->questionnaire_name,
+                'questionnaire_description' => $template->questionnaire_description,
+                'questionnaire_json' => $template->questionnaire_json,
+            ]);
+
+            $accessUrl = url('/questionnaire/' . $newInstance->qnr_id);
+
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: $newInstance->qnr_id,
+                action: 'create_from_template',
+                oldData: $template->toArray(),
+                newData: $newInstance->toArray()
+            );
+
+            return ResponseFormatter::success([
+                'questionnaire_id' => $newInstance->qnr_id,
+                'access_url' => $accessUrl,
+                'data' => $newInstance
+            ], 'Simulasi questionnaire berhasil dibuat dari template')->setStatusCode(201);
+        } catch (Exception $e) {
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: null,
+                action: 'create_from_template_error',
+                oldData: null,
+                newData: ['error' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::error(null, 'Gagal membuat questionnaire dari template', 500);
         }
     }
 }

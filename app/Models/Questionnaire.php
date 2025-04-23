@@ -40,7 +40,7 @@ class Questionnaire extends Model
     {
         $lastId = self::orderBy('id', 'desc')->first();
         $number = $lastId ? intval(substr($lastId->questionnaire_id, 5)) + 1 : 1;
-        return 'QNR-' . str_pad($number, 5, '0', STR_PAD_LEFT);
+        return 'QTC-' . str_pad($number, 5, '0', STR_PAD_LEFT);
     }
 
     public static function storeJson($questionnaire): void

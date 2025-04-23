@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class QuestionnaireInstance extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'qnr_id',
+        'template_questionnaire_id',
+        'questionnaire_name',
+        'questionnaire_description',
+        'questionnaire_json',
+    ];
+
+    protected $casts = [
+        'questionnaire_json' => 'array',
+    ];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($instance) {
+            $instance->qnr_id = self::generateQnrId();
+        });
+    }
+
+    public static function generateQnrId(): string
+    {
+        $last = self::where('qnr_id', 'like', 'QNR-%')->orderByDesc('id')->first();
+        $number = 0;
+
+        if ($last && preg_match('/QNR-(\d+)/', $last->qnr_id, $matches)) {
+            $number = (int) $matches[1];
+        }
+
+        return 'QNR-' . str_pad($number + 1, 5, '0', STR_PAD_LEFT);
+    }
+
+    public function template()
+    {
+        return $this->belongsTo(Questionnaire::class, 'template_questionnaire_id', 'questionnaire_id');
+    }
+}

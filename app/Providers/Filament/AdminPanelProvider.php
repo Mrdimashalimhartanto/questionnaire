@@ -20,6 +20,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Swis\Filament\Backgrounds\FilamentBackgroundsPlugin;
+use TomatoPHP\FilamentApi\FilamentAPIPlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -32,7 +33,7 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->registration()
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::Green,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
@@ -56,12 +57,12 @@ class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->plugins([
+                FilamentAPIPlugin::make(),
                 EasyFooterPlugin::make()
                 ->footerEnabled()
                 ->withFooterPosition('footer')
                 ->withSentence('FACINSURANCE - ASURANSI CIPUTRA INDONESIA')
-                ->withSentence(new HtmlString('<img src="https://static.cdnlogo.com/logos/l/23/laravel.svg" style="margin-right:.5rem;" alt="Laravel Logo" width="20" height="20"> FACINSURANCE - ASURANSI CIPUTRA INDONESIA'))
-                ->withGithub(showLogo: true, showUrl: true),
+                ->withSentence(new HtmlString('<img src="https://static.cdnlogo.com/logos/l/23/laravel.svg" style="margin-right:.5rem;" alt="Laravel Logo" width="20" height="20"> FACINSURANCE - ASURANSI CIPUTRA INDONESIA')),
                 FilamentBackgroundsPlugin::make()
                 ->remember(600),
             ])

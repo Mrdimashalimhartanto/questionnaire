@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-class QuestionnaireController extends Controller
+class QuestionnaireAPIController extends Controller
 {
     public function index()
     {

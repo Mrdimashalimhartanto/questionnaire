@@ -22,10 +22,10 @@ class QuestionnaireLogResource extends Resource
 
     protected static ?string $navigationGroup = 'Questionnaire';
 
-    public static function getNavigationBadge(): ?string
-    {
-        return static::getModel()::count();
-    }
+    // public static function getNavigationBadge(): ?string
+    // {
+    //     return static::getModel()::count();
+    // }
 
     public static function form(Form $form): Form
     {
@@ -39,7 +39,7 @@ class QuestionnaireLogResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('questionnaire_id'),
+                TextColumn::make('questionnaire_id')->label('Template Code'),
                 TextColumn::make('action'),
                 TextColumn::make('new_data'),
                 TextColumn::make('user_id'),

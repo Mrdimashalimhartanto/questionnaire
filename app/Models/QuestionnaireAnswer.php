@@ -11,6 +11,7 @@ class QuestionnaireAnswer extends Model
 
     protected $table = 'questionnaire_answers';
     protected $fillable = [
+        'qnr_id',
         'questionnaire_id',
         'answers_json',
     ];
