@@ -13,9 +13,11 @@ return new class extends Migration {
         Schema::create('brokers', function (Blueprint $table) {
             $table->id();
             $table->string('broker_id')->unique(); // format: BRK-00001
+            $table->string('broker_name');
+            $table->string('username');
+            $table->string('password');
             $table->string('api_key')->unique()->nullable();
             $table->string('secret_key')->nullable();
-            $table->string('broker_name');
             $table->timestamps();
         });
     }

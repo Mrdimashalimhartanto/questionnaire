@@ -4,13 +4,22 @@ namespace App\Models;
 
 use App\Helpers\LogHelper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\LogOptions;
 
 class Questionnaire extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['questionnaire_id', 'questionnaire_name', 'questionnaire_description', 'questionnaire_json'];
+    protected $fillable = [
+        'questionnaire_id',
+        'questionnaire_name',
+        'questionnaire_description',
+        'questionnaire_json',
+        'author', // 👈 Tambahin ini bro
+    ];
+
 
 
     protected $casts = [
@@ -22,7 +31,14 @@ class Questionnaire extends Model
         parent::boot();
 
         static::creating(function ($questionnaire) {
+
+            // Generate kode unik questionnaire_id
             $questionnaire->questionnaire_id = self::generateQuestionnaireId();
+
+            // Inject nama admin (login filament) ke kolom author
+            if (Auth::check()) {
+                $questionnaire->author = Auth::user()->name;
+            }
         });
 
         // Event: Ketika membuat data
@@ -61,5 +77,12 @@ class Questionnaire extends Model
     public function answers()
     {
         return $this->hasMany(QuestionnaireAnswer::class, 'questionnaire_id', 'questionnaire_id');
+    }
+
+
+    // ✅ Tambahkan relasi author ke user
+    public function author()
+    {
+        return $this->belongsTo(User::class, 'author');
     }
 }

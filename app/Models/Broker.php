@@ -4,12 +4,20 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\LogOptions;
 
 class Broker extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['broker_id', 'broker_name', 'api_key', 'secret_key'];
+    protected $fillable = [
+        'broker_id',
+        'broker_name',
+        'username',
+        'password',
+        'api_key',
+        'secret_key',
+    ];
 
     protected static function boot()
     {

@@ -2,6 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use Althinect\FilamentSpatieRolesPermissions\FilamentSpatieRolesPermissions;
+use App\Filament\Resources\QuestionnaireLogResource;
+use App\Filament\Resources\QuestionnaireResource;
 use Devonab\FilamentEasyFooter\EasyFooterPlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -20,7 +23,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Swis\Filament\Backgrounds\FilamentBackgroundsPlugin;
-use TomatoPHP\FilamentApi\FilamentAPIPlugin;
+use Rmsramos\Activitylog\ActivitylogPlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -57,14 +60,15 @@ class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->plugins([
-                FilamentAPIPlugin::make(),
+                \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
+                ActivitylogPlugin::make(),
                 EasyFooterPlugin::make()
-                ->footerEnabled()
-                ->withFooterPosition('footer')
-                ->withSentence('FACINSURANCE - ASURANSI CIPUTRA INDONESIA')
-                ->withSentence(new HtmlString('<img src="https://static.cdnlogo.com/logos/l/23/laravel.svg" style="margin-right:.5rem;" alt="Laravel Logo" width="20" height="20"> FACINSURANCE - ASURANSI CIPUTRA INDONESIA')),
+                    ->footerEnabled()
+                    ->withFooterPosition('footer')
+                    ->withSentence('FACINSURANCE - ASURANSI CIPUTRA INDONESIA')
+                    ->withSentence(new HtmlString('<img src="https://static.cdnlogo.com/logos/l/23/laravel.svg" style="margin-right:.5rem;" alt="Laravel Logo" width="20" height="20"> FACINSURANCE - ASURANSI CIPUTRA INDONESIA')),
                 FilamentBackgroundsPlugin::make()
-                ->remember(600),
+                    ->remember(600),
             ])
             ->authMiddleware([
                 Authenticate::class,

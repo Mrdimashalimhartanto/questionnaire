@@ -1,13 +1,10 @@
 <?php
 
-use App\Http\Controllers\API\QuestionnaireAnswerAPIController;
 use App\Http\Controllers\API\QuestionnaireApiController;
 use App\Http\Controllers\API\UserController;
 use App\Http\Controllers\BrokerController;
-use App\Http\Controllers\QuestionnaireAnswerController;
-use App\Http\Controllers\QuestionnaireController;
 use App\Http\Controllers\QuestionnaireInstanceController;
-use Illuminate\Http\Request;
+use App\Http\Middleware\AuthenticateBroker;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -66,12 +63,24 @@ Route::prefix('v1')->group(function () {
          * GET  /v1/users
          * POST /v1/logout
          */
-        Route::controller(UserController::class)->group(function () {
-            Route::get('users', 'fetch');
-            Route::post('logout', 'logout');
-        });
+        // Route::controller(UserController::class)->group(function () {
+        //     Route::get('users', 'fetch');
+        //     Route::post('logout', 'logout');
+        // });
     });
 });
+
+
+// Broker API Key Authenticated Route
+Route::middleware([AuthenticateBroker::class])
+    ->prefix('v1')
+    ->group(function (): void {
+        Route::controller(QuestionnaireAPIController::class)->group(function (): void {
+            Route::post(uri: 'broker/create-questionnaire', action: 'storeByBroker');
+        });
+    });
+
+
 
 /** ================================================================================================================= */
 // Route::middleware('auth:sanctum')->group(function () {

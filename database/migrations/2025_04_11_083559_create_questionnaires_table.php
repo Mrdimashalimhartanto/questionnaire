@@ -16,6 +16,7 @@ return new class extends Migration {
             $table->string('questionnaire_name');
             $table->text('questionnaire_description')->nullable();
             $table->longText('questionnaire_json')->nullable();
+            $table->string('author')->nullable();
             $table->timestamps();
         });
     }

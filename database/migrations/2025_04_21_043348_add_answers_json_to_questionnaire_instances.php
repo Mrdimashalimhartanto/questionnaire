@@ -21,7 +21,10 @@ return new class extends Migration {
     public function down(): void
     {
         Schema::table('questionnaire_instances', function (Blueprint $table) {
-            $table->json('answers_json')->nullable()->after('questionnaire_json');
+            if (Schema::hasColumn('questionnaire_instances', 'answers_json')) {
+                $table->dropColumn('answers_json');
+            }
         });
     }
+
 };

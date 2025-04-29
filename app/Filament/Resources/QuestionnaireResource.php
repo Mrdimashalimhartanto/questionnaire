@@ -3,9 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\QuestionnaireResource\Pages;
-use App\Filament\Resources\QuestionnaireResource\RelationManagers;
 use App\Models\Questionnaire;
-use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Section;
@@ -17,10 +15,9 @@ use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class QuestionnaireResource extends Resource
 {
@@ -82,6 +79,8 @@ class QuestionnaireResource extends Resource
                                                     5 => 'Yes or No with other question',
                                                     6 => 'Question type with child question',
                                                     7 => 'Yes or No question with nested questionnaire',
+                                                    // 8 => 'Image Upload', 
+
                                                 ])
                                                 ->required()
                                                 ->reactive(),
@@ -468,6 +467,7 @@ class QuestionnaireResource extends Resource
                 // TextColumn::make('id')->label('No'),
                 TextColumn::make('questionnaire_id')->searchable()->label('Questionnaire Template Code'),
                 TextColumn::make('questionnaire_name'),
+                TextColumn::make('author'),
                 TextColumn::make('questionnaire_description')
             ])
             ->filters([
@@ -475,12 +475,17 @@ class QuestionnaireResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\ViewAction::make(),
+                // Tables\Actions\ViewAction::make(),
 
-                // Action::make('detail')
-                //     ->modalWidth('6xl') // Ukuran modal diperbesar
-                //     ->modalContent(fn($record) => view('filament.pages.actions.questionnaire', ['record' => $record]))
-                //     ->button()
+                Action::make('Preview')
+                    ->label('Preview')
+                    ->icon('heroicon-o-eye')
+                    ->modalHeading('Preview Questionnaire')
+                    ->modalWidth('4xl')
+                    ->modalContent(fn($record) => view('filament.pages.actions.questionnaire', [
+                        'record' => $record,
+                    ]))
+                    ->button()
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

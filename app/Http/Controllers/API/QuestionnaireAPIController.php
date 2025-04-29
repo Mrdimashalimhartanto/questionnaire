@@ -9,6 +9,7 @@ use App\Models\Questionnaire;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -86,6 +87,9 @@ class QuestionnaireAPIController extends Controller
                 'questionnaire_json.*.nested_questions.*.nested_question' => 'nullable|string',
             ]);
 
+            // ✅ Ambil data broker dari request
+            $broker = $request->input('authenticated_broker');
+
 
             // Simpan ke database
             $questionnaire = Questionnaire::create([
@@ -93,6 +97,7 @@ class QuestionnaireAPIController extends Controller
                 'questionnaire_name' => $validated['questionnaire_name'],
                 'questionnaire_description' => $validated['questionnaire_description'] ?? '',
                 'questionnaire_json' => json_encode($validated['questionnaire_json'], JSON_UNESCAPED_UNICODE),
+                'author' => $broker->broker_name
             ]);
 
             // Logging
@@ -107,6 +112,75 @@ class QuestionnaireAPIController extends Controller
             return ResponseFormatter::error(null, 'Failed to create questionnaire', 500);
         }
     }
+
+
+    // Store untuk broker
+
+    public function storeByBroker(Request $request)
+    {
+        try {
+            // ✅ Ubah string JSON ke array jika perlu (support kiriman via frontend seperti Postman)
+            if (is_string($request->questionnaire_json)) {
+                $decoded = json_decode($request->questionnaire_json, true);
+
+                if (json_last_error() !== JSON_ERROR_NONE) {
+                    return response()->json([
+                        'message' => 'Invalid questionnaire_json format: ' . json_last_error_msg(),
+                    ], 422);
+                }
+
+                $request->merge(['questionnaire_json' => $decoded]);
+            }
+
+            // ✅ Validasi isi
+            $validated = $request->validate([
+                'questionnaire_name' => 'required|string|max:255',
+                'questionnaire_description' => 'nullable|string',
+                'questionnaire_json' => 'required|array|min:1',
+                'questionnaire_json.*.question_desc' => 'required|string',
+                'questionnaire_json.*.question_type' => 'required|string|in:1,2,3,4,5,6,7',
+            ]);
+
+            // ✅ Ambil broker dari middleware (inject melalui AuthenticateBroker)
+            $broker = $request->broker;
+
+            // ✅ Simpan ke database
+            $questionnaire = Questionnaire::create([
+                'questionnaire_id' => Str::uuid(),
+                'questionnaire_name' => $validated['questionnaire_name'],
+                'questionnaire_description' => $validated['questionnaire_description'] ?? '',
+                'questionnaire_json' => json_encode($validated['questionnaire_json'], JSON_UNESCAPED_UNICODE),
+                'author' => $broker->broker_name,
+            ]);
+
+            LogHelper::logQuestionnaireChange($questionnaire->id, 'create', null, $questionnaire->toArray());
+
+            return response()->json([
+                'message' => 'Questionnaire created successfully',
+                'data' => $questionnaire
+            ], 201);
+
+        } catch (ValidationException $e) {
+            LogHelper::logQuestionnaireChange(null, 'validation_failed', null, ['errors' => $e->errors()]);
+            return response()->json([
+                'message' => 'Validation failed',
+                'errors' => $e->errors()
+            ], 422);
+
+        } catch (Exception $e) {
+            Log::error('Failed to create questionnaire: '.$e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'request' => $request->all(),
+            ]);
+        
+            return response()->json([
+                'message' => 'Failed to create questionnaire',
+                'error' => $e->getMessage(), // sementara dibuka untuk debug
+            ], 500);
+        }
+        
+    }
+
 
     public function show($questionnaire_id)
     {
