@@ -5,16 +5,15 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use BezhanSalleh\FilamentShield\Traits\HasPanelShield;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Notifications\DatabaseNotification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\HasDatabaseNotifications;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\HasProfilePhoto;
 use Laravel\Sanctum\HasApiTokens;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Permission\Traits\HasRoles;
-
 class User extends Authenticatable
 {
     use HasApiTokens;
@@ -24,7 +23,7 @@ class User extends Authenticatable
     use HasProfilePhoto;
     use Notifiable;
     use HasRoles;
-    use LogsActivity;
+    // use HasDatabaseNotifications;
     use TwoFactorAuthenticatable;
 
     /**
@@ -76,12 +75,5 @@ class User extends Authenticatable
     public function ownedQuestionnaireIds(): array
     {
         return Questionnaire::whereJsonContains('questionnaire_json->created_by', $this->id)->pluck('questionnaire_id')->toArray();
-    }
-
-
-    public function getActivitylogOptions(): LogOptions
-    {
-        return LogOptions::defaults()
-            ->logOnly(['name', 'email']);
     }
 }

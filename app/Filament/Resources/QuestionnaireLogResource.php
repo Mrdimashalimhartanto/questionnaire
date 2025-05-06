@@ -18,7 +18,7 @@ class QuestionnaireLogResource extends Resource
 {
     protected static ?string $model = QuestionnaireLog::class;
 
-    protected static ?string $navigationIcon = 'heroicon-c-circle-stack';
+    protected static ?string $navigationIcon = 'heroicon-m-cog';
 
     protected static ?string $navigationGroup = 'Questionnaire';
 

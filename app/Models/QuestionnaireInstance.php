@@ -11,7 +11,8 @@ class QuestionnaireInstance extends Model
 
     protected $fillable = [
         'qnr_id',
-        'template_questionnaire_id',
+        'template_id',
+        'external_id',
         'questionnaire_name',
         'questionnaire_description',
         'questionnaire_json',

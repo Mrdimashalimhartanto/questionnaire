@@ -3,10 +3,10 @@
 namespace App\Models;
 
 use App\Helpers\LogHelper;
+use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
-use Spatie\Activitylog\LogOptions;
 
 class Questionnaire extends Model
 {
@@ -85,4 +85,5 @@ class Questionnaire extends Model
     {
         return $this->belongsTo(User::class, 'author');
     }
+
 }

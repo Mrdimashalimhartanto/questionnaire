@@ -13,14 +13,15 @@ return new class extends Migration {
         Schema::create('questionnaire_instances', function (Blueprint $table) {
             $table->id();
             $table->string('qnr_id')->unique(); // hasil generate seperti QNR-00001
-            $table->string('template_questionnaire_id'); // relasi ke template
+            $table->string('template_id'); // relasi ke template
+            $table->string('external_id')->nullable();
             $table->string('questionnaire_name');
             $table->text('questionnaire_description')->nullable();
             $table->json('questionnaire_json')->nullable();
             $table->timestamps();
 
             // Foreign key ke questionnaires table (template)
-            $table->foreign('template_questionnaire_id')
+            $table->foreign('template_id')
                 ->references('questionnaire_id')
                 ->on('questionnaires')
                 ->onDelete('cascade');
