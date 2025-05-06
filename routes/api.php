@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountAuthController;
 use App\Http\Controllers\API\BrokerApiController;
 use App\Http\Controllers\API\QuestionnaireApiController;
 use App\Http\Controllers\API\UserController;
@@ -13,7 +14,6 @@ Route::prefix('v1')->group(function () {
         Route::post('register', 'register');
         Route::post('login', 'login');
     });
-
     Route::middleware('auth.basic')->group(function () {
         Route::controller(QuestionnaireAPIController::class)->group(function () {
             Route::post('add-questionnaires', 'store');
@@ -21,7 +21,7 @@ Route::prefix('v1')->group(function () {
             Route::get('questionnaires/{questionnaire_id}', 'showQuestionnaireID');
         });
         Route::controller(QuestionnaireInstanceController::class)->group(function () {
-            Route::post('questionnaire-instances', 'createFromTemplate');
+            Route::post('questionnaire-instances', action: 'createFromTemplate');
             Route::post('create-answers', 'submitQuestionnaire');
             Route::get('questionnaire-instances/{qnr_id}', 'show');
         });
@@ -31,7 +31,6 @@ Route::prefix('v1')->group(function () {
         });
     });
 });
-
 
 // Broker API Key Authenticated Route
 Route::middleware([AuthenticateBroker::class])

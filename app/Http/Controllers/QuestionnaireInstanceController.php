@@ -87,6 +87,10 @@ class QuestionnaireInstanceController extends Controller
         return ResponseFormatter::success($instance, 'Jawaban berhasil disimpan');
     }
 
+
+
+
+    // submit yang digunakan oleh frontend untuk jawab questionnaire nya
     public function submitQuestionnaire(Request $request)
     {
         // ✅ Validasi hanya qnr_id & answers_json
@@ -103,8 +107,7 @@ class QuestionnaireInstanceController extends Controller
             ], 422);
         }
 
-
-        // ✅ Cegah submit ulang
+        // ✅ Cek apakah sudah pernah dijawab
         $existingAnswer = QuestionnaireAnswer::where('qnr_id', $request->qnr_id)->first();
         if ($existingAnswer) {
             return response()->json([
@@ -113,7 +116,7 @@ class QuestionnaireInstanceController extends Controller
             ], 409); // 409 Conflict
         }
 
-        // ✅ Ambil instance berdasarkan QNR ID
+        // ✅ Ambil instance
         $instance = QuestionnaireInstance::where('qnr_id', $request->qnr_id)->first();
 
         if (!$instance) {
@@ -123,14 +126,29 @@ class QuestionnaireInstanceController extends Controller
             ], 404);
         }
 
-        // ✅ Ambil template questionnaire
-        $template = Questionnaire::where('questionnaire_id', $instance->template_questionnaire_id)->first();
-
-        if (!$template || !$template->questionnaire_json) {
+        // ✅ Validasi apakah instance punya template_questionnaire_id
+        if (empty($instance->template_id)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Template questionnaire tidak ditemukan atau tidak memiliki struktur pertanyaan.',
+                'message' => 'Instance tidak memiliki template_questionnaire_id.',
+            ], 422);
+        }
+
+        // ✅ Ambil template questionnaire
+        $template = Questionnaire::where('questionnaire_id', $instance->template_id)->first();
+
+        if (!$template) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Template questionnaire tidak ditemukan.',
             ], 404);
+        }
+
+        if (empty($template->questionnaire_json)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Template questionnaire tidak memiliki struktur pertanyaan (questionnaire_json kosong).',
+            ], 422);
         }
 
         // ✅ Decode string JSON dari frontend atau generate default jika kosong
@@ -149,7 +167,7 @@ class QuestionnaireInstanceController extends Controller
             ], 422);
         }
 
-        // ✅ Validasi setiap jawaban (wajib ada 'question' dan 'answer')
+        // ✅ Validasi setiap jawaban
         foreach ($decodedAnswers as $index => $item) {
             if (!isset($item['question']) || !isset($item['answer'])) {
                 return response()->json([
@@ -160,13 +178,12 @@ class QuestionnaireInstanceController extends Controller
             }
         }
 
-        // ✅ Simpan ke DB (gunakan qnr_id sebagai pengikat instance)
+        // ✅ Simpan jawaban ke database
         $answer = QuestionnaireAnswer::create([
-            'qnr_id' => $request->qnr_id, // <== INI WAJIB
+            'qnr_id' => $request->qnr_id,
             'questionnaire_id' => $template->questionnaire_id,
             'answers_json' => json_encode($decodedAnswers),
         ]);
-
 
         return response()->json([
             'status' => 'success',
