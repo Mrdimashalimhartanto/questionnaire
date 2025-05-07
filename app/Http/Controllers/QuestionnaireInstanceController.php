@@ -37,7 +37,7 @@ class QuestionnaireInstanceController extends Controller
             $maskedQnrId = MaskHelper::encodeQnrId($instance->qnr_id);
 
             // ✅ Buat URL akses dengan masking ID
-            $accessUrl = url("/questionnaire/{$maskedQnrId}");
+            $accessUrl = url("https://questionnaire-v2.vercel.app/questionnaire/{$maskedQnrId}");
 
             // ✅ Logging
             LogHelper::logQuestionnaireChange(
@@ -90,7 +90,7 @@ class QuestionnaireInstanceController extends Controller
 
 
 
-    // submit yang digunakan oleh frontend untuk jawab questionnaire nya
+    //submit yang digunakan oleh frontend untuk jawab questionnaire nya
     public function submitQuestionnaire(Request $request)
     {
         // ✅ Validasi hanya qnr_id & answers_json
