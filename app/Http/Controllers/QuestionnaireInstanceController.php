@@ -67,12 +67,6 @@ class QuestionnaireInstanceController extends Controller
         }
     }
 
-    public function show($qnr_id)
-    {
-        $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->firstOrFail();
-        return ResponseFormatter::success($instance, 'Instance loaded');
-    }
-
     public function submitAnswer(Request $request, $qnr_id)
     {
         $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->firstOrFail();
@@ -190,5 +184,22 @@ class QuestionnaireInstanceController extends Controller
             'message' => 'Jawaban berhasil disimpan',
             'data' => $answer
         ], 201);
+    }
+
+    public function show($qnr_id)
+    {
+        $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->firstOrFail();
+
+        // ✅ Tambahkan flag apakah sudah dijawab
+        $isAnswered = QuestionnaireAnswer::where('qnr_id', $qnr_id)->exists();
+
+        // ✅ Gabungkan ke dalam response
+        $instanceWithFlag = $instance->toArray();
+        $instanceWithFlag['is_answered'] = $isAnswered;
+
+        return ResponseFormatter::success(
+            data: $instanceWithFlag,
+            message: 'Instance loaded'
+        );
     }
 }
