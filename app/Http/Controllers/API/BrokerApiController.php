@@ -115,7 +115,9 @@ class BrokerApiController extends Controller
             ]);
 
             // ✅ Buat masking URL
+            // $maskedQnrId = MaskHelper::encodeQnrId(qnrId: $instance->qnr_id);
             $maskedQnrId = MaskHelper::encodeQnrId($instance->qnr_id);
+
 
             // ✅ Buat URL dari vercell
             $accessUrl = env('FRONTEND_URL') . "/questionnaire/{$maskedQnrId}";

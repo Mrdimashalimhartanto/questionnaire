@@ -4,25 +4,25 @@ namespace App\Helpers;
 
 class MaskHelper
 {
-    // Tambahkan salt separator
-    private const SALT_SEPARATOR = '|';
-
-    // Encode dengan random salt
+    // Encrypt pakai AES sama dengan CryptoJS
     public static function encodeQnrId(string $qnrId): string
     {
-        $salt = bin2hex(random_bytes(4)); // misalnya "9a2c4f8d"
-        $data = $qnrId . self::SALT_SEPARATOR . $salt;
-        return base64_encode($data);
+        $key = env('QNR_ENCRYPT_KEY');
+        $iv = substr(md5($key), 0, 16);
+        return base64_encode(openssl_encrypt($qnrId, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv));
     }
 
-    // Decode hanya ambil bagian qnr_id
+
+    // Decrypt dari CryptoJS AES
     public static function decodeQnrId(string $encoded): string|bool
     {
+        $key = env('QNR_ENCRYPT_KEY');
+        $iv = substr(md5($key), 0, 16);
         $decoded = base64_decode($encoded);
         if (!$decoded)
             return false;
 
-        $parts = explode(self::SALT_SEPARATOR, $decoded);
-        return $parts[0] ?? false;
+        return openssl_decrypt($decoded, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv);
     }
+
 }
