@@ -7,22 +7,37 @@ class MaskHelper
     // Encrypt pakai AES sama dengan CryptoJS
     public static function encodeQnrId(string $qnrId): string
     {
-        $key = env('QNR_ENCRYPT_KEY');
-        $iv = substr(md5($key), 0, 16);
-        return base64_encode(openssl_encrypt($qnrId, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv));
+        $key = env('AES_SECRET_KEY'); // 32 karakter
+        $iv = env('AES_SECRET_IV');  // 16 karakter
+
+        $encrypted = openssl_encrypt(
+            $qnrId,
+            'AES-256-CBC',
+            $key,
+            OPENSSL_RAW_DATA,
+            $iv
+        );
+
+        return str_replace(['+', '/'], ['_', '-'], base64_encode($encrypted));
     }
 
-
-    // Decrypt dari CryptoJS AES
-    public static function decodeQnrId(string $encoded): string|bool
+    public static function decodeQnrId(string $encrypted): ?string
     {
-        $key = env('QNR_ENCRYPT_KEY');
-        $iv = substr(md5($key), 0, 16);
-        $decoded = base64_decode($encoded);
-        if (!$decoded)
-            return false;
+        $key = env('AES_SECRET_KEY');
+        $iv = env('AES_SECRET_IV');
 
-        return openssl_decrypt($decoded, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv);
+        $encrypted = str_replace(['_', '-'], ['+', '/'], $encrypted);
+        $encrypted = base64_decode($encrypted);
+
+        if (!$encrypted)
+            return null;
+
+        return openssl_decrypt(
+            $encrypted,
+            'AES-256-CBC',
+            $key,
+            OPENSSL_RAW_DATA,
+            $iv
+        ) ?: null;
     }
-
 }
