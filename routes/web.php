@@ -19,3 +19,12 @@ Route::middleware([
         return view('dashboard');
     })->name('dashboard');
 });
+
+Route::get('/debug/aes', function () {
+    return response()->json([
+        'key' => env('AES_SECRET_KEY'),
+        'key_length' => strlen(env('AES_SECRET_KEY')),
+        'iv' => env('AES_SECRET_IV'),
+        'iv_length' => strlen(env('AES_SECRET_IV')),
+    ]);
+});

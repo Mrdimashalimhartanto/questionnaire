@@ -114,14 +114,22 @@ class BrokerApiController extends Controller
                 'questionnaire_json' => $template->questionnaire_json,
             ]);
 
-            // ✅ Buat masking URL
-            // $maskedQnrId = MaskHelper::encodeQnrId(qnrId: $instance->qnr_id);
+            // ✅ Validasi qnr_id setelah insert
+            if (empty($instance->qnr_id)) {
+                throw new Exception("QNR ID kosong setelah create instance.");
+            }
+
+            // ✅ Mask QNR ID pakai AES
             $maskedQnrId = MaskHelper::encodeQnrId($instance->qnr_id);
 
+            // ✅ Ambil base URL frontend dari .env
+            $frontendUrl = env('FRONTEND_URL');
+            if (empty($frontendUrl)) {
+                throw new Exception("FRONTEND_URL tidak ditemukan di .env");
+            }
 
-            // ✅ Buat URL dari vercell
-            $accessUrl = env('FRONTEND_URL') . "/questionnaire/{$maskedQnrId}";
-            // $accessUrl = url("/questionnaire/{$maskedQnrId}");
+            // ✅ Build final URL
+            $accessUrl = "{$frontendUrl}/questionnaire/{$maskedQnrId}";
 
             // ✅ Simpan ke broker_questionnaire_logs
             BrokerQuestionnaire::create([
@@ -131,10 +139,11 @@ class BrokerApiController extends Controller
                 'question_template_code' => $template->questionnaire_id,
                 'questionnaire_url' => $accessUrl,
             ]);
-            // ✅ Return response
+
+            // ✅ Return success response
             return response()->json([
                 'code' => 200,
-                'status' => 'Success',
+                'status' => 'success',
                 'data' => [
                     'id' => $instance->id,
                     'eksternal_id' => $request->external_id,
@@ -142,6 +151,7 @@ class BrokerApiController extends Controller
                     'broker_id' => $broker->id,
                     'question_template_code' => $template->questionnaire_id,
                     'questionnaire_url' => $accessUrl,
+                    // 'masked_qnr_id' => $maskedQnrId, // ✅ tambahkan untuk test frontend
                 ]
             ], 200);
 
@@ -153,12 +163,19 @@ class BrokerApiController extends Controller
                 newData: ['error' => $e->getMessage()]
             );
 
+            Log::error('CREATE_TEMPLATE_FAILED', [
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
             return response()->json([
                 'code' => 500,
                 'status' => 'error',
                 'message' => 'Failed to create instance',
                 'data' => null,
+                'error' => $e->getMessage(), // ✅ tampilkan detail ke Postman
             ], 500);
         }
     }
+
 }

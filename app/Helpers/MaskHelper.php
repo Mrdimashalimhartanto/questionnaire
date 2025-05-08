@@ -4,40 +4,53 @@ namespace App\Helpers;
 
 class MaskHelper
 {
-    // Encrypt pakai AES sama dengan CryptoJS
     public static function encodeQnrId(string $qnrId): string
     {
-        $key = env('AES_SECRET_KEY'); // 32 karakter
-        $iv = env('AES_SECRET_IV');  // 16 karakter
+        $key = env('AES_SECRET_KEY');
+        $iv = env('AES_SECRET_IV');
+
+        if (strlen($key) !== 32 || strlen($iv) !== 16) {
+            throw new \Exception("Key harus 32 char & IV harus 16 char");
+        }
 
         $encrypted = openssl_encrypt(
             $qnrId,
-            'AES-256-CBC',
+            'aes-256-cbc',
             $key,
             OPENSSL_RAW_DATA,
             $iv
         );
 
-        return str_replace(['+', '/'], ['_', '-'], base64_encode($encrypted));
+        // Encode base64 + ubah jadi safe URL
+        return rtrim(strtr(base64_encode($encrypted), '+/', '_-'), '=');
     }
 
-    public static function decodeQnrId(string $encrypted): ?string
+    public static function decodeQnrId(string $encoded): ?string
     {
         $key = env('AES_SECRET_KEY');
         $iv = env('AES_SECRET_IV');
 
-        $encrypted = str_replace(['_', '-'], ['+', '/'], $encrypted);
-        $encrypted = base64_decode($encrypted);
+        if (strlen($key) !== 32 || strlen($iv) !== 16) {
+            throw new \Exception("Key harus 32 char & IV harus 16 char");
+        }
 
-        if (!$encrypted)
+        // Revert URL-safe base64 ke base64 standar
+        $base64 = strtr($encoded, '_-', '+/');
+        $base64 = str_pad($base64, strlen($base64) % 4 === 0 ? strlen($base64) : strlen($base64) + 4 - strlen($base64) % 4, '=', STR_PAD_RIGHT);
+
+        $decoded = base64_decode($base64, true);
+        if ($decoded === false) {
             return null;
+        }
 
-        return openssl_decrypt(
-            $encrypted,
-            'AES-256-CBC',
+        $decrypted = openssl_decrypt(
+            $decoded,
+            'aes-256-cbc',
             $key,
             OPENSSL_RAW_DATA,
             $iv
-        ) ?: null;
+        );
+
+        return $decrypted ?: null;
     }
 }
