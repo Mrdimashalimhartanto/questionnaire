@@ -23,6 +23,12 @@ class UserResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-s-users';
 
+
+    public static function getNavigationBadge(): ?string
+    {
+        return static::getModel()::count();
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -35,8 +41,6 @@ class UserResource extends Resource
                     ->required()
                     ->maxLength(255)
                     ->unique(ignoreRecord: true),
-                DateTimePicker::make('email_verified_at')
-                    ->nullable(),
                 TextInput::make('password')
                     ->password()
                     ->required()

@@ -14,58 +14,58 @@ use Illuminate\Support\Facades\Validator;
 
 class QuestionnaireInstanceController extends Controller
 {
-    public function createFromTemplate(Request $request)
-    {
-        // ✅ Validasi input
-        $request->validate([
-            'template_questionnaire_id' => 'required|string|exists:questionnaires,questionnaire_id',
-        ]);
+    // public function createFromTemplate(Request $request)
+    // {
+    //     // ✅ Validasi input
+    //     $request->validate([
+    //         'template_questionnaire_id' => 'required|string|exists:questionnaires,questionnaire_id',
+    //     ]);
 
-        try {
-            // ✅ Ambil data template berdasarkan questionnaire_id
-            $template = Questionnaire::where('questionnaire_id', $request->template_questionnaire_id)->firstOrFail();
+    //     try {
+    //         // ✅ Ambil data template berdasarkan questionnaire_id
+    //         $template = Questionnaire::where('questionnaire_id', $request->template_questionnaire_id)->firstOrFail();
 
-            // ✅ Buat instance baru berdasarkan template
-            $instance = QuestionnaireInstance::create([
-                'template_questionnaire_id' => $template->questionnaire_id,
-                'questionnaire_name' => $template->questionnaire_name,
-                'questionnaire_description' => $template->questionnaire_description,
-                'questionnaire_json' => $template->questionnaire_json,
-            ]);
+    //         // ✅ Buat instance baru berdasarkan template
+    //         $instance = QuestionnaireInstance::create([
+    //             'template_questionnaire_id' => $template->questionnaire_id,
+    //             'questionnaire_name' => $template->questionnaire_name,
+    //             'questionnaire_description' => $template->questionnaire_description,
+    //             'questionnaire_json' => $template->questionnaire_json,
+    //         ]);
 
-            // ✅ Generate masking QNR ID
-            $maskedQnrId = MaskHelper::encodeQnrId($instance->qnr_id);
+    //         // ✅ Generate masking QNR ID
+    //         $maskedQnrId = MaskHelper::encodeQnrId($instance->qnr_id);
 
-            // ✅ Buat URL akses dengan masking ID
-            $accessUrl = url("https://questionnaire-v2.vercel.app/questionnaire/{$maskedQnrId}");
+    //         // ✅ Buat URL akses dengan masking ID
+    //         $accessUrl = url("https://questionnaire-v2.vercel.app/questionnaire/{$maskedQnrId}");
 
-            // ✅ Logging
-            LogHelper::logQuestionnaireChange(
-                questionnaireIdOrCode: $instance->qnr_id,
-                action: 'create_from_template',
-                oldData: $template->toArray(),
-                newData: $instance->toArray()
-            );
+    //         // ✅ Logging
+    //         LogHelper::logQuestionnaireChange(
+    //             questionnaireIdOrCode: $instance->qnr_id,
+    //             action: 'create_from_template',
+    //             oldData: $template->toArray(),
+    //             newData: $instance->toArray()
+    //         );
 
-            // ✅ Return response
-            return ResponseFormatter::success([
-                'qnr_id' => $instance->qnr_id,
-                'access_url' => $accessUrl,
-                'data' => $instance,
-            ], 'Instance created successfully')->setStatusCode(201);
+    //         // ✅ Return response
+    //         return ResponseFormatter::success([
+    //             'qnr_id' => $instance->qnr_id,
+    //             'access_url' => $accessUrl,
+    //             'data' => $instance,
+    //         ], 'Instance created successfully')->setStatusCode(201);
 
-        } catch (\Exception $e) {
-            // ✅ Logging error
-            LogHelper::logQuestionnaireChange(
-                questionnaireIdOrCode: null,
-                action: 'create_from_template_error',
-                oldData: null,
-                newData: ['error' => $e->getMessage()]
-            );
+    //     } catch (\Exception $e) {
+    //         // ✅ Logging error
+    //         LogHelper::logQuestionnaireChange(
+    //             questionnaireIdOrCode: null,
+    //             action: 'create_from_template_error',
+    //             oldData: null,
+    //             newData: ['error' => $e->getMessage()]
+    //         );
 
-            return ResponseFormatter::error(null, 'Failed to create instance', 500);
-        }
-    }
+    //         return ResponseFormatter::error(null, 'Failed to create instance', 500);
+    //     }
+    // }
 
     public function submitAnswer(Request $request, $qnr_id)
     {
@@ -84,7 +84,7 @@ class QuestionnaireInstanceController extends Controller
 
 
 
-    //submit yang digunakan oleh frontend untuk jawab questionnaire nya
+    // TODO: submit yang digunakan oleh frontend untuk jawab questionnaire nya
     public function submitQuestionnaire(Request $request)
     {
         // ✅ Validasi hanya qnr_id & answers_json
@@ -179,12 +179,17 @@ class QuestionnaireInstanceController extends Controller
             'answers_json' => json_encode($decodedAnswers),
         ]);
 
+        // ✅ UPDATE is_answered = true di questionnaire_instances
+        $instance->is_answered = true;
+        $instance->save();
+
         return response()->json([
             'status' => 'success',
             'message' => 'Jawaban berhasil disimpan',
             'data' => $answer
         ], 201);
     }
+
 
     public function show($qnr_id)
     {

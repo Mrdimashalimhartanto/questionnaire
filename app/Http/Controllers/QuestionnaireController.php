@@ -165,4 +165,25 @@ class QuestionnaireController extends Controller
             return ResponseFormatter::error(null, 'Gagal membuat questionnaire dari template', 500);
         }
     }
+
+    public function getTemplateById($template_id)
+    {
+        $template = Questionnaire::where('questionnaire_id', $template_id)->first();
+
+        if (!$template) {
+            return response()->json([
+                'code' => 404,
+                'status' => 'error',
+                'message' => 'Template questionnaire tidak ditemukan.'
+            ], 404);
+        }
+
+        return response()->json([
+            'code' => 200,
+            'status' => 'success',
+            'data' => [
+                'questionnaire_json' => $template->questionnaire_json
+            ]
+        ]);
+    }
 }

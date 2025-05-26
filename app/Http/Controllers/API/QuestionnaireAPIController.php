@@ -9,7 +9,6 @@ use App\Models\Questionnaire;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -97,7 +96,8 @@ class QuestionnaireAPIController extends Controller
                 'questionnaire_name' => $validated['questionnaire_name'],
                 'questionnaire_description' => $validated['questionnaire_description'] ?? '',
                 'questionnaire_json' => json_encode($validated['questionnaire_json'], JSON_UNESCAPED_UNICODE),
-                'author' => $broker->broker_name
+                'author' => $broker->broker_name,
+                'is_created' => true
             ]);
 
             // Logging

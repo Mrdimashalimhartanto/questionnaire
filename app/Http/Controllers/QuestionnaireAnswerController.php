@@ -38,28 +38,31 @@ class QuestionnaireAnswerController extends Controller
         ], 201);
     }
 
-
-    public function show($questionnaire_id)
+    public function getByQnrId($qnr_id)
     {
-        $answers = QuestionnaireAnswer::where('questionnaire_id', $questionnaire_id)->get();
+        // 🔍 Validasi format QNR ID
+        if (!preg_match('/^QNR-\d{5}$/', $qnr_id)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Format QNR ID tidak valid. Contoh: QNR-00047',
+            ], 400);
+        }
+
+        // 🔍 Ambil data berdasarkan QNR ID
+        $answers = QuestionnaireAnswer::where('qnr_id', $qnr_id)->get();
 
         if ($answers->isEmpty()) {
-            return response()->json(['message' => 'Belum ada jawaban untuk questionnaire ini'], 404);
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Jawaban tidak ditemukan untuk QNR ID tersebut.',
+            ], 404);
         }
 
-        return response()->json(['data' => $answers], 200);
-    }
-
-    public function destroy($id)
-    {
-        $answer = QuestionnaireAnswer::find($id);
-
-        if (!$answer) {
-            return response()->json(['message' => 'Jawaban tidak ditemukan'], 404);
-        }
-
-        $answer->delete();
-
-        return response()->json(['message' => 'Jawaban berhasil dihapus'], 200);
+        // ✅ Response sukses
+        return response()->json([
+            'status' => 'success',
+            'qnr_id' => $qnr_id,
+            'answers' => $answers,
+        ]);
     }
 }

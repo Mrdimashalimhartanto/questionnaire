@@ -13,7 +13,7 @@ class Broker extends Model
     protected $fillable = [
         'broker_id',
         'broker_name',
-        'username',
+        'email',
         'password',
         'api_key',
         'secret_key',
@@ -37,5 +37,10 @@ class Broker extends Model
     protected static function generateRandomKey($length = 32)
     {
         return substr(bin2hex(random_bytes($length)), 0, $length);
+    }
+
+    public function questionnaireInstances()
+    {
+        return $this->hasMany(QuestionnaireInstance::class, 'broker_id');
     }
 }

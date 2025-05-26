@@ -13,13 +13,16 @@ class QuestionnaireInstance extends Model
         'qnr_id',
         'template_id',
         'external_id',
+        'broker_id',
         'questionnaire_name',
         'questionnaire_description',
         'questionnaire_json',
+        'is_answered'
     ];
 
     protected $casts = [
         'questionnaire_json' => 'array',
+        'is_answered' => 'boolean'
     ];
 
     protected static function boot()
@@ -47,4 +50,24 @@ class QuestionnaireInstance extends Model
     {
         return $this->belongsTo(Questionnaire::class, 'template_questionnaire_id', 'questionnaire_id');
     }
+
+    public function broker()
+    {
+        return $this->belongsTo(Broker::class);
+    }
+
+    public function answers()
+    {
+        return $this->hasMany(QuestionnaireAnswer::class, 'qnr_id');
+    }
+
+    public function questionnaire()
+    {
+        return $this->belongsTo(
+            Questionnaire::class,
+            'template_id',       // foreign key di table `questionnaire_instances`
+            'questionnaire_id'   // primary key di table `questionnaires`
+        );
+    }
+
 }

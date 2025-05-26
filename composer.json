@@ -10,9 +10,12 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
+        "barryvdh/laravel-dompdf": "^3.1",
         "bezhansalleh/filament-shield": "^3.3",
+        "darkaonline/l5-swagger": "^9.0",
         "devonab/filament-easy-footer": "^1.1",
         "filament/filament": "3.3",
+        "filament/infolists": "3.3",
         "filament/notifications": "3.3",
         "filament/widgets": "3.3",
         "laravel/framework": "^12.0",

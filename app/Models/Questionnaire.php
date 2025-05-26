@@ -18,6 +18,7 @@ class Questionnaire extends Model
         'questionnaire_description',
         'questionnaire_json',
         'author', // 👈 Tambahin ini bro
+        'is_created'
     ];
 
 
@@ -31,14 +32,16 @@ class Questionnaire extends Model
         parent::boot();
 
         static::creating(function ($questionnaire) {
-
             // Generate kode unik questionnaire_id
             $questionnaire->questionnaire_id = self::generateQuestionnaireId();
 
-            // Inject nama admin (login filament) ke kolom author
+            // Inject nama admin (Login Filament) ke kolom author
             if (Auth::check()) {
                 $questionnaire->author = Auth::user()->name;
             }
+
+            // ✅ Set status is_created otomatis
+            $questionnaire->is_created = true;
         });
 
         // Event: Ketika membuat data

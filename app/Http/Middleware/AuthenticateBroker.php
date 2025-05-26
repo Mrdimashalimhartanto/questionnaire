@@ -23,8 +23,8 @@ class AuthenticateBroker
         // ✅ Validasi jika header tidak dikirim
         if (!$apiKey || !$secretKey) {
             return response()->json([
+                'code' => 401,
                 'message' => 'API Key and Secret Key are required',
-                'code' => 401
             ], 401);
         }
 
@@ -36,13 +36,14 @@ class AuthenticateBroker
         // ❌ Jika tidak ditemukan, balikin error
         if (!$broker) {
             return response()->json([
-                'message' => 'Invalid API credentials',
-                'code' => 401
-            ], 401);
+                'code' => 403,
+                'message' => 'API Key or secret key is invalid',
+            ], 403);
         }
 
-        // ✅ Jika valid, inject data broker ke request
+        // ✅ FIXED: inject broker ke request dengan benar
         $request->merge(['broker' => $broker]);
+        $request->setUserResolver(fn() => $broker);
 
         return $next($request);
     }

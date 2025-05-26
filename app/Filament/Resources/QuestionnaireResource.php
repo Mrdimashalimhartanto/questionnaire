@@ -20,6 +20,7 @@ use Filament\Tables\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Notifications\Notification;
+use Filament\Tables\Columns\IconColumn;
 use Illuminate\Support\Facades\Auth;
 
 class QuestionnaireResource extends Resource
@@ -260,10 +261,18 @@ class QuestionnaireResource extends Resource
         return $table
             ->columns([
                 // TextColumn::make('id')->label('No'),
-                TextColumn::make('questionnaire_id')->searchable()->label('Questionnaire Template Code'),
+                TextColumn::make('questionnaire_id')->searchable()->label('Quest Template Code'),
                 TextColumn::make('questionnaire_name'),
                 TextColumn::make('author'),
-                TextColumn::make('questionnaire_description')
+                TextColumn::make('questionnaire_description'),
+                IconColumn::make('is_created')
+                    ->boolean()
+                    ->trueIcon('heroicon-o-check-circle')
+                    ->falseIcon('heroicon-o-x-circle')
+                    ->trueColor('success')
+                    ->falseColor('danger')
+                    ->label('Terverifikasi'),
+
             ])
             ->filters([
                 //

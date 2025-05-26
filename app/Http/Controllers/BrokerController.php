@@ -7,31 +7,91 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Rules\Password;
 
+/**
+ * @OA\SecurityScheme(
+ *     securityScheme="basicAuth",
+ *     type="http",
+ *     scheme="basic"
+ * )
+ */
 class BrokerController extends Controller
 {
+    /**
+     * @OA\Post(
+     *     path="/api/v1/broker/create-broker",
+     *     summary="Register broker baru",
+     *     description="Endpoint untuk mendaftarkan broker baru menggunakan Basic Auth.",
+     *     tags={"Broker"},
+     *     security={{"basicAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"broker_name", "email", "password"},
+     *             @OA\Property(property="broker_name", type="string", example="PT Broker Indonesia"),
+     *             @OA\Property(property="email", type="string", format="email", example="testing@testing.com"),
+     *             @OA\Property(property="password", type="string", format="password", example="StrongPass123")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Broker berhasil dibuat",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="success"),
+     *             @OA\Property(property="message", type="string", example="Broker berhasil dibuat"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="broker_name", type="string", example="PT Broker Indonesia"),
+     *                 @OA\Property(property="email", type="string", example="testing@testing.com")
+     *             )
+     *         )
+     *     )
+     * )
+     */
     public function create(Request $request)
     {
         $request->validate([
             'broker_name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'unique:brokers,username', 'max:100'],
+            'email' => ['required', 'string', 'email', 'unique:brokers,email', 'max:100'],
             'password' => ['required', 'string', new Password],
-
         ]);
 
         $broker = Broker::create([
             'broker_name' => $request->broker_name,
-            'username' => $request->username,
+            'email' => $request->email,
             'password' => Hash::make($request->password),
         ]);
 
         return response()->json([
             'status' => 'success',
             'message' => 'Broker berhasil dibuat',
-            'data' => $broker
+            'data' => $broker,
         ]);
     }
 
-
+    /**
+     * @OA\Get(
+     *     path="/api/v1/broker/list",
+     *     summary="Ambil semua broker",
+     *     description="Endpoint untuk mengambil semua data broker. Memerlukan Basic Auth.",
+     *     tags={"Broker"},
+     *     security={{"basicAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="List broker",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="success"),
+     *             @OA\Property(property="data", type="array",
+     *                 @OA\Items(
+     *                     type="object",
+     *                     @OA\Property(property="id", type="integer", example=1),
+     *                     @OA\Property(property="broker_name", type="string", example="PT Broker Indonesia"),
+     *                     @OA\Property(property="email", type="string", example="testing@testing.com")
+     *                 )
+     *             )
+     *         )
+     *     )
+     * )
+     */
     public function list()
     {
         return response()->json([
