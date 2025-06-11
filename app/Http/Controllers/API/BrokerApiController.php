@@ -38,7 +38,7 @@ class BrokerApiController extends Controller
      *     ),
      *     @OA\Response(
      *         response=201,
-     *         description="Questionnaire instance berhasil dibuat",
+     *         description="Questionnaire instance berhasil dibuat",brokerCreateTemplate
      *         @OA\JsonContent(
      *             @OA\Property(property="code", type="integer", example=201),
      *             @OA\Property(property="status", type="string", example="success"),
@@ -106,9 +106,7 @@ class BrokerApiController extends Controller
             }
 
             // ✅ Cek jika ada instance duplikat oleh broker (belum dijawab)
-            $hasDuplicate = $existingInstances->contains(function ($instance) use ($broker) {
-                return ($instance->broker_id === null || $instance->broker_id == $broker->id);
-            });
+            $hasDuplicate = $existingInstances->contains(fn($instance) => ($instance->broker_id === null || $instance->broker_id == $broker->id));
 
             if ($hasDuplicate) {
                 return response()->json([

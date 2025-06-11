@@ -3,10 +3,12 @@
 namespace App\Providers\Filament;
 
 use Devonab\FilamentEasyFooter\EasyFooterPlugin;
+use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -30,14 +32,22 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->authGuard('web')
+            ->brandName('FACINSURANCE')
+            ->brandLogo(asset('assets/images/logo.png'))
+            ->brandLogoHeight('3rem')
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
             ->profile(isSimple: false)
+            ->font('Poppins', provider: GoogleFontProvider::class)
             ->registration()
             ->colors([
-                'primary' => Color::Green,
+                'primary' => Color::hex("#0C8160"),
             ])
+            ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('20rem')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
+            ->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\\Filament\\Clusters')
             ->pages([
                 Pages\Dashboard::class,
             ])
@@ -57,6 +67,11 @@ class AdminPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])
+            ->navigationGroups([
+                NavigationGroup::make()
+                    ->label('Questionnaire')
+                    ->icon('heroicon-s-book-open')
+            ])
             ->plugins([
                 \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
                 EasyFooterPlugin::make()
@@ -66,6 +81,8 @@ class AdminPanelProvider extends PanelProvider
                     ->withSentence(new HtmlString('<img src="https://static.cdnlogo.com/logos/l/23/laravel.svg" style="margin-right:.5rem;" alt="Laravel Logo" width="20" height="20"> FACINSURANCE - ASURANSI CIPUTRA INDONESIA')),
                 FilamentBackgroundsPlugin::make()
                     ->remember(600),
+
+
             ])
             ->authMiddleware([
                 Authenticate::class,

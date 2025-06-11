@@ -23,9 +23,8 @@ Route::prefix('v1')->group(function () {
             Route::get('questionnaires/{questionnaire_id}', 'showQuestionnaireID');
         });
         Route::controller(QuestionnaireInstanceController::class)->group(function () {
-            Route::post('questionnaire-instances', action: 'createFromTemplate');
+            Route::get('questionnaire-instances/{qnr_id}', 'getQuestionnaireId');
             Route::post('create-answers', 'submitQuestionnaire');
-            Route::get('questionnaire-instances/{qnr_id}', 'show');
         });
         Route::controller(QuestionnaireController::class)->group(function () {
             Route::get('questionnaire-templates/{template_id}', [QuestionnaireController::class, 'getTemplateById']);

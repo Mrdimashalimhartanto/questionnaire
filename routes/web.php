@@ -1,13 +1,20 @@
 <?php
 
+use App\Models\QuestionnaireAnswer;
+use App\Models\QuestionnaireInstance;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Route;
-
-
-
+use Illuminate\Support\Facades\View;
 
 Route::get('/', function () {
     return view('welcome');
+});
+
+Route::get('/encode-id/{rawId}', function ($rawId) {
+    return response()->json([
+        'raw' => $rawId,
+        'encoded' => base64_encode($rawId),
+    ]);
 });
 
 Route::middleware([
@@ -26,5 +33,26 @@ Route::get('/debug/aes', function () {
         'key_length' => strlen(env('AES_SECRET_KEY')),
         'iv' => env('AES_SECRET_IV'),
         'iv_length' => strlen(env('AES_SECRET_IV')),
+    ]);
+});
+
+
+Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
+    // Ambil data dari database
+    $instance = QuestionnaireInstance::with('questionnaire')->where('qnr_id', $qnr_id)->first();
+    $answer = QuestionnaireAnswer::where('qnr_id', $qnr_id)->first();
+
+    if (!$instance || !$answer) {
+        return 'Data tidak ditemukan untuk QNR ID: ' . $qnr_id;
+    }
+
+    // Decode jawaban
+    $answers = json_decode($answer->answers_json, true);
+
+    return View::make('pdf.questionnaire', [
+        'qnr_id' => $qnr_id,
+        'questionnaire_name' => $instance->questionnaire->questionnaire_name ?? '-',
+        'questionnaire_description' => $instance->questionnaire->questionnaire_description ?? '-',
+        'answers' => $answers,
     ]);
 });

@@ -14,59 +14,7 @@ use Illuminate\Support\Facades\Validator;
 
 class QuestionnaireInstanceController extends Controller
 {
-    // public function createFromTemplate(Request $request)
-    // {
-    //     // ✅ Validasi input
-    //     $request->validate([
-    //         'template_questionnaire_id' => 'required|string|exists:questionnaires,questionnaire_id',
-    //     ]);
-
-    //     try {
-    //         // ✅ Ambil data template berdasarkan questionnaire_id
-    //         $template = Questionnaire::where('questionnaire_id', $request->template_questionnaire_id)->firstOrFail();
-
-    //         // ✅ Buat instance baru berdasarkan template
-    //         $instance = QuestionnaireInstance::create([
-    //             'template_questionnaire_id' => $template->questionnaire_id,
-    //             'questionnaire_name' => $template->questionnaire_name,
-    //             'questionnaire_description' => $template->questionnaire_description,
-    //             'questionnaire_json' => $template->questionnaire_json,
-    //         ]);
-
-    //         // ✅ Generate masking QNR ID
-    //         $maskedQnrId = MaskHelper::encodeQnrId($instance->qnr_id);
-
-    //         // ✅ Buat URL akses dengan masking ID
-    //         $accessUrl = url("https://questionnaire-v2.vercel.app/questionnaire/{$maskedQnrId}");
-
-    //         // ✅ Logging
-    //         LogHelper::logQuestionnaireChange(
-    //             questionnaireIdOrCode: $instance->qnr_id,
-    //             action: 'create_from_template',
-    //             oldData: $template->toArray(),
-    //             newData: $instance->toArray()
-    //         );
-
-    //         // ✅ Return response
-    //         return ResponseFormatter::success([
-    //             'qnr_id' => $instance->qnr_id,
-    //             'access_url' => $accessUrl,
-    //             'data' => $instance,
-    //         ], 'Instance created successfully')->setStatusCode(201);
-
-    //     } catch (\Exception $e) {
-    //         // ✅ Logging error
-    //         LogHelper::logQuestionnaireChange(
-    //             questionnaireIdOrCode: null,
-    //             action: 'create_from_template_error',
-    //             oldData: null,
-    //             newData: ['error' => $e->getMessage()]
-    //         );
-
-    //         return ResponseFormatter::error(null, 'Failed to create instance', 500);
-    //     }
-    // }
-
+    
     public function submitAnswer(Request $request, $qnr_id)
     {
         $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->firstOrFail();
@@ -80,9 +28,6 @@ class QuestionnaireInstanceController extends Controller
 
         return ResponseFormatter::success($instance, 'Jawaban berhasil disimpan');
     }
-
-
-
 
     // TODO: submit yang digunakan oleh frontend untuk jawab questionnaire nya
     public function submitQuestionnaire(Request $request)
@@ -191,7 +136,7 @@ class QuestionnaireInstanceController extends Controller
     }
 
 
-    public function show($qnr_id)
+    public function getQuestionnaireId($qnr_id)
     {
         $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->firstOrFail();
 

@@ -19,9 +19,8 @@ use Filament\Tables;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
-use Illuminate\Support\Facades\Auth;
+use Filament\Forms\Components\Component;
 
 class QuestionnaireResource extends Resource
 {
@@ -30,6 +29,7 @@ class QuestionnaireResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-s-book-open';
 
     protected static ?string $navigationGroup = 'Questionnaire';
+    // protected static ?string $cluster = 'Questionnaire';
 
     public static function getNavigationBadge(): ?string
     {
@@ -50,7 +50,7 @@ class QuestionnaireResource extends Resource
                                 ->label('Questionnaire Name')
                                 ->required()
                                 ->placeholder('Enter questionnaire name')
-                                ->maxLength(255),
+                            ,
                             TextInput::make('questionnaire_description')
                                 ->label('Questionnaire Description')
                                 ->required()
@@ -71,7 +71,7 @@ class QuestionnaireResource extends Resource
                                                 ->label('Question')
                                                 ->required()
                                                 ->placeholder('Enter question text')
-                                                ->maxLength(255),
+                                            ,
 
                                             Select::make('question_type')
                                                 ->label('Question Type')
@@ -112,7 +112,7 @@ class QuestionnaireResource extends Resource
                                                     TextInput::make('option_text')
                                                         ->label('Option')
                                                         ->required()
-                                                        ->maxLength(255),
+                                                    ,
                                                 ])
                                                 ->visible(fn($get) => $get('question_type') == 3)
                                                 ->minItems(2) // Minimal 2 pilihan untuk Single Choice
@@ -125,7 +125,7 @@ class QuestionnaireResource extends Resource
                                                     TextInput::make('option_text')
                                                         ->label('Option')
                                                         ->required()
-                                                        ->maxLength(255),
+                                                    ,
                                                 ])
                                                 ->visible(fn($get) => $get('question_type') == 4)
                                                 ->minItems(2) // Minimal 2 pilihan untuk Multiple Choice
@@ -148,7 +148,7 @@ class QuestionnaireResource extends Resource
                                             TextInput::make('question_additional')
                                                 ->placeholder('Add question additional')
                                                 ->required(fn($get) => $get('yes_or_no_with_other_question') === 'yes')
-                                                ->maxLength(255)
+
                                                 ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'yes'),
 
                                             Select::make('question_additional_type')
@@ -165,7 +165,6 @@ class QuestionnaireResource extends Resource
                                             TextInput::make('question_additional_no')
                                                 ->placeholder('Add question additional (No)')
                                                 ->required(fn($get) => $get('yes_or_no_with_other_question') === 'no')
-                                                ->maxLength(255)
                                                 ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'no'),
 
                                             Select::make('question_additional_type_no')
@@ -184,7 +183,6 @@ class QuestionnaireResource extends Resource
                                             TextInput::make('question_additional_type_with_child_question')
                                                 ->label('Additional Question')
                                                 ->placeholder('Add additional question')
-                                                ->maxLength(255)
                                                 ->required()
                                                 ->visible(fn($get) => $get('question_type') == 6),
 
@@ -259,9 +257,13 @@ class QuestionnaireResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->emptyStateIcon('heroicon-o-bookmark')
+            ->emptyStateDescription('Once you write your first post, it will appear here.')
             ->columns([
                 // TextColumn::make('id')->label('No'),
-                TextColumn::make('questionnaire_id')->searchable()->label('Quest Template Code'),
+                TextColumn::make('questionnaire_id')
+                    ->searchable()
+                    ->label('Quest Template Code'),
                 TextColumn::make('questionnaire_name'),
                 TextColumn::make('author'),
                 TextColumn::make('questionnaire_description'),

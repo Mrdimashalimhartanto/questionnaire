@@ -2,24 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\QuestionnaireAnswer;
 use App\Models\QuestionnaireInstance;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\File;
+use Spatie\Browsershot\Browsershot;
 
 class PDFGeneratorController extends Controller
 {
 
     public function generatePDF(Request $request)
     {
-        // ✅ Validasi input
+        // ✅ Validasi input dari request
         $request->validate([
             'qnr_id' => 'required|string|exists:questionnaire_instances,qnr_id',
             'file_name' => 'required|string',
         ]);
 
-        // ✅ Ambil data questionnaire
+        // ✅ Ambil data instance dan relasi templatenya
         $instance = QuestionnaireInstance::with('questionnaire')
             ->where('qnr_id', $request->qnr_id)
             ->first();
@@ -32,77 +34,80 @@ class PDFGeneratorController extends Controller
             ], 404);
         }
 
+        // ✅ Ambil data jawaban dari tabel questionnaire_answers
+        $answer = QuestionnaireAnswer::where('qnr_id', $request->qnr_id)->first();
+        if (!$answer) {
+            return response()->json([
+                'code' => 404,
+                'status' => 'error',
+                'message' => 'Jawaban untuk questionnaire ini belum tersedia.'
+            ], 404);
+        }
+
         // ✅ Format tanggal
         Carbon::setLocale('id');
         $formattedDate = Carbon::now()->translatedFormat('d F Y') . ' pukul ' . Carbon::now()->format('H:i');
 
-        // ✅ Siapkan data untuk view Blade
+        // ✅ Siapkan data untuk Blade
         $data = [
             'qnr_id' => $instance->qnr_id,
             'questionnaire_name' => $instance->questionnaire->questionnaire_name,
             'questionnaire_description' => $instance->questionnaire->questionnaire_description ?? '-',
-            'answers' => json_decode($instance->answers_json, true),
+            'answers' => json_decode($answer->answers_json, true),
             'formatted_date' => $formattedDate,
         ];
 
-        // ✅ Generate PDF dari Blade
+        // ✅ Render view blade jadi HTML
         try {
-            $pdf = Pdf::loadView('pdf.questionnaire', $data);
+            $html = view('pdf.questionnaire', $data)->render();
         } catch (\Throwable $e) {
             return response()->json([
                 'code' => 500,
                 'status' => 'error',
-                'message' => 'Failed to load PDF view: ' . $e->getMessage()
+                'message' => 'Gagal me-render blade ke HTML: ' . $e->getMessage()
             ], 500);
         }
 
-        // ✅ Buat folder jika belum ada
+        // ✅ Path penyimpanan
         $storagePath = storage_path('app/pdf');
         if (!File::exists($storagePath)) {
             File::makeDirectory($storagePath, 0755, true);
         }
 
-        // ✅ Simpan dengan nama file custom (tanpa _qnr_id kalau lo mau bebas)
-        $fileName = $request->file_name . '.pdf';
+        $fileName = $request->qnr_id . '.pdf';
         $fullPath = $storagePath . '/' . $fileName;
 
-        // ✅ Hapus file lama jika ada
+        // ✅ Hapus jika sudah ada
         if (File::exists($fullPath)) {
             File::delete($fullPath);
         }
 
-        // ✅ Simpan file PDF ke disk
+        // ✅ Generate PDF dengan Browsershot
         try {
-            File::put($fullPath, $pdf->output());
+            Browsershot::html($html)
+                ->noSandbox() // penting di Windows
+                ->showBackground()
+                ->format('A4')
+                ->save($fullPath);
         } catch (\Throwable $e) {
             return response()->json([
                 'code' => 500,
                 'status' => 'error',
-                'message' => 'Failed to write PDF to disk: ' . $e->getMessage()
+                'message' => 'Gagal generate PDF: ' . $e->getMessage()
             ], 500);
         }
 
-        // ✅ Pastikan file tersimpan
-        if (!File::exists($fullPath)) {
-            return response()->json([
-                'code' => 500,
-                'status' => 'error',
-                'message' => 'Failed to store PDF file.'
-            ], 500);
-        }
-
-        // ✅ Encode base64
-        $base64 = base64_encode(File::get($fullPath));
-
-        // ✅ Return JSON response
+        // ✅ Kembalikan respon sukses + base64 file
         return response()->json([
             'code' => 200,
             'status' => 'success',
-            'message' => 'PDF generated successfully',
+            'message' => 'PDF berhasil dibuat',
             'file_name' => $fileName,
-            'base64_pdf' => $base64,
+            'base64_pdf' => base64_encode(File::get($fullPath)),
         ]);
     }
+
+
 
 
     public function downloadPDF(Request $request, $qnr_id)
@@ -117,10 +122,9 @@ class PDFGeneratorController extends Controller
             ], 404);
         }
 
-        // ✅ Path folder PDF
         $storagePath = storage_path('app/pdf');
 
-        // ✅ Kalau user kirim file_name (manual via query)
+        // ✅ Cek jika user kirim file_name
         if ($request->has('file_name')) {
             $fileName = $request->query('file_name') . '.pdf';
             $filePath = $storagePath . '/' . $fileName;
@@ -138,8 +142,8 @@ class PDFGeneratorController extends Controller
             ]);
         }
 
-        // ✅ Kalau tidak ada file_name → cari file yang mengandung qnr_id di namanya
-        $matchedFile = collect(File::files($storagePath))->first(function ($file) use ($qnr_id) {
+        // ✅ Cari file yang mengandung QNR ID
+        $matchedFile = collect(File::files($storagePath))->first(callback: function ($file) use ($qnr_id) {
             return stripos($file->getFilename(), $qnr_id) !== false;
         });
 
