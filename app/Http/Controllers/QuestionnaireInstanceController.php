@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Validator;
 
 class QuestionnaireInstanceController extends Controller
 {
-    
+
     public function submitAnswer(Request $request, $qnr_id)
     {
         $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->firstOrFail();
@@ -125,7 +125,19 @@ class QuestionnaireInstanceController extends Controller
         ]);
 
         // ✅ UPDATE is_answered = true di questionnaire_instances
+        $previousStatus = strtolower($instance->status);
         $instance->is_answered = true;
+
+        if ($previousStatus !== 'answered') {
+            $instance->status = 'answered';
+            $instance->answered_at = now(); // optional
+
+            // ✅ Hanya set cancel_reason jika sebelumnya adalah cancelled
+            if ($previousStatus === 'cancelled') {
+                $instance->cancel_reason = 'User sudah menjawab questionnaire setelah sebelumnya dibatalkan.';
+            }
+        }
+
         $instance->save();
 
         return response()->json([
@@ -138,18 +150,93 @@ class QuestionnaireInstanceController extends Controller
 
     public function getQuestionnaireId($qnr_id)
     {
+        // ✅ Ambil data instance berdasarkan qnr_id
         $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->firstOrFail();
 
-        // ✅ Tambahkan flag apakah sudah dijawab
+        // ✅ Cek apakah questionnaire sudah expired
+        if ($instance->expired_at && now()->gt($instance->expired_at)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Questionnaire sudah expired.',
+            ], 410); // 410 Gone (permanently unavailable)
+        }
+
+        // ✅ Cek apakah sudah pernah dijawab
         $isAnswered = QuestionnaireAnswer::where('qnr_id', $qnr_id)->exists();
 
-        // ✅ Gabungkan ke dalam response
-        $instanceWithFlag = $instance->toArray();
-        $instanceWithFlag['is_answered'] = $isAnswered;
+        // ✅ Gabungkan data instance + is_answered ke dalam response
+        $response = $instance->toArray();
+        $response['is_answered'] = $isAnswered;
 
         return ResponseFormatter::success(
-            data: $instanceWithFlag,
+            data: $response,
             message: 'Instance loaded'
         );
     }
+
+
+    public function cancel(Request $request, $qnr_id)
+    {
+        $questionnaire = QuestionnaireInstance::where('qnr_id', $qnr_id)->first();
+
+        if (!$questionnaire) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Questionnaire not found.',
+            ], 404);
+        }
+
+        // Tetap validasi cancel_reason agar API tidak kosong
+        $cancelReason = $request->input('cancel_reason');
+        if (!$cancelReason) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Cancel reason is required.',
+            ], 422);
+        }
+
+        // Jika sudah answered, hanya update cancel_reason (tidak ubah status/cancelled_at)
+        if ($questionnaire->status === 'answered') {
+            $questionnaire->cancel_reason = 'User sudah menjawab questionnaire';
+            $questionnaire->save();
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Questionnaire already answered. Cancel reason updated.',
+            ]);
+        }
+
+        // Jika belum dijawab, batalkan
+        $questionnaire->update([
+            'status' => 'cancelled',
+            'cancel_reason' => $cancelReason,
+            'cancelled_at' => now(),
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Questionnaire cancelled successfully.',
+        ]);
+    }
+
+
+    public function getStatus($qnr_id)
+    {
+        $questionnaire = QuestionnaireInstance::where('qnr_id', $qnr_id)->first();
+
+        if (!$questionnaire) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Questionnaire not found.'
+            ], 404);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'status_poin' => $questionnaire->status
+        ]);
+    }
+
+
+
 }

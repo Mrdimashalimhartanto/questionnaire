@@ -9,6 +9,7 @@ use App\Models\QuestionnaireInstance;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Validator;
 
 class QuestionnaireController extends Controller
 {
@@ -186,4 +187,46 @@ class QuestionnaireController extends Controller
             ]
         ]);
     }
+
+
+    // public function cancel(Request $request, $qnr_id)
+    // {
+    //     $questionnaire = QuestionnaireInstance::where('qnr_id', $qnr_id)->first();
+
+    //     if (!$questionnaire) {
+    //         return response()->json([
+    //             'status' => 'error',
+    //             'message' => 'Questionnaire not found.',
+    //         ], 404);
+    //     }
+
+    //     if ($questionnaire->status === 'answered') {
+    //         return response()->json([
+    //             'status' => 'error',
+    //             'message' => 'Questionnaire already answered and cannot be cancelled.',
+    //         ], 400);
+    //     }
+
+    //     $validator = Validator::make($request->all(), [
+    //         'cancel_reason' => 'nullable|string|max:255',
+    //     ]);
+
+    //     if ($validator->fails()) {
+    //         return response()->json([
+    //             'status' => 'error',
+    //             'message' => 'Validation error.',
+    //             'errors' => $validator->errors(),
+    //         ], 422);
+    //     }
+
+    //     $questionnaire->status = 'cancelled';
+    //     $questionnaire->cancelled_at = now();
+    //     $questionnaire->cancel_reason = $request->cancel_reason ?? null;
+    //     $questionnaire->save();
+
+    //     return response()->json([
+    //         'status' => 'success',
+    //         'message' => 'Questionnaire has been cancelled successfully.',
+    //     ]);
+    // }
 }

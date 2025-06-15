@@ -22,9 +22,11 @@ Route::prefix('v1')->group(function () {
             Route::get('all-questionnaires', 'index');
             Route::get('questionnaires/{questionnaire_id}', 'showQuestionnaireID');
         });
-        Route::controller(QuestionnaireInstanceController::class)->group(function () {
-            Route::get('questionnaire-instances/{qnr_id}', 'getQuestionnaireId');
-            Route::post('create-answers', 'submitQuestionnaire');
+        Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
+            Route::get(uri: 'questionnaire-instances/{qnr_id}', action: 'getQuestionnaireId');
+            Route::post(uri: 'create-answers', action: 'submitQuestionnaire');
+            Route::post(uri: 'cancel-questionnaire/cancel/{qnr_id}', action: 'cancel'); // ✅ route ini juga kena auth
+            Route::get('status-questionnaire/status/{qnr_id}', 'getStatus');
         });
         Route::controller(QuestionnaireController::class)->group(function () {
             Route::get('questionnaire-templates/{template_id}', [QuestionnaireController::class, 'getTemplateById']);
@@ -32,8 +34,6 @@ Route::prefix('v1')->group(function () {
         Route::controller(QuestionnaireAnswerController::class)->group(function () {
             Route::get('questionnaire-answers/{qnr_id}', [QuestionnaireAnswerController::class, 'getByQnrId']);
         });
-
-
         // Broker base
         Route::controller(BrokerController::class)->group(function () {
             Route::post('broker/create-broker', 'create');
@@ -53,7 +53,7 @@ Route::middleware([AuthenticateBroker::class])
     ->prefix('v1')
     ->group(function (): void {
         Route::controller(BrokerApiController::class)->group(function (): void {
-            Route::post(uri: 'broker/create', action: 'brokerCreateTemplate');
+            Route::post(uri: 'questionnaire/create', action: 'brokerCreateTemplate');
             Route::get('broker/status-template-questionnaire/{qnr_id}', 'checkTemplateQuestionnaire');
             Route::get('broker/all-templates', 'getAllTemplates');
             Route::get('broker/list-questionnaire-by-broker', 'listByBroker');

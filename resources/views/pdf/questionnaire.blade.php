@@ -114,7 +114,6 @@
 
                 @switch($type)
                     @case('1')
-                        {{--  --}}{-- Simple Text --}}
                         <div class="input-text">{{ $answer }}</div>
                     @break
 

@@ -80,6 +80,8 @@ class BrokerApiController extends Controller
         $request->validate([
             'external_id' => 'required|string',
             'template_id' => 'required|string|exists:questionnaires,questionnaire_id',
+            'callback_url' => 'nullable|url',
+            'redirect_url' => 'nullable|url',
         ]);
 
         try {
@@ -125,7 +127,10 @@ class BrokerApiController extends Controller
                 'questionnaire_name' => $template->questionnaire_name,
                 'questionnaire_description' => $template->questionnaire_description,
                 'questionnaire_json' => $template->questionnaire_json,
-                'is_answered' => false // optional, default sudah false
+                'callback_url' => $request->callback_url,
+                'redirect_url' => $request->redirect_url,
+                'is_answered' => false, // optional, default sudah false
+                'expired_at' => now()->addDays(7),
             ]);
 
             // ✅ Validasi jika gagal membuat QNR ID
@@ -152,6 +157,8 @@ class BrokerApiController extends Controller
                 'external_id' => $request->external_id,
                 'question_template_code' => $template->questionnaire_id,
                 'questionnaire_url' => $accessUrl,
+                'callback_url' => $request->callback_url,
+                'redirect_url' => $request->redirect_url,
             ]);
 
             // ✅ Return response sukses
@@ -165,6 +172,9 @@ class BrokerApiController extends Controller
                     'broker_id' => $broker->id,
                     'question_template_code' => $template->questionnaire_id,
                     'questionnaire_url' => $accessUrl,
+                    'callback_url' => $request->callback_url,
+                    'redirect_url' => $request->redirect_url,
+                    'expired_at' => $instance->expired_at->toDateTimeString(),
                 ]
             ], 201);
 

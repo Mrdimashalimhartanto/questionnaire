@@ -17,7 +17,13 @@ class QuestionnaireInstance extends Model
         'questionnaire_name',
         'questionnaire_description',
         'questionnaire_json',
-        'is_answered'
+        'is_answered',
+        'status',
+        'cancel_reason',
+        'cancelled_at',
+        'callback_url',
+        'redirect_url',
+        'expired_at',
     ];
 
     protected $casts = [

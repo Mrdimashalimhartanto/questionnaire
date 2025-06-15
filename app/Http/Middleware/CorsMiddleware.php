@@ -16,14 +16,18 @@ class CorsMiddleware
     public function handle(Request $request, Closure $next): Response
     {
 
-        $responses = $next($request);
+        if ($request->getMethod() === "OPTIONS") {
+            $response = response('', 204);
+        } else {
+            $response = $next($request);
+        }
 
-        $responses->headers->set('Access-Control-Allow-Origin', 'https://questionnaire-v2.vercel.app');
-        $responses->headers->set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-        $responses->headers->set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-        $responses->headers->set('Access-Control-Allow-Credentials', 'true');
+        $response->headers->set('Access-Control-Allow-Origin', 'https://questionnaire-v2.vercel.app');
+        $response->headers->set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        $response->headers->set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        $response->headers->set('Access-Control-Allow-Credentials', 'true');
 
-        return $responses;
+        return $response;
 
 
     }
