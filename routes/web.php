@@ -3,6 +3,7 @@
 use App\Models\QuestionnaireAnswer;
 use App\Models\QuestionnaireInstance;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 
@@ -55,4 +56,9 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
         'questionnaire_description' => $instance->questionnaire->questionnaire_description ?? '-',
         'answers' => $answers,
     ]);
+});
+
+Route::get('/run-migrate', function () {
+    Artisan::call('migrate', ['--force' => true]);
+    return '✅ Migrasi berhasil dijalankan di Railway!';
 });
