@@ -8,9 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 
 Route::get('/', function () {
-    return response()->json([
-        'message' => '🚀 Backend is running on Railway!'
-    ]);
+    return view('welcome');
 });
 
 Route::get('/encode-id/{rawId}', function ($rawId) {
@@ -60,3 +58,4 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
     ]);
 });
 
+// Route::get('/', fn() => response('✅ Laravel is alive.'));
