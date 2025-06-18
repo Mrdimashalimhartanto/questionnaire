@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\View;
 
 Route::get('/', function () {
     return view('welcome');
+    // balikin halaman awal
 });
 
 Route::get('/encode-id/{rawId}', function ($rawId) {
