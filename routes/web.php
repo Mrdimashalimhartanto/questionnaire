@@ -48,6 +48,8 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
         return 'Data tidak ditemukan untuk QNR ID: ' . $qnr_id;
     }
 
+    // instances answers
+
     // Decode jawaban
     $answers = json_decode($answer->answers_json, true);
 
