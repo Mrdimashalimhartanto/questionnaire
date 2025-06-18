@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 
 Route::get('/', function () {
-    return view('welcome');
+    return response()->json([
+        'message' => '🚀 Backend is running on Railway!'
+    ]);
 });
 
 Route::get('/encode-id/{rawId}', function ($rawId) {
