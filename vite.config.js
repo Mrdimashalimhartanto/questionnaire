@@ -6,7 +6,7 @@ export default defineConfig({
         laravel({
             input: [
                 "resources/css/filament/admin/theme.css",
-                "resources/css/app.css", // ✅ tambahkan ini
+                "resources/css/app.css", // ✅ tambahkan ini untuk styling
                 "resources/js/app.js",
             ],
             refresh: true,
