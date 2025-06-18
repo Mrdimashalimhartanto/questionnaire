@@ -15,22 +15,16 @@ class CorsMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->getMethod() === "OPTIONS") {
-            return response('', 204)
-                ->header('Access-Control-Allow-Origin', 'https://questionnaire-v2.vercel.app')
-                ->header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
-                ->header('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-                ->header('Access-Control-Allow-Credentials', 'true');
-        }
 
-        /** @var \Illuminate\Http\Response $response */
-        $response = $next($request);
+        $responses = $next($request);
 
-        $response->headers->set('Access-Control-Allow-Origin', 'https://questionnaire-v2.vercel.app');
-        $response->headers->set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-        $response->headers->set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-        $response->headers->set('Access-Control-Allow-Credentials', 'true');
+        $responses->headers->set('Access-Control-Allow-Origin', 'https://questionnaire-v2.vercel.app');
+        $responses->headers->set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        $responses->headers->set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        $responses->headers->set('Access-Control-Allow-Credentials', 'true');
 
-        return $response;
+        return $responses;
+
+
     }
 }
