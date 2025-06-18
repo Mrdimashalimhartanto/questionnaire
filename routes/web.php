@@ -58,7 +58,3 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
     ]);
 });
 
-Route::get('/run-migrate', function () {
-    Artisan::call('migrate', ['--force' => true]);
-    return '✅ Migrasi berhasil dijalankan di Railway!';
-});
