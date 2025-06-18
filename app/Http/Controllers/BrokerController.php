@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Broker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Rules\Password;
 
 /**
@@ -97,6 +98,48 @@ class BrokerController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => Broker::all()
+        ]);
+    }
+
+
+    public function login(Request $request)
+    {
+        // ✅ Validasi form
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'email'],
+            'password' => ['required'],
+        ]);
+
+        // ❌ Jika validasi gagal
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Validasi gagal',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        // ✅ Cek email & password
+        $broker = Broker::where('email', $request->email)->first();
+
+        if (!$broker || !Hash::check($request->password, $broker->password)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Email atau password salah',
+            ], 401);
+        }
+
+        // ✅ Login berhasil
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Login berhasil',
+            'broker' => [
+                'id' => $broker->id,
+                'broker_name' => $broker->broker_name,
+                'email' => $broker->email,
+                'api_key' => $broker->api_key,
+                'secret_key' => $broker->secret_key,
+            ]
         ]);
     }
 }

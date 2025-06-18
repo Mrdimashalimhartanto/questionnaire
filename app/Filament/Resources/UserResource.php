@@ -60,7 +60,7 @@ class UserResource extends Resource
             ->columns([
                 TextColumn::make('id'),
                 TextColumn::make('name'),
-                TextColumn::make('created_at')
+                TextColumn::make('created_at'),
             ])
             ->filters([
                 //

@@ -117,6 +117,18 @@ class QuestionnaireInstanceController extends Controller
             }
         }
 
+        // ✅ Validasi khusus untuk agreement & setuju_pinjaman harus bernilai true
+        // $requiredAgreements = ['agreement', 'setuju_pinjaman'];
+        // foreach ($requiredAgreements as $key) {
+        //     $found = collect($decodedAnswers)->firstWhere('question', $key);
+        //     if (!$found || $found['answer'] !== true) {
+        //         return response()->json([
+        //             'status' => 'error',
+        //             'message' => "Pernyataan persetujuan '{$key}' wajib disetujui.",
+        //         ], 422);
+        //     }
+        // }
+
         // ✅ Simpan jawaban ke database
         $answer = QuestionnaireAnswer::create([
             'qnr_id' => $request->qnr_id,
@@ -139,6 +151,9 @@ class QuestionnaireInstanceController extends Controller
         }
 
         $instance->save();
+
+        // TODO: Kirim callback ke sistem broker setelah berhasil di submit
+        QuestionnaireHelper::sendCallbackToBroker($instance);
 
         return response()->json([
             'status' => 'success',

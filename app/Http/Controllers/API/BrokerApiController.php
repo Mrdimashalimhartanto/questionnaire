@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Helpers\LogHelper;
 use App\Helpers\MaskHelper;
+use App\Helpers\QuestionnaireHelper;
 use App\Helpers\ResponseFormatter;
 use App\Http\Controllers\Controller;
 use App\Models\Broker;
@@ -82,6 +83,8 @@ class BrokerApiController extends Controller
             'template_id' => 'required|string|exists:questionnaires,questionnaire_id',
             'callback_url' => 'nullable|url',
             'redirect_url' => 'nullable|url',
+            'expired_in_days' => 'nullable|integer|min:1|max:365',
+            'phone_number' => 'required|string|min:10|max:20',
         ]);
 
         try {
@@ -119,6 +122,9 @@ class BrokerApiController extends Controller
                 ], 409);
             }
 
+            // hitung expired_at berdasarkan parameter. default 7 hari 
+            $expiredInDays = $request->input('expired_in_days', 7);
+
             // ✅ Simpan ke questionnaire_instances
             $instance = QuestionnaireInstance::create([
                 'template_id' => $template->questionnaire_id,
@@ -129,8 +135,9 @@ class BrokerApiController extends Controller
                 'questionnaire_json' => $template->questionnaire_json,
                 'callback_url' => $request->callback_url,
                 'redirect_url' => $request->redirect_url,
+                'phone_number' => $request->phone_number,
                 'is_answered' => false, // optional, default sudah false
-                'expired_at' => now()->addDays(7),
+                'expired_at' => now()->addDays($expiredInDays),
             ]);
 
             // ✅ Validasi jika gagal membuat QNR ID
@@ -160,6 +167,27 @@ class BrokerApiController extends Controller
                 'callback_url' => $request->callback_url,
                 'redirect_url' => $request->redirect_url,
             ]);
+
+            // ✅ Kirim WhatsApp via UltraMsg
+            try {
+                $whatsappResponse = QuestionnaireHelper::sendWhatsAppLink(
+                    phoneNumber: $request->phone_number,
+                    link: $accessUrl,
+                    name: $template->questionnaire_name
+                );
+
+                Log::info('✅ WhatsApp berhasil dikirim via UltraMsg', [
+                    'phone' => $request->phone_number,
+                    'link' => $accessUrl,
+                    'response' => $whatsappResponse
+                ]);
+            } catch (\Throwable $waEx) {
+                Log::error('❌ Gagal kirim WhatsApp via UltraMsg', [
+                    'phone' => $request->phone_number,
+                    'link' => $accessUrl,
+                    'error' => $waEx->getMessage()
+                ]);
+            }
 
             // ✅ Return response sukses
             return response()->json([

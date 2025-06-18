@@ -6,6 +6,7 @@ use App\Filament\Resources\BrokerResource\Pages;
 use App\Filament\Resources\BrokerResource\RelationManagers;
 use App\Models\Broker;
 use Filament\Forms;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 class BrokerResource extends Resource
 {
@@ -45,7 +47,16 @@ class BrokerResource extends Resource
                     ->password()
                     ->dehydrateStateUsing(fn($state) => Hash::make($state))
                     ->dehydrated(fn($state) => filled($state))
-                    ->required(fn(string $context): bool => $context === 'create')
+                    ->required(fn(string $context): bool => $context === 'create'),
+                // ✅ Dropdown Role
+                Select::make('roles')
+                    ->label('Role')
+                    ->relationship('roles', 'name')
+                    ->preload()
+                    ->searchable()
+                    ->multiple(false) // hanya 1 role dipilih
+                    ->required()
+                    ->default(fn() => Role::where('name', 'broker')->first()?->id),
             ]);
     }
 
@@ -54,6 +65,12 @@ class BrokerResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('broker_id')->searchable(),
+                TextColumn::make('roles.name')
+                    ->label('Roles')
+                    ->badge()
+                    ->colors([
+                        'primary' => 'primary',
+                    ]),
                 TextColumn::make('broker_name')->searchable(),
                 TextColumn::make('email')->searchable(),
                 TextColumn::make('api_key')->copyable(),
@@ -76,6 +93,14 @@ class BrokerResource extends Resource
     {
         $record->api_key = (string) Str::uuid();
         $record->secret_key = Str::random(64);
+    }
+
+    public static function afterCreate($record)
+    {
+        // Assign default role broker kalau belum punya role
+        if (!$record->hasRole('broker')) {
+            $record->assignRole('broker');
+        }
     }
 
     public static function getRelations(): array

@@ -76,4 +76,9 @@ class User extends Authenticatable
     {
         return Questionnaire::whereJsonContains('questionnaire_json->created_by', $this->id)->pluck('questionnaire_id')->toArray();
     }
+
+    public function broker()
+    {
+        return $this->hasOne(Broker::class);
+    }
 }

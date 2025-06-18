@@ -5,10 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\LogOptions;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Spatie\Permission\Traits\HasRoles;
 
-class Broker extends Model
+class Broker extends Authenticatable
 {
-    use HasFactory;
+    use HasFactory, HasRoles;
+
+    protected $guard_name = 'broker'; // Penting
 
     protected $fillable = [
         'broker_id',
@@ -42,5 +46,10 @@ class Broker extends Model
     public function questionnaireInstances()
     {
         return $this->hasMany(QuestionnaireInstance::class, 'broker_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 }

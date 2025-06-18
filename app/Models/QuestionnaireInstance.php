@@ -23,6 +23,7 @@ class QuestionnaireInstance extends Model
         'cancelled_at',
         'callback_url',
         'redirect_url',
+        'phone_number',
         'expired_at',
     ];
 
