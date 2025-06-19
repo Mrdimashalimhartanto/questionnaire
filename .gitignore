@@ -1,6 +1,7 @@
 /.phpunit.cache
 /node_modules
-# /public/build  <-- dikomenin
+# JANGAN ignore build karena kita perlu `manifest.json`
+# /public/build
 /public/hot
 /public/storage
 /storage/*.key

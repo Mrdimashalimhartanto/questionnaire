@@ -7,6 +7,7 @@ export default defineConfig({
             input: [
                 "resources/css/filament/admin/theme.css",
                 "resources/js/app.js",
+                "resources/css/app.css",
             ],
             refresh: true,
         }),
