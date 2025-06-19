@@ -4,13 +4,8 @@
     "src": "resources/css/app.css",
     "isEntry": true
   },
-  "resources/css/filament/admin/theme.css": {
-    "file": "assets/theme-Blyp36uD.css",
-    "src": "resources/css/filament/admin/theme.css",
-    "isEntry": true
-  },
   "resources/js/app.js": {
-    "file": "assets/app-eMHK6VFw.js",
+    "file": "assets/app-DNxiirP_.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
