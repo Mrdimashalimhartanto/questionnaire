@@ -12,11 +12,4 @@ export default defineConfig({
             refresh: true,
         }),
     ],
-    build: {
-        manifest: true,
-        outDir: "public/build",
-        emptyOutDir: true,
-    },
-    publicDir: false,
-    // atur biar bisa kebaca
 });
