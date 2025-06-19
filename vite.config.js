@@ -11,10 +11,4 @@ export default defineConfig({
             refresh: true,
         }),
     ],
-    build: {
-        manifest: true,
-        outDir: "public/build",
-        emptyOutDir: true,
-    },
-    cacheDir: "node_modules/.vite", // ✅ letakkan cache di node_modules, bukan public
 });
