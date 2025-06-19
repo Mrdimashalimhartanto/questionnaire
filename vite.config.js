@@ -18,4 +18,5 @@ export default defineConfig({
         emptyOutDir: true,
     },
     publicDir: false,
+    // atur biar bisa kebaca
 });

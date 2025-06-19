@@ -1,6 +1,6 @@
 /.phpunit.cache
 /node_modules
-# JANGAN ignore build karena kita perlu `manifest.json`
+# JANGAN ignore build karena kita perlu `manifest.json biar kebaca`
 # /public/build
 /public/hot
 /public/storage
