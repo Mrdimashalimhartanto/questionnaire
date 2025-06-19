@@ -1,2 +1,1 @@
-web: php -S 0.0.0.0:${PORT} -t public
-# menyesuaikan port
+web: php artisan serve --host=0.0.0.0 --port=8080
