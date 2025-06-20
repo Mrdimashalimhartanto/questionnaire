@@ -11,12 +11,24 @@ class SuperAdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $user = User::where('email', 'lisawidiyanti@testing.com')->first();
+        $superAdminEmails = [
+            'lisawidiyanti@testing.com',
+            'yolandasafitri@example.com',
+        ];
 
-        if ($user) {
-            $role = Role::firstOrCreate(['name' => 'super_admin']);
-            $permission = Permission::firstOrCreate(['name' => 'access_filament']);
-            $role->givePermissionTo($permission);
+        $role = Role::firstOrCreate(['name' => 'super_admin']);
+        $permission = Permission::firstOrCreate(['name' => 'access_filament']);
+        $role->givePermissionTo($permission);
+
+        foreach ($superAdminEmails as $email) {
+            $user = User::firstOrCreate(
+                ['email' => $email],
+                [
+                    'name' => 'Super Admin',
+                    'password' => bcrypt('password123'), // ubah sesuai kebutuhan
+                ]
+            );
+
             $user->assignRole($role);
         }
     }
