@@ -61,4 +61,6 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
     ]);
 });
 
+
+
 // Route::get('/', fn() => response('✅ Laravel is alive.'));
