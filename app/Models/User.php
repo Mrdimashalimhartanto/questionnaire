@@ -15,7 +15,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\HasProfilePhoto;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     use HasApiTokens;
 
@@ -83,5 +83,8 @@ class User extends Authenticatable
         return $this->hasOne(Broker::class);
     }
 
-    
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return true;
+    }
 }
