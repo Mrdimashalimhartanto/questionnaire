@@ -127,7 +127,7 @@ class QuestionnaireHelper
     public static function sendWhatsAppLink(string $phoneNumber, string $link, ?string $name = null): array
     {
         try {
-            $message = "Halo" . ($name ? " $name" : "") . ", silakan isi questionnaire Anda di sini ini adalah test pengiriman questionnaire via wa:\n$link";
+            $message = "Halo Bapak / Ibu, silakan mengisi Questionnaire Anda melalui link" . ($name ? " $name" : "") . ", silakan isi questionnaire Anda di sini. Terima Kasih:\n$link";
 
             $instanceId = config('services.ultramsg.instance_id');
             $token = config('services.ultramsg.token');
