@@ -18,7 +18,7 @@ RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
 # Install Puppeteer secara global (agar tidak error saat generate PDF)
 RUN npm install -g puppeteer
 
-# Tambahkan ENV agar Browsershot tahu lokasi Chromium
+# Tambahkan ENV agar Browsershot tahu lokasi Chromium untuk baca pdf nya
 ENV BROWSERSHOT_CHROME_PATH="/usr/bin/chromium"
 
 # Atur direktori kerja
