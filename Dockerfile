@@ -9,18 +9,18 @@ RUN apt-get update && apt-get install -y \
     libgdk-pixbuf2.0-0 libnspr4 libnss3 libxcomposite1 \
     libxdamage1 libxrandr2 xdg-utils wget curl gnupg \
     ca-certificates fonts-liberation libu2f-udev unzip zip git \
-    libglib2.0-0 libgbm-dev libxshmfence1 libx11-xcb1 libgtk-3-0
+    libglib2.0-0 libgbm-dev libxshmfence1 libx11-xcb1 libgtk-3-0 \
+    libicu-dev # <-- tambahan penting untuk intl
 
-# Install Node.js 18 dan npm terbaru
-RUN apt-get update && apt-get install -y curl gnupg ca-certificates && \
+# Install Node.js 18 dan npm yang cocok
+RUN apt-get install -y curl gnupg ca-certificates && \
     curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /usr/share/keyrings/nodesource.gpg && \
     echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_18.x nodistro main" > /etc/apt/sources.list.d/nodesource.list && \
     apt-get update && \
     apt-get install -y nodejs && \
     npm install -g npm@10.2.4
 
-
-# Buat symlink node dan npm ke path global agar bisa dipanggil oleh Browsershot
+# Buat symlink node dan npm agar bisa dipanggil global
 RUN ln -s /usr/bin/node /usr/local/bin/node && \
     ln -s /usr/bin/npm /usr/local/bin/npm
 
@@ -37,7 +37,7 @@ WORKDIR /var/www/html
 # Salin semua isi project ke dalam image
 COPY . .
 
-# Install extension intl sebelum install Laravel dependencies
+# Install extension intl (wajib untuk Filament)
 RUN docker-php-ext-install intl
 
 # Install dependency Laravel
@@ -56,4 +56,3 @@ EXPOSE 8000
 
 # Jalankan Laravel built-in server (untuk dev/testing)
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
-
