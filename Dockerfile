@@ -40,8 +40,8 @@ WORKDIR /var/www/html
 # Salin semua isi project ke dalam image
 COPY . .
 
-# Pastikan .env tersedia agar tidak error saat package:discover
-RUN cp .env.example .env || true
+# Hapus .env lokal agar ENV dari Savella tidak ketimpa
+RUN rm -f .env
 
 # Buat folder cache Laravel & permission supaya tidak error
 RUN mkdir -p \
@@ -53,7 +53,6 @@ RUN mkdir -p \
     chmod -R 775 storage bootstrap/cache && \
     chown -R www-data:www-data storage bootstrap/cache
 
-
 # Install ekstensi PHP tambahan
 RUN docker-php-ext-install \
     intl \
@@ -63,22 +62,25 @@ RUN docker-php-ext-install \
     pcntl \
     exif
 
-# Install dependency Laravel TANPA scripts (hindari error package:discover)
+# Install dependency Laravel TANPA scripts
 RUN composer install --no-interaction --prefer-dist --optimize-autoloader --ignore-platform-reqs --no-scripts
-
-# Jalankan ulang script discover setelah semuanya siap
-RUN composer dump-autoload && php artisan package:discover --ansi || true
 
 # Build frontend jika menggunakan Tailwind/Vite
 RUN if [ -f package.json ]; then npm install --legacy-peer-deps && npm run build; fi
 
-# Set permission folder Laravel penting
+# Jalankan ulang script discover dan cache config ENV dari Savella
+RUN php artisan config:clear && \
+    php artisan config:cache && \
+    composer dump-autoload && \
+    php artisan package:discover --ansi || true
+
+# Set permission ulang folder penting
 RUN chown -R www-data:www-data \
     /var/www/html/storage \
     /var/www/html/bootstrap/cache
 
-# Buka port 8000
-EXPOSE 8000
+# Buka port 8080 (untuk Savella)
+EXPOSE 8080
 
-# Jalankan Laravel built-in server
+# Jalankan Laravel built-in server (pakai port 8080 untuk Savella)
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8080"]
