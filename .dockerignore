@@ -1,5 +1,12 @@
+# Folder & file yang tidak perlu masuk ke Docker image
 node_modules
-npm-debug.log
-.env
-storage/logs
 vendor
+storage/logs
+storage/framework/cache
+.env
+npm-debug.log
+Dockerfile
+.dockerignore
+.vscode
+.git
+.gitignore
