@@ -44,9 +44,15 @@ COPY . .
 RUN cp .env.example .env || true
 
 # Buat folder cache Laravel & permission supaya tidak error
-RUN mkdir -p storage/framework/{cache,sessions,views,testing} && \
+RUN mkdir -p \
+    storage/framework/cache \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/framework/testing \
+    bootstrap/cache && \
     chmod -R 775 storage bootstrap/cache && \
     chown -R www-data:www-data storage bootstrap/cache
+
 
 # Install ekstensi PHP tambahan
 RUN docker-php-ext-install \
