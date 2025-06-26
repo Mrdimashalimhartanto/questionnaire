@@ -12,9 +12,13 @@ RUN apt-get update && apt-get install -y \
     libglib2.0-0 libgbm-dev libxshmfence1 libx11-xcb1 libgtk-3-0
 
 # Install Node.js 18 dan npm terbaru
-RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
+RUN apt-get install -y curl gnupg && \
+    curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /usr/share/keyrings/nodesource.gpg && \
+    echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_18.x bookworm main" > /etc/apt/sources.list.d/nodesource.list && \
+    apt-get update && \
     apt-get install -y nodejs && \
     npm install -g npm@latest
+
 
 # Buat symlink node dan npm ke path global agar bisa dipanggil oleh Browsershot
 RUN ln -s /usr/bin/node /usr/local/bin/node && \
