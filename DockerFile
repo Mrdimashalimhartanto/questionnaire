@@ -1,7 +1,7 @@
-# Gunakan image dasar Laravel Sail (sudah termasuk PHP 8.3 + Composer)
+# Gunakan image dasar Laravel Sail dengan PHP 8.3 + Composer
 FROM laravelsail/php83-composer:latest
 
-# Install system dependencies + Chromium
+# Install Chromium & dependensi pendukung untuk Browsershot
 RUN apt-get update && apt-get install -y \
     chromium \
     libxss1 libappindicator3-1 libasound2 \
@@ -10,34 +10,36 @@ RUN apt-get update && apt-get install -y \
     libxdamage1 libxrandr2 xdg-utils wget curl gnupg \
     ca-certificates fonts-liberation libu2f-udev unzip zip git
 
-# Install Node.js & npm
+# Install Node.js 18 dan npm terbaru
 RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
     apt-get install -y nodejs && \
     npm install -g npm@latest
 
-# Install Puppeteer secara global (agar tidak error saat generate PDF)
+# Install puppeteer secara global
 RUN npm install -g puppeteer
 
-# Tambahkan ENV agar Browsershot tahu lokasi Chromium untuk baca pdf nya
+# Browsershot akan pakai path ini untuk Chromium
 ENV BROWSERSHOT_CHROME_PATH="/usr/bin/chromium"
 
-# Atur direktori kerja
+# Tentukan direktori kerja
 WORKDIR /var/www/html
 
-# Copy semua isi project ke dalam container
+# Salin semua isi project ke dalam image
 COPY . .
 
 # Install dependency Laravel
 RUN composer install --no-interaction --prefer-dist --optimize-autoloader
 
-# Jalankan Vite build (jika ada file package.json)
+# Jika pakai frontend (Tailwind/Vite), build sekarang
 RUN if [ -f package.json ]; then npm install --legacy-peer-deps && npm run build; fi
 
-# Set permission folder Laravel yang penting
+# Set permission folder Laravel penting
 RUN chown -R www-data:www-data \
     /var/www/html/storage \
     /var/www/html/bootstrap/cache
 
-# Jalankan Laravel built-in server (untuk debugging atau dev)
+# Buka port 8000
 EXPOSE 8000
+
+# Jalankan Laravel built-in server (untuk dev/testing)
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
