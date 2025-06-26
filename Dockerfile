@@ -17,7 +17,7 @@ RUN apt-get update && apt-get install -y curl gnupg ca-certificates && \
     echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_18.x nodistro main" > /etc/apt/sources.list.d/nodesource.list && \
     apt-get update && \
     apt-get install -y nodejs && \
-    npm install -g npm@latest
+    npm install -g npm@10.2.4
 
 
 # Buat symlink node dan npm ke path global agar bisa dipanggil oleh Browsershot
