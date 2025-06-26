@@ -89,6 +89,13 @@ class PDFGeneratorController extends Controller
                 ->showBackground()
                 ->format('A4')
                 ->save($fullPath);
+            // ->setChromePath(env('BROWSERSHOT_CHROME_PATH', '/usr/bin/chromium')) // penting di Docker
+            // ->noSandbox()
+            // ->setOption('args', ['--no-sandbox', '--disable-dev-shm-usage'])
+            // ->showBackground()
+            // ->format('A4')
+            // ->save($fullPath);
+            // ->timeout(60)
         } catch (\Throwable $e) {
             return response()->json([
                 'code' => 500,
