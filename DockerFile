@@ -40,3 +40,5 @@ RUN chown -R www-data:www-data \
 
 # Jalankan Laravel built-in server (jika tidak pakai nginx)
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+
+#jalankan command php artisan serve --host=0.0.0.0 --port=8000
