@@ -4,15 +4,29 @@ FROM laravelsail/php83-composer:latest
 # Install Chromium & semua dependensi pendukung untuk Browsershot dan Puppeteer
 RUN apt-get update && apt-get install -y \
     chromium \
-    libxss1 libappindicator3-1 libasound2 \
-    libatk-bridge2.0-0 libatk1.0-0 libcups2 libdbus-1-3 \
-    libgdk-pixbuf2.0-0 libnspr4 libnss3 libxcomposite1 \
-    libxdamage1 libxrandr2 xdg-utils wget curl gnupg \
-    ca-certificates fonts-liberation fonts-freefont-ttf \
-    libu2f-udev unzip zip git \
-    libglib2.0-0 libgbm-dev libxshmfence1 libx11-xcb1 libgtk-3-0 \
-    libicu-dev libzip-dev zip pkg-config && \
-    mkdir -p /dev/shm
+    fonts-liberation \
+    libappindicator3-1 \
+    libasound2 \
+    libatk-bridge2.0-0 \
+    libatk1.0-0 \
+    libcups2 \
+    libdbus-1-3 \
+    libgdk-pixbuf2.0-0 \
+    libnspr4 \
+    libnss3 \
+    libx11-xcb1 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxrandr2 \
+    libxss1 \
+    libxtst6 \
+    xdg-utils \
+    wget \
+    curl \
+    ca-certificates \
+    unzip \
+    fonts-freefont-ttf \
+    --no-install-recommends
 
 # Install Node.js 18 dan npm
 RUN apt-get install -y curl gnupg && \
