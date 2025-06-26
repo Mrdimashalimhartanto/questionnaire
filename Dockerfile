@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y \
     libglib2.0-0 libgbm-dev libxshmfence1 libx11-xcb1 libgtk-3-0 \
     libicu-dev libzip-dev zip pkg-config
 
-# Install Node.js 18 dan npm (yang cocok dengan Node 18)
+# Install Node.js 18 dan npm
 RUN apt-get install -y curl gnupg && \
     curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /usr/share/keyrings/nodesource.gpg && \
     echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_18.x nodistro main" > /etc/apt/sources.list.d/nodesource.list && \
@@ -40,11 +40,15 @@ WORKDIR /var/www/html
 # Salin semua isi project ke dalam image
 COPY . .
 
-# Buat folder cache Laravel supaya tidak error saat artisan discover
-RUN mkdir -p storage/framework/{cache,sessions,views,testing} && \
-    chmod -R 775 storage bootstrap/cache
+# Pastikan .env tersedia agar tidak error saat package:discover
+RUN cp .env.example .env || true
 
-# Install hanya ekstensi PHP tambahan yang belum aktif di Sail
+# Buat folder cache Laravel & permission supaya tidak error
+RUN mkdir -p storage/framework/{cache,sessions,views,testing} && \
+    chmod -R 775 storage bootstrap/cache && \
+    chown -R www-data:www-data storage bootstrap/cache
+
+# Install ekstensi PHP tambahan
 RUN docker-php-ext-install \
     intl \
     pdo_mysql \
@@ -53,10 +57,13 @@ RUN docker-php-ext-install \
     pcntl \
     exif
 
-# Install dependency Laravel
-RUN composer install --no-interaction --prefer-dist --optimize-autoloader --ignore-platform-reqs
+# Install dependency Laravel TANPA scripts (hindari error package:discover)
+RUN composer install --no-interaction --prefer-dist --optimize-autoloader --ignore-platform-reqs --no-scripts
 
-# Jika pakai frontend (Tailwind/Vite), build sekarang
+# Jalankan ulang script discover setelah semuanya siap
+RUN composer dump-autoload && php artisan package:discover --ansi || true
+
+# Build frontend jika menggunakan Tailwind/Vite
 RUN if [ -f package.json ]; then npm install --legacy-peer-deps && npm run build; fi
 
 # Set permission folder Laravel penting
@@ -67,5 +74,5 @@ RUN chown -R www-data:www-data \
 # Buka port 8000
 EXPOSE 8000
 
-# Jalankan Laravel built-in server (untuk dev/testing)
+# Jalankan Laravel built-in server
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
