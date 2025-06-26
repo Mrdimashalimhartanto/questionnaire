@@ -16,6 +16,10 @@ RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
     apt-get install -y nodejs && \
     npm install -g npm@latest
 
+# Buat symlink node dan npm ke path global agar bisa dipanggil oleh Browsershot
+RUN ln -s /usr/bin/node /usr/local/bin/node && \
+    ln -s /usr/bin/npm /usr/local/bin/npm
+
 # Install puppeteer secara global
 RUN npm install -g puppeteer
 
