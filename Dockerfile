@@ -37,6 +37,9 @@ WORKDIR /var/www/html
 # Salin semua isi project ke dalam image
 COPY . .
 
+# Install extension intl sebelum install Laravel dependencies
+RUN docker-php-ext-install intl
+
 # Install dependency Laravel
 RUN composer install --no-interaction --prefer-dist --optimize-autoloader
 
