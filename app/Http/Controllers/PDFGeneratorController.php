@@ -88,6 +88,7 @@ class PDFGeneratorController extends Controller
                 ->noSandbox() // penting di Windows
                 ->showBackground()
                 ->format('A4')
+                ->timeout(60) // Naikkan timeout jadi 60 detik
                 ->save($fullPath);
             // ->setChromePath(env('BROWSERSHOT_CHROME_PATH', '/usr/bin/chromium')) // penting di Docker
             // ->noSandbox()
