@@ -1,12 +1,42 @@
-# Folder & file yang tidak perlu masuk ke Docker image
+# Node dependencies (akan di-install ulang dalam image)
 node_modules
+
+# Composer dependencies (akan di-install ulang di dalam container)
 vendor
+
+# Laravel storage (jangan copy log & cache build lama)
 storage/logs
 storage/framework/cache
+storage/framework/sessions
+storage/framework/views
+storage/debugbar
+
+# File environment & konfigurasi lokal
 .env
+.env.*.backup
+
+# File log & error
 npm-debug.log
+yarn-debug.log
+yarn-error.log
+laravel.log
+*.log
+
+# Docker-specific
 Dockerfile
 .dockerignore
+docker-compose.yml
+
+# Editor & tooling
 .vscode
+.idea
+*.swp
+*.swo
+
+# Git
 .git
 .gitignore
+
+# OS/system files
+.DS_Store
+Thumbs.db
