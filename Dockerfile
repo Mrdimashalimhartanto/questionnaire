@@ -10,10 +10,10 @@ RUN apt-get update && apt-get install -y \
     libxdamage1 libxrandr2 xdg-utils wget curl gnupg \
     ca-certificates fonts-liberation libu2f-udev unzip zip git \
     libglib2.0-0 libgbm-dev libxshmfence1 libx11-xcb1 libgtk-3-0 \
-    libicu-dev # <-- tambahan penting untuk intl
+    libicu-dev libzip-dev zip pkg-config
 
 # Install Node.js 18 dan npm yang cocok
-RUN apt-get install -y curl gnupg ca-certificates && \
+RUN apt-get install -y curl gnupg && \
     curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /usr/share/keyrings/nodesource.gpg && \
     echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_18.x nodistro main" > /etc/apt/sources.list.d/nodesource.list && \
     apt-get update && \
@@ -37,11 +37,22 @@ WORKDIR /var/www/html
 # Salin semua isi project ke dalam image
 COPY . .
 
-# Install extension intl (wajib untuk Filament)
-RUN docker-php-ext-install intl
+# Install semua ekstensi PHP yang dibutuhkan Laravel
+RUN docker-php-ext-install \
+    intl \
+    pdo \
+    pdo_mysql \
+    zip \
+    bcmath \
+    opcache \
+    tokenizer \
+    mbstring \
+    pcntl \
+    exif \
+    fileinfo
 
 # Install dependency Laravel
-RUN composer install --no-interaction --prefer-dist --optimize-autoloader
+RUN composer install --no-interaction --prefer-dist --optimize-autoloader --ignore-platform-reqs
 
 # Jika pakai frontend (Tailwind/Vite), build sekarang
 RUN if [ -f package.json ]; then npm install --legacy-peer-deps && npm run build; fi
