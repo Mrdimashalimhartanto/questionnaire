@@ -31,11 +31,18 @@ RUN npm install -g puppeteer
 ENV BROWSERSHOT_CHROME_PATH="/usr/bin/chromium"
 ENV PUPPETEER_EXECUTABLE_PATH="/usr/bin/chromium"
 
+# Izinkan composer jalan sebagai root
+ENV COMPOSER_ALLOW_SUPERUSER=1
+
 # Tentukan direktori kerja
 WORKDIR /var/www/html
 
 # Salin semua isi project ke dalam image
 COPY . .
+
+# Buat folder cache Laravel supaya tidak error saat artisan discover
+RUN mkdir -p storage/framework/{cache,sessions,views,testing} && \
+    chmod -R 775 storage bootstrap/cache
 
 # Install hanya ekstensi PHP tambahan yang belum aktif di Sail
 RUN docker-php-ext-install \
