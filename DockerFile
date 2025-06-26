@@ -1,4 +1,4 @@
-# Gunakan image dasar Laravel Sail (sudah include PHP + Composer)
+# Gunakan image dasar Laravel Sail (sudah termasuk PHP 8.3 + Composer)
 FROM laravelsail/php83-composer:latest
 
 # Install system dependencies + Chromium
@@ -15,7 +15,7 @@ RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
     apt-get install -y nodejs && \
     npm install -g npm@latest
 
-# Install Puppeteer secara global
+# Install Puppeteer secara global (agar tidak error saat generate PDF)
 RUN npm install -g puppeteer
 
 # Tambahkan ENV agar Browsershot tahu lokasi Chromium
@@ -30,7 +30,7 @@ COPY . .
 # Install dependency Laravel
 RUN composer install --no-interaction --prefer-dist --optimize-autoloader
 
-# Jika pakai frontend (Vite / Tailwind) build
+# Jalankan Vite build (jika ada file package.json)
 RUN if [ -f package.json ]; then npm install --legacy-peer-deps && npm run build; fi
 
 # Set permission folder Laravel yang penting
@@ -38,7 +38,6 @@ RUN chown -R www-data:www-data \
     /var/www/html/storage \
     /var/www/html/bootstrap/cache
 
-# Jalankan Laravel built-in server (jika tidak pakai nginx)
+# Jalankan Laravel built-in server (untuk debugging atau dev)
+EXPOSE 8000
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
-
-#jalankan command php artisan serve --host=0.0.0.0 --port=8000
