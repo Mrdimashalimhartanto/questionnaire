@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y \
     libglib2.0-0 libgbm-dev libxshmfence1 libx11-xcb1 libgtk-3-0 \
     libicu-dev libzip-dev zip pkg-config
 
-# Install Node.js 18 dan npm yang cocok
+# Install Node.js 18 dan npm (yang cocok dengan Node 18)
 RUN apt-get install -y curl gnupg && \
     curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /usr/share/keyrings/nodesource.gpg && \
     echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_18.x nodistro main" > /etc/apt/sources.list.d/nodesource.list && \
@@ -37,19 +37,14 @@ WORKDIR /var/www/html
 # Salin semua isi project ke dalam image
 COPY . .
 
-# Install semua ekstensi PHP yang dibutuhkan Laravel
+# Install hanya ekstensi PHP tambahan yang belum aktif di Sail
 RUN docker-php-ext-install \
     intl \
-    pdo \
     pdo_mysql \
     zip \
     bcmath \
-    opcache \
-    tokenizer \
-    mbstring \
     pcntl \
-    exif \
-    fileinfo
+    exif
 
 # Install dependency Laravel
 RUN composer install --no-interaction --prefer-dist --optimize-autoloader --ignore-platform-reqs
