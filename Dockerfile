@@ -8,9 +8,11 @@ RUN apt-get update && apt-get install -y \
     libatk-bridge2.0-0 libatk1.0-0 libcups2 libdbus-1-3 \
     libgdk-pixbuf2.0-0 libnspr4 libnss3 libxcomposite1 \
     libxdamage1 libxrandr2 xdg-utils wget curl gnupg \
-    ca-certificates fonts-liberation libu2f-udev unzip zip git \
+    ca-certificates fonts-liberation fonts-freefont-ttf \
+    libu2f-udev unzip zip git \
     libglib2.0-0 libgbm-dev libxshmfence1 libx11-xcb1 libgtk-3-0 \
-    libicu-dev libzip-dev zip pkg-config
+    libicu-dev libzip-dev zip pkg-config && \
+    mkdir -p /dev/shm
 
 # Install Node.js 18 dan npm
 RUN apt-get install -y curl gnupg && \
@@ -24,26 +26,29 @@ RUN apt-get install -y curl gnupg && \
 RUN ln -s /usr/bin/node /usr/local/bin/node && \
     ln -s /usr/bin/npm /usr/local/bin/npm
 
-# Install puppeteer secara global
+# Install Puppeteer secara global
 RUN npm install -g puppeteer
 
-# Browsershot akan pakai path ini untuk Chromium
+# ENV untuk path Chromium (wajib untuk Browsershot)
 ENV BROWSERSHOT_CHROME_PATH="/usr/bin/chromium"
 ENV PUPPETEER_EXECUTABLE_PATH="/usr/bin/chromium"
+
+# (Optional) Debug Puppeteer jika butuh log detail
+ENV DEBUG=puppeteer:*
 
 # Izinkan composer jalan sebagai root
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
-# Tentukan direktori kerja
+# Tentukan direktori kerja aplikasi Laravel
 WORKDIR /var/www/html
 
 # Salin semua isi project ke dalam image
 COPY . .
 
-# Hapus .env lokal agar ENV dari Savella tidak ketimpa
+# Hapus .env lokal agar ENV dari deploy tidak ketimpa
 RUN rm -f .env
 
-# Buat folder cache Laravel & permission supaya tidak error
+# Buat folder cache Laravel & set permission
 RUN mkdir -p \
     storage/framework/cache \
     storage/framework/sessions \
@@ -68,13 +73,13 @@ RUN composer install --no-interaction --prefer-dist --optimize-autoloader --igno
 # Build frontend jika menggunakan Tailwind/Vite
 RUN if [ -f package.json ]; then npm install --legacy-peer-deps && npm run build; fi
 
-# Jalankan ulang script discover dan cache config ENV dari Savella
+# Jalankan ulang script discover dan cache config
 RUN php artisan config:clear && \
     php artisan config:cache && \
     composer dump-autoload && \
     php artisan package:discover --ansi || true
 
-# Set permission ulang folder penting
+# Set ulang permission untuk folder penting
 RUN chown -R www-data:www-data \
     /var/www/html/storage \
     /var/www/html/bootstrap/cache
@@ -82,5 +87,5 @@ RUN chown -R www-data:www-data \
 # Buka port 8080 (untuk Savella)
 EXPOSE 8080
 
-# Jalankan Laravel built-in server (pakai port 8080 untuk Savella)
+# Jalankan Laravel built-in server
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8080"]
