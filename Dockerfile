@@ -26,43 +26,55 @@ RUN apt-get update && apt-get install -y \
     ca-certificates \
     unzip \
     fonts-freefont-ttf \
+    libzip-dev \
+    libicu-dev \
+    libjpeg-dev \
+    libpng-dev \
+    libwebp-dev \
+    libxpm-dev \
+    libfreetype6-dev \
     --no-install-recommends
 
+# Install ekstensi PHP tambahan
+RUN docker-php-ext-configure intl && \
+    docker-php-ext-install \
+        intl \
+        pdo_mysql \
+        zip \
+        bcmath \
+        pcntl \
+        exif
+
 # Install Node.js 18 dan npm
-RUN apt-get install -y curl gnupg && \
-    curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /usr/share/keyrings/nodesource.gpg && \
-    echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_18.x nodistro main" > /etc/apt/sources.list.d/nodesource.list && \
-    apt-get update && \
+RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
     apt-get install -y nodejs && \
     npm install -g npm@10.2.4
 
-# Buat symlink node dan npm agar bisa dipanggil global
-RUN ln -s /usr/bin/node /usr/local/bin/node && \
-    ln -s /usr/bin/npm /usr/local/bin/npm
+# Buat symlink agar bisa dipanggil global
+RUN ln -s /usr/bin/node /usr/local/bin/node || true && \
+    ln -s /usr/bin/npm /usr/local/bin/npm || true
 
 # Install Puppeteer secara global
 RUN npm install -g puppeteer
 
-# ENV untuk path Chromium (wajib untuk Browsershot)
+# ENV untuk Browsershot
 ENV BROWSERSHOT_CHROME_PATH="/usr/bin/chromium"
 ENV PUPPETEER_EXECUTABLE_PATH="/usr/bin/chromium"
-
-# (Optional) Debug Puppeteer jika butuh log detail
 ENV DEBUG=puppeteer:*
 
-# Izinkan composer jalan sebagai root
+# Composer jalan sebagai root
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
-# Tentukan direktori kerja aplikasi Laravel
+# Direktori kerja Laravel
 WORKDIR /var/www/html
 
-# Salin semua isi project ke dalam image
+# Salin project ke dalam container
 COPY . .
 
-# Hapus .env lokal agar ENV dari deploy tidak ketimpa
+# Hapus .env lokal
 RUN rm -f .env
 
-# Buat folder cache Laravel & set permission
+# Buat folder Laravel & atur permission
 RUN mkdir -p \
     storage/framework/cache \
     storage/framework/sessions \
@@ -72,34 +84,25 @@ RUN mkdir -p \
     chmod -R 775 storage bootstrap/cache && \
     chown -R www-data:www-data storage bootstrap/cache
 
-# Install ekstensi PHP tambahan
-RUN docker-php-ext-install \
-    intl \
-    pdo_mysql \
-    zip \
-    bcmath \
-    pcntl \
-    exif
-
 # Install dependency Laravel TANPA scripts
 RUN composer install --no-interaction --prefer-dist --optimize-autoloader --ignore-platform-reqs --no-scripts
 
-# Build frontend jika menggunakan Tailwind/Vite
+# Build frontend jika ada package.json
 RUN if [ -f package.json ]; then npm install --legacy-peer-deps && npm run build; fi
 
-# Jalankan ulang script discover dan cache config
+# Laravel optimisasi & discover
 RUN php artisan config:clear && \
     php artisan config:cache && \
     composer dump-autoload && \
     php artisan package:discover --ansi || true
 
-# Set ulang permission untuk folder penting
+# Set ulang permission storage & cache
 RUN chown -R www-data:www-data \
     /var/www/html/storage \
     /var/www/html/bootstrap/cache
 
-# Buka port 8080 (untuk Savella)
+# Buka port 8080 untuk Laravel di Savella
 EXPOSE 8080
 
-# Jalankan Laravel built-in server
+# Jalankan Laravel dev server
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8080"]
