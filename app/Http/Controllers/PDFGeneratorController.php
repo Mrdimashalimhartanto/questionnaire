@@ -50,7 +50,7 @@ class PDFGeneratorController extends Controller
             'formatted_date' => $formattedDate,
         ];
 
-        $storagePath = storage_path('app/pdf');
+        $storagePath = public_path('pdf'); // Changed here
         if (!File::exists($storagePath)) {
             File::makeDirectory($storagePath, 0755, true);
         }
@@ -82,6 +82,7 @@ class PDFGeneratorController extends Controller
         ]);
     }
 
+
     public function downloadPDF(Request $request, $qnr_id)
     {
         $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->first();
@@ -93,7 +94,7 @@ class PDFGeneratorController extends Controller
             ], 404);
         }
 
-        $storagePath = storage_path('app/pdf');
+        $storagePath = public_path('pdf'); // Changed here
 
         if ($request->has('file_name')) {
             $fileName = $request->query('file_name') . '.pdf';
@@ -129,4 +130,5 @@ class PDFGeneratorController extends Controller
             'Content-Type' => 'application/pdf',
         ]);
     }
+
 }
