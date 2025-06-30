@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\GeneratePdfJob;
 use App\Models\QuestionnaireAnswer;
 use App\Models\QuestionnaireInstance;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
 use Spatie\Browsershot\Browsershot;
 
 class PDFGeneratorController extends Controller
@@ -59,17 +57,6 @@ class PDFGeneratorController extends Controller
             'formatted_date' => $formattedDate,
         ];
 
-        // ✅ Render view blade jadi HTML
-        try {
-            $html = view('pdf.questionnaire', $data)->render();
-        } catch (\Throwable $e) {
-            return response()->json([
-                'code' => 500,
-                'status' => 'error',
-                'message' => 'Gagal me-render blade ke HTML: ' . $e->getMessage()
-            ], 500);
-        }
-
         // ✅ Path penyimpanan
         $storagePath = storage_path('app/pdf');
         if (!File::exists($storagePath)) {
@@ -84,55 +71,16 @@ class PDFGeneratorController extends Controller
             File::delete($fullPath);
         }
 
-        // ✅ Generate PDF dengan Browsershot
+        // ✅ Generate PDF dengan DomPDF (ganti dari Browsershot)
         try {
-            Browsershot::html($html)
-                ->setChromePath('/usr/bin/chromium')
-                ->setNodeBinary('/usr/bin/node')
-                ->setNpmBinary('/usr/bin/npm')
-                ->noSandbox()
-                ->windowSize(1200, 800)
-                ->disableJavascript() // jika tidak perlu JS
-                ->timeout(300)
-                ->format('A4')
-                ->setOption('timeout', 0)
-                ->save(storage_path("app/pdf/{$fileName}.pdf"));
-
-
-
-            // ->noSandbox() // penting di Windows
-            // ->showBackground()
-            // ->format('A4')
-            // ->noSandbox()
-            // ->timeout(120)
-            // ->save($fullPath);
+            $pdf = Pdf::loadView('pdf.questionnaire', $data)->setPaper('A4', 'portrait');
+            $pdf->save($fullPath);
         } catch (\Throwable $e) {
             return response()->json([
                 'code' => 500,
                 'status' => 'error',
                 'message' => 'Gagal generate PDF: ' . $e->getMessage()
             ], 500);
-        }
-
-        // simpan HTML untuk kebutuhan queue job
-        // ✅ Simpan HTML untuk kebutuhan queue job
-        $tempPath = storage_path('app/pdf-temp');
-        if (!File::exists($tempPath)) {
-            File::makeDirectory($tempPath, 0755, true);
-        }
-
-        $htmlFilePath = $tempPath . '/' . $request->qnr_id . '.html';
-        try {
-            File::put($htmlFilePath, $html);
-        } catch (\Throwable $e) {
-            Log::error('Gagal menyimpan file HTML untuk job queue: ' . $e->getMessage());
-        }
-
-        // Kirim ke queue untuk generate ulang PDF secara async
-        try {
-            GeneratePdfJob::dispatch($request->qnr_id, $request->file_name);
-        } catch (\Throwable $e) {
-            Log::error('Gagal dispatch GeneratePdfJob: ' . $e->getMessage());
         }
 
         // ✅ Kembalikan respon sukses + base64 file
@@ -144,6 +92,102 @@ class PDFGeneratorController extends Controller
             'base64_pdf' => base64_encode(File::get($fullPath)),
         ]);
     }
+
+    // public function generatePDF(Request $request)
+    // {
+    //     // ✅ Validasi input dari request
+    //     $request->validate([
+    //         'qnr_id' => 'required|string|exists:questionnaire_instances,qnr_id',
+    //         'file_name' => 'required|string',
+    //     ]);
+
+    //     // ✅ Ambil data instance dan relasi templatenya
+    //     $instance = QuestionnaireInstance::with('questionnaire')
+    //         ->where('qnr_id', $request->qnr_id)
+    //         ->first();
+
+    //     if (!$instance || !$instance->questionnaire) {
+    //         return response()->json([
+    //             'code' => 404,
+    //             'status' => 'error',
+    //             'message' => 'Questionnaire data not found.'
+    //         ], 404);
+    //     }
+
+    //     // ✅ Ambil data jawaban dari tabel questionnaire_answers
+    //     $answer = QuestionnaireAnswer::where('qnr_id', $request->qnr_id)->first();
+    //     if (!$answer) {
+    //         return response()->json([
+    //             'code' => 404,
+    //             'status' => 'error',
+    //             'message' => 'Jawaban untuk questionnaire ini belum tersedia.'
+    //         ], 404);
+    //     }
+
+    //     // ✅ Format tanggal
+    //     Carbon::setLocale('id');
+    //     $formattedDate = Carbon::now()->translatedFormat('d F Y') . ' pukul ' . Carbon::now()->format('H:i');
+
+    //     // ✅ Siapkan data untuk Blade
+    //     $data = [
+    //         'qnr_id' => $instance->qnr_id,
+    //         'questionnaire_name' => $instance->questionnaire->questionnaire_name,
+    //         'questionnaire_description' => $instance->questionnaire->questionnaire_description ?? '-',
+    //         'answers' => json_decode($answer->answers_json, true),
+    //         'formatted_date' => $formattedDate,
+    //     ];
+
+    //     // ✅ Render view blade jadi HTML
+    //     try {
+    //         $html = view('pdf.questionnaire', $data)->render();
+    //     } catch (\Throwable $e) {
+    //         return response()->json([
+    //             'code' => 500,
+    //             'status' => 'error',
+    //             'message' => 'Gagal me-render blade ke HTML: ' . $e->getMessage()
+    //         ], 500);
+    //     }
+
+    //     // ✅ Path penyimpanan
+    //     $storagePath = storage_path('app/pdf');
+    //     if (!File::exists($storagePath)) {
+    //         File::makeDirectory($storagePath, 0755, true);
+    //     }
+
+    //     $fileName = $request->qnr_id . '.pdf';
+    //     $fullPath = $storagePath . '/' . $fileName;
+
+    //     // ✅ Hapus jika sudah ada
+    //     if (File::exists($fullPath)) {
+    //         File::delete($fullPath);
+    //     }
+
+    //     // ✅ Generate PDF dengan Browsershot
+    //     try {
+    //         Browsershot::html($html)
+    //             ->noSandbox() // penting di Windows
+    //             ->showBackground()
+    //             ->format('A4')
+    //             ->noSandbox()
+    //             ->timeout(120)
+    //             ->save($fullPath);
+    //     } catch (\Throwable $e) {
+    //         return response()->json([
+    //             'code' => 500,
+    //             'status' => 'error',
+    //             'message' => 'Gagal generate PDF: ' . $e->getMessage()
+    //         ], 500);
+    //     }
+
+    //     // ✅ Kembalikan respon sukses + base64 file
+    //     return response()->json([
+    //         'code' => 200,
+    //         'status' => 'success',
+    //         'message' => 'PDF berhasil dibuat',
+    //         'file_name' => $fileName,
+    //         'base64_pdf' => base64_encode(File::get($fullPath)),1
+    //     ]);
+    // }
 
 
 
