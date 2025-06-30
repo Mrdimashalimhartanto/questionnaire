@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\GeneratePdfJob;
 use App\Models\QuestionnaireAnswer;
 use App\Models\QuestionnaireInstance;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Spatie\Browsershot\Browsershot;
 
 class PDFGeneratorController extends Controller
@@ -85,28 +87,52 @@ class PDFGeneratorController extends Controller
         // ✅ Generate PDF dengan Browsershot
         try {
             Browsershot::html($html)
-                // ->setChromePath('/usr/bin/chromium')
-                // ->setNodeBinary('/usr/bin/node')
-                // ->setNpmBinary('/usr/bin/npm')
-                // ->noSandbox()
-                // ->timeout(300)
-                // ->format('A4')
-                // ->setOption('args', ['--no-sandbox', '--disable-setuid-sandbox']) // tambahan
-                // ->save(storage_path("app/pdf/{$fileName}.pdf"));
-
-
-                ->noSandbox() // penting di Windows
-                ->showBackground()
-                ->format('A4')
+                ->setChromePath('/usr/bin/chromium')
+                ->setNodeBinary('/usr/bin/node')
+                ->setNpmBinary('/usr/bin/npm')
                 ->noSandbox()
-                ->timeout(120)
-                ->save($fullPath);
+                ->windowSize(1200, 800)
+                ->disableJavascript() // jika tidak perlu JS
+                ->timeout(300)
+                ->format('A4')
+                ->setOption('timeout', 0)
+                ->save(storage_path("app/pdf/{$fileName}.pdf"));
+
+
+
+            // ->noSandbox() // penting di Windows
+            // ->showBackground()
+            // ->format('A4')
+            // ->noSandbox()
+            // ->timeout(120)
+            // ->save($fullPath);
         } catch (\Throwable $e) {
             return response()->json([
                 'code' => 500,
                 'status' => 'error',
                 'message' => 'Gagal generate PDF: ' . $e->getMessage()
             ], 500);
+        }
+
+        // simpan HTML untuk kebutuhan queue job
+        // ✅ Simpan HTML untuk kebutuhan queue job
+        $tempPath = storage_path('app/pdf-temp');
+        if (!File::exists($tempPath)) {
+            File::makeDirectory($tempPath, 0755, true);
+        }
+
+        $htmlFilePath = $tempPath . '/' . $request->qnr_id . '.html';
+        try {
+            File::put($htmlFilePath, $html);
+        } catch (\Throwable $e) {
+            Log::error('Gagal menyimpan file HTML untuk job queue: ' . $e->getMessage());
+        }
+
+        // Kirim ke queue untuk generate ulang PDF secara async
+        try {
+            GeneratePdfJob::dispatch($request->qnr_id, $request->file_name);
+        } catch (\Throwable $e) {
+            Log::error('Gagal dispatch GeneratePdfJob: ' . $e->getMessage());
         }
 
         // ✅ Kembalikan respon sukses + base64 file
