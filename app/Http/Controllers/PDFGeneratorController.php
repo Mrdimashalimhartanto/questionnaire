@@ -86,13 +86,14 @@ class PDFGeneratorController extends Controller
         try {
             Browsershot::html($html)
                 ->setChromePath('/usr/bin/chromium')
-                ->setNodeBinary('/usr/bin/node') // atau path sesuai hosting Savella
-                ->setNpmBinary('/usr/bin/npm')   // pastikan path benar
-                ->noSandbox()
-                ->timeout(300) // set timeout jadi 300 detik
+                ->setNodeBinary('/usr/bin/node')       // ⬅️ path node yang benar di Docker
+                ->setNpmBinary('/usr/bin/npm')         // ⬅️ path npm yang benar
+                ->noSandbox()                          // ⬅️ penting di Docker
+                ->timeout(300)                         // ⬅️ 5 menit
                 ->format('A4')
-                ->setOption('timeout', 0)
+                ->setOption('timeout', 0)              // ⬅️ bebasin batas timeout Chromium (opsional tapi bagus)
                 ->save(storage_path("app/pdf/{$fileName}.pdf"));
+
             // ->noSandbox() // penting di Windows
             // ->showBackground()
             // ->format('A4')
