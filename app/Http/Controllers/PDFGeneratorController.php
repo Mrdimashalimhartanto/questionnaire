@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 class PDFGeneratorController extends Controller
 {
@@ -85,27 +86,32 @@ class PDFGeneratorController extends Controller
 
     public function downloadPDF(Request $request, $qnr_id)
     {
+        // Cek apakah QNR ID valid dan ada di database
         $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->first();
+
         if (!$instance) {
+            Log::warning("Download PDF gagal: QNR ID tidak ditemukan", ['qnr_id' => $qnr_id]);
             return response()->json([
                 'code' => 404,
                 'status' => 'error',
-                'message' => 'QNR ID not found.'
+                'message' => "QNR ID {$qnr_id} tidak ditemukan."
             ], 404);
         }
 
-        // Samakan path ke public/pdf
+        // Path ke folder PDF
         $storagePath = public_path('pdf');
 
+        // Jika file_name diberikan, gunakan langsung
         if ($request->has('file_name')) {
             $fileName = $request->query('file_name') . '.pdf';
             $filePath = $storagePath . '/' . $fileName;
 
             if (!File::exists($filePath)) {
+                Log::warning("File PDF tidak ditemukan berdasarkan nama file", ['file_name' => $fileName]);
                 return response()->json([
                     'code' => 404,
                     'status' => 'error',
-                    'message' => "PDF file not found for file name: $fileName"
+                    'message' => "PDF file dengan nama {$fileName} tidak ditemukan."
                 ], 404);
             }
 
@@ -114,16 +120,17 @@ class PDFGeneratorController extends Controller
             ]);
         }
 
-        // Jika file_name tidak ada, cari berdasarkan QNR ID di nama file
+        // Jika file_name tidak diberikan, cari berdasarkan QNR ID di nama file
         $matchedFile = collect(File::files($storagePath))->first(function ($file) use ($qnr_id) {
-            return stripos($file->getFilename(), $qnr_id) !== false;
+            return str_contains(strtolower($file->getFilename()), strtolower($qnr_id));
         });
 
         if (!$matchedFile) {
+            Log::warning("File PDF tidak ditemukan berdasarkan QNR ID", ['qnr_id' => $qnr_id]);
             return response()->json([
                 'code' => 404,
                 'status' => 'error',
-                'message' => "PDF file not found for QNR ID: $qnr_id"
+                'message' => "PDF file tidak ditemukan untuk QNR ID: {$qnr_id}."
             ], 404);
         }
 
@@ -131,6 +138,5 @@ class PDFGeneratorController extends Controller
             'Content-Type' => 'application/pdf',
         ]);
     }
-
 
 }
