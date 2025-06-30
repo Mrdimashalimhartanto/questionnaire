@@ -86,14 +86,14 @@ class PDFGeneratorController extends Controller
         try {
             Browsershot::html($html)
                 ->setChromePath('/usr/bin/chromium')
-                ->setNodeBinary('/usr/bin/node')       // ⬅️ path node yang benar di Docker
-                ->setNpmBinary('/usr/bin/npm')         // ⬅️ path npm yang benar
-                ->noSandbox()                          // ⬅️ penting di Docker
-                ->timeout(300)                         // ⬅️ 5 menit
+                ->setNodeBinary('/usr/bin/node')
+                ->setNpmBinary('/usr/bin/npm')
+                ->noSandbox()
+                ->timeout(300)
                 ->format('A4')
-                ->setOption('timeout', 0)              // ⬅️ bebasin batas timeout Chromium (opsional tapi bagus)
-                // save pdf 
+                ->setOption('args', ['--no-sandbox', '--disable-setuid-sandbox']) // tambahan
                 ->save(storage_path("app/pdf/{$fileName}.pdf"));
+
 
             // ->noSandbox() // penting di Windows
             // ->showBackground()
