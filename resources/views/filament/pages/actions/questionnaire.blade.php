@@ -1,96 +1,126 @@
-<div class="p-4 md:p-5 space-y-4 shadow-md rounded-lg">
-    <!-- Menampilkan Nama Kuisioner -->
-    <h1 class="text-lg font-semibold text-gray-900 dark:text-white italic">
-        {{ $record->questionnaire_name ?? 'Tidak tersedia' }}
-    </h1>
+<div class="p-6 space-y-6 dark:bg-gray-800 rounded-xl shadow-lg">
+    <!-- Judul Kuisioner -->
+    <div>
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white">
+            {{ $record->questionnaire_name ?? 'Tidak tersedia' }}
+        </h2>
+        <p class="text-gray-500 dark:text-gray-400 italic">
+            {{ $record->questionnaire_description ?? 'Tidak tersedia' }}
+        </p>
+    </div>
 
-    <!-- Menampilkan Deskripsi Kuisioner -->
-    <p class="text-base leading-relaxed text-gray-500 dark:text-gray-400 italic">
-        {{ $record->questionnaire_description ?? 'Tidak tersedia' }}
-    </p>
-
-    <!-- Tampilkan Kuisioner -->
     @php
         $questions = is_string($record->questionnaire_json)
             ? json_decode($record->questionnaire_json, true)
             : $record->questionnaire_json;
 
-        $questions = is_string($questions)
-            ? json_decode($questions, true)
-            : $questions;
+        $questions = is_string($questions) ? json_decode($questions, true) : $questions;
     @endphp
 
-    @if(is_array($questions))
+    @if (is_array($questions))
         @foreach ($questions as $index => $question)
-            <div class="mb-4 p-4 border rounded-md shadow-sm bg-gray-50">
-                <!-- Pertanyaan -->
-                <label class="block text-gray-700 font-semibold dark:text-white">
+            <div class="space-y-6">
+                {{-- Nomor & Pertanyaan --}}
+                <p class="text-base text-black leading-relaxed">
                     {{ $index + 1 }}. {{ $question['question_desc'] ?? 'Pertanyaan tidak tersedia' }}
-                </label>
+                </p>
 
-                <!-- Tipe pertanyaan -->
-                @if (!empty($question['question_type']))
-                    @if ($question['question_type'] == "1")
-                        <!-- Teks Biasa -->
-                        <div class="mt-2 text-sm italic text-gray-600">
-                            [Jawaban teks akan ditampilkan di sini]
-                        </div>
+                {{-- Tampilan berdasarkan tipe pertanyaan --}}
+                @switch($question['question_type'])
+                    @case(1)
+                        {{-- Simple Text --}}
+                        <input type="text"
+                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-gray-50 focus:outline-none"
+                            placeholder="Jawaban singkat...">
+                    @break
 
-                    @elseif ($question['question_type'] == "2")
-                        <!-- Format Tanggal -->
-                        <div class="mt-2 text-sm italic text-gray-600">
-                            [Tanggal akan ditampilkan di sini]
-                        </div>
+                    @case(2)
+                        {{-- Format Date --}}
+                        <input type="date"
+                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-gray-50 focus:outline-none">
+                    @break
 
-                    @elseif ($question['question_type'] == "3" && !empty($question['single_choice_options']))
-                        <!-- Pilihan Tunggal -->
-                        <div class="mt-2">
-                            @foreach ($question['single_choice_options'] as $option)
-                                <div class="flex items-center gap-2 mt-1">
-                                    <input type="radio" disabled class="text-blue-500">
-                                    <span>{{ $option['option_text'] ?? 'Pilihan' }}</span>
-                                </div>
+                    @case(3)
+                        {{-- Single Choice --}}
+                        <div class="flex flex-wrap gap-4 mt-2">
+                            @foreach ($question['single_choice_options'] ?? [] as $option)
+                                <label class="inline-flex items-center text-sm text-gray-700 leading-tight">
+                                    <input type="radio" class="form-radio text-primary"
+                                        name="single_choice_{{ $index }}">
+                                    <span class="ml-1.5">{{ $option['option_text'] ?? '-' }}</span>
+                                </label>
                             @endforeach
                         </div>
+                    @break
 
-                    @elseif ($question['question_type'] == "4" && !empty($question['multiple_choice_options']))
-                        <!-- Pilihan Ganda -->
-                        <div class="mt-2">
-                            @foreach ($question['multiple_choice_options'] as $option)
-                                <div class="flex items-center gap-2 mt-1">
-                                    <input type="checkbox" disabled class="text-blue-500">
-                                    <span>{{ $option['option_text'] ?? 'Pilihan' }}</span>
-                                </div>
+                    @case(4)
+                        {{-- Multiple Choice --}}
+                        <div class="flex flex-col gap-2 mt-2">
+                            @foreach ($question['multiple_choice_options'] ?? [] as $option)
+                                <label class="inline-flex items-center text-sm text-gray-700 leading-tight">
+                                    <input type="checkbox" class="form-checkbox text-primary mr-2">
+                                    <span>{{ $option['option_text'] ?? '-' }}</span>
+                                </label>
                             @endforeach
                         </div>
+                    @break
 
-                    @elseif ($question['question_type'] == "5")
-                        <!-- Ya / Tidak -->
-                        <div class="mt-2 flex gap-4">
-                            <div class="flex items-center gap-2">
-                                <input type="radio" disabled class="text-blue-500">
-                                <span>Ya</span>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <input type="radio" disabled class="text-blue-500">
-                                <span>Tidak</span>
-                            </div>
+                    @case(5)
+                        {{-- Yes or No with other question --}}
+                        <div class="flex flex-wrap gap-6">
+                            <label class="inline-flex items-center text-sm">
+                                <input type="radio" class="form-radio text-primary">
+                                <span class="ml-2">Ya</span>
+                            </label>
+                            <label class="inline-flex items-center text-sm">
+                                <input type="radio" class="form-radio text-primary">
+                                <span class="ml-2">Tidak</span>
+                            </label>
                         </div>
 
-                        <!-- Pertanyaan tambahan -->
-                        @if (!empty($question['question_additional']))
-                            <div class="mt-2 text-sm italic text-gray-600">
-                                Tambahan (Ya): {{ $question['question_additional'] }}
-                            </div>
+                        @if (isset($question['question_additional']))
+                            <input type="text"
+                                class="w-full mt-3 px-3 py-2 text-sm border border-gray-300 rounded-md bg-gray-50"
+                                value="{{ $question['question_additional'] }}">
                         @endif
+                    @break
 
-                        @if (!empty($question['question_additional_no']))
-                            <div class="mt-1 text-sm italic text-gray-600">
-                                Tambahan (Tidak): {{ $question['question_additional_no'] }}
-                            </div>
+                    @case(6)
+                        {{-- Question with child --}}
+                        <input type="text" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-gray-50"
+                            placeholder="Pertanyaan tambahan...">
+
+                        @if (isset($question['question_additional_type_with_child_question_options']))
+                            <select class="w-full mt-3 px-3 py-2 text-sm border border-gray-300 rounded-md bg-gray-50">
+                                <option>{{ $question['question_additional_type_with_child_question_options'] }}</option>
+                            </select>
                         @endif
-                    @endif
-                @endif
+                    @break
+
+                    @case(7)
+                        {{-- Yes or No with nested --}}
+                        <div class="flex flex-wrap gap-6">
+                            <label class="inline-flex items-center text-sm">
+                                <input type="radio" class="form-radio text-primary">
+                                <span class="ml-2">Ya</span>
+                            </label>
+                            <label class="inline-flex items-center text-sm">
+                                <input type="radio" class="form-radio text-primary">
+                                <span class="ml-2">Tidak</span>
+                            </label>
+                        </div>
+
+                        @if (!empty($question['questionnaire_id']))
+                            <p class="text-sm text-gray-500 italic mt-2">
+                                Menampilkan nested questionnaire dengan ID:
+                                <strong>{{ $question['questionnaire_id'] }}</strong>
+                            </p>
+                        @endif
+                    @break
+
+                    @default
+                        <p class="text-sm text-red-500">Jenis pertanyaan tidak dikenali.</p>
+                @endswitch
             </div>
         @endforeach
     @else

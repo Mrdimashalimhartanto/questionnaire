@@ -265,8 +265,8 @@ class QuestionnaireResource extends Resource
                     ->searchable()
                     ->label('Quest Template Code'),
                 TextColumn::make('questionnaire_name'),
-                TextColumn::make('author'),
-                TextColumn::make('questionnaire_description'),
+                // TextColumn::make('author'),
+                // TextColumn::make('questionnaire_description'),
                 IconColumn::make('is_created')
                     ->boolean()
                     ->trueIcon('heroicon-o-check-circle')
