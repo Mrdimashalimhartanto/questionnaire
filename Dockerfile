@@ -5,6 +5,7 @@ FROM laravelsail/php83-composer:latest
 RUN apt-get update && apt-get install -y \
     chromium \
     fonts-liberation \
+    fonts-noto-cjk \
     libappindicator3-1 \
     libasound2 \
     libatk-bridge2.0-0 \
@@ -33,7 +34,15 @@ RUN apt-get update && apt-get install -y \
     libwebp-dev \
     libxpm-dev \
     libfreetype6-dev \
-    --no-install-recommends
+    locales \
+    --no-install-recommends && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Tambahkan locale (hindari error font rendering saat PDF)
+RUN locale-gen en_US.UTF-8
+
+# Tambahkan symlink ke chromium-browser (Browsershot cari nama ini)
+RUN ln -s /usr/bin/chromium /usr/bin/chromium-browser || true
 
 # Install ekstensi PHP tambahan
 RUN docker-php-ext-configure intl && \
@@ -54,7 +63,8 @@ RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
 RUN ln -s /usr/bin/node /usr/local/bin/node || true && \
     ln -s /usr/bin/npm /usr/local/bin/npm || true
 
-# Install Puppeteer secara global
+# Install Puppeteer secara global (dengan Chromium bawaannya disabled)
+ENV PUPPETEER_SKIP_DOWNLOAD=true
 RUN npm install -g puppeteer
 
 # ENV untuk Browsershot
@@ -71,7 +81,7 @@ WORKDIR /var/www/html
 # Salin project ke dalam container
 COPY . .
 
-# Hapus .env lokal
+# Hapus .env lokal (opsional, tergantung kebutuhan kamu)
 RUN rm -f .env
 
 # Buat folder Laravel & atur permission
