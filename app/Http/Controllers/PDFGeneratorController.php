@@ -85,22 +85,22 @@ class PDFGeneratorController extends Controller
         // ✅ Generate PDF dengan Browsershot
         try {
             Browsershot::html($html)
-                ->setChromePath('/usr/bin/chromium')
-                ->setNodeBinary('/usr/bin/node')
-                ->setNpmBinary('/usr/bin/npm')
-                ->noSandbox()
-                ->timeout(300)
+                // ->setChromePath('/usr/bin/chromium')
+                // ->setNodeBinary('/usr/bin/node')
+                // ->setNpmBinary('/usr/bin/npm')
+                // ->noSandbox()
+                // ->timeout(300)
+                // ->format('A4')
+                // ->setOption('args', ['--no-sandbox', '--disable-setuid-sandbox']) // tambahan
+                // ->save(storage_path("app/pdf/{$fileName}.pdf"));
+
+
+                ->noSandbox() // penting di Windows
+                ->showBackground()
                 ->format('A4')
-                ->setOption('args', ['--no-sandbox', '--disable-setuid-sandbox']) // tambahan
-                ->save(storage_path("app/pdf/{$fileName}.pdf"));
-
-
-            // ->noSandbox() // penting di Windows
-            // ->showBackground()
-            // ->format('A4')
-            // ->noSandbox()
-            // ->timeout(120)
-            // ->save($fullPath);
+                ->noSandbox()
+                ->timeout(120)
+                ->save($fullPath);
         } catch (\Throwable $e) {
             return response()->json([
                 'code' => 500,
