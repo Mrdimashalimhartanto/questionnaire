@@ -92,6 +92,7 @@ class PDFGeneratorController extends Controller
                 ->timeout(300)                         // ⬅️ 5 menit
                 ->format('A4')
                 ->setOption('timeout', 0)              // ⬅️ bebasin batas timeout Chromium (opsional tapi bagus)
+                // save pdf 
                 ->save(storage_path("app/pdf/{$fileName}.pdf"));
 
             // ->noSandbox() // penting di Windows
