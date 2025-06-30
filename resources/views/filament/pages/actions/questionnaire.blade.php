@@ -64,53 +64,86 @@
                     @break
 
                     @case(5)
-                        {{-- Yes or No with other question --}}
                         @php
                             $questionId = 'question_' . $index;
+                            $answer = $question['answer'] ?? null;
                         @endphp
 
-                        <div class="flex flex-wrap gap-6">
-                            <label class="inline-flex items-center text-sm">
-                                <input type="radio" name="{{ $questionId }}_yn" value="yes"
-                                    class="form-radio text-primary"
-                                    onchange="toggleAdditionalFields('{{ $questionId }}', 'yes')">
-                                <span class="ml-2">Ya</span>
-                            </label>
-                            <label class="inline-flex items-center text-sm">
-                                <input type="radio" name="{{ $questionId }}_yn" value="no"
-                                    class="form-radio text-primary"
-                                    onchange="toggleAdditionalFields('{{ $questionId }}', 'no')">
-                                <span class="ml-2">Tidak</span>
-                            </label>
+                        <div x-data="{ answer: '{{ $answer }}' }" class="space-y-4">
+                            {{-- Pilihan Yes / No --}}
+                            <div class="flex flex-wrap gap-6 mt-2">
+                                <label class="inline-flex items-center text-sm">
+                                    <input type="radio" name="{{ $questionId }}_yn" value="yes"
+                                        class="form-radio text-primary" x-model="answer">
+                                    <span class="ml-2">Yes</span>
+                                </label>
+                                <label class="inline-flex items-center text-sm">
+                                    <input type="radio" name="{{ $questionId }}_yn" value="no"
+                                        class="form-radio text-primary" x-model="answer">
+                                    <span class="ml-2">No</span>
+                                </label>
+                            </div>
+
+                            {{-- Field tambahan jika jawab Yes --}}
+                            @if (!empty($question['question_additional']))
+                                <div x-show="answer === 'yes'" class="mt-3 space-y-2">
+                                    <label class="text-sm text-gray-700 font-medium">
+                                        {{ $question['question_additional'] }}
+                                    </label>
+
+                                    @if ($question['question_additional_type'] === 'simple_text')
+                                        <input type="text"
+                                            class="w-full mt-1 px-3 py-2 border rounded-md bg-gray-50 text-sm">
+                                    @elseif ($question['question_additional_type'] === 'format_date')
+                                        <input type="date"
+                                            class="w-full mt-1 px-3 py-2 border rounded-md bg-gray-50 text-sm">
+                                    @elseif ($question['question_additional_type'] === 'yes_or_no')
+                                        <div class="flex flex-wrap gap-6 mt-2">
+                                            <label class="inline-flex items-center text-sm">
+                                                <input type="radio" name="{{ $questionId }}_yn_nested" value="yes"
+                                                    class="form-radio text-primary">
+                                                <span class="ml-2">Yes</span>
+                                            </label>
+                                            <label class="inline-flex items-center text-sm">
+                                                <input type="radio" name="{{ $questionId }}_yn_nested" value="no"
+                                                    class="form-radio text-primary">
+                                                <span class="ml-2">No</span>
+                                            </label>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+
+                            {{-- Field tambahan jika jawab No --}}
+                            @if (!empty($question['question_additional_no']))
+                                <div x-show="answer === 'no'" class="mt-3 space-y-2">
+                                    <label class="text-sm text-gray-700 font-medium">
+                                        {{ $question['question_additional_no'] }}
+                                    </label>
+
+                                    @if ($question['question_additional_type_no'] === 'simple_text')
+                                        <input type="text"
+                                            class="w-full mt-1 px-3 py-2 border rounded-md bg-gray-50 text-sm">
+                                    @elseif ($question['question_additional_type_no'] === 'format_date')
+                                        <input type="date"
+                                            class="w-full mt-1 px-3 py-2 border rounded-md bg-gray-50 text-sm">
+                                    @elseif ($question['question_additional_type_no'] === 'yes_or_no')
+                                        <div class="flex flex-wrap gap-6 mt-2">
+                                            <label class="inline-flex items-center text-sm">
+                                                <input type="radio" name="{{ $questionId }}_no_yn_nested" value="yes"
+                                                    class="form-radio text-primary">
+                                                <span class="ml-2">Yes</span>
+                                            </label>
+                                            <label class="inline-flex items-center text-sm">
+                                                <input type="radio" name="{{ $questionId }}_no_yn_nested" value="no"
+                                                    class="form-radio text-primary">
+                                                <span class="ml-2">No</span>
+                                            </label>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
-
-                        {{-- Field tambahan jika jawab Ya --}}
-                        @if (!empty($question['question_additional']))
-                            <div id="{{ $questionId }}_yes_field" class="mt-3 hidden">
-                                <label class="text-sm text-gray-700 font-medium">
-                                    {{ $question['question_additional'] }}
-                                </label>
-                                @if ($question['question_additional_type'] === 'simple_text')
-                                    <input type="text" class="w-full mt-1 px-3 py-2 text-sm border rounded-md bg-gray-50">
-                                @elseif ($question['question_additional_type'] === 'format_date')
-                                    <input type="date" class="w-full mt-1 px-3 py-2 text-sm border rounded-md bg-gray-50">
-                                @endif
-                            </div>
-                        @endif
-
-                        {{-- Field tambahan jika jawab Tidak --}}
-                        @if (!empty($question['question_additional_no']))
-                            <div id="{{ $questionId }}_no_field" class="mt-3 hidden">
-                                <label class="text-sm text-gray-700 font-medium">
-                                    {{ $question['question_additional_no'] }}
-                                </label>
-                                @if ($question['question_additional_type_no'] === 'simple_text')
-                                    <input type="text" class="w-full mt-1 px-3 py-2 text-sm border rounded-md bg-gray-50">
-                                @elseif ($question['question_additional_type_no'] === 'format_date')
-                                    <input type="date" class="w-full mt-1 px-3 py-2 text-sm border rounded-md bg-gray-50">
-                                @endif
-                            </div>
-                        @endif
                     @break
 
                     @case(6)
@@ -153,10 +186,68 @@
                         </div>
 
                         @if (!empty($question['questionnaire_id']))
-                            <p class="text-sm text-gray-500 italic mt-2">
-                                Akan memunculkan nested questionnaire dengan ID:
-                                <strong>{{ $question['questionnaire_id'] }}</strong>
-                            </p>
+                            @php
+                                $nested = \App\Models\Questionnaire::find($question['questionnaire_id']);
+                                $nestedQuestions = is_string($nested->questionnaire_json)
+                                    ? json_decode($nested->questionnaire_json, true)
+                                    : $nested->questionnaire_json;
+                            @endphp
+
+                            @if (!empty($nestedQuestions))
+                                <div class="mt-6 p-4 border rounded-md bg-gray-50 dark:bg-gray-900">
+                                    <h4 class="text-sm font-semibold text-gray-700 dark:text-white mb-2">
+                                        Pertanyaan Tambahan (Nested Questionnaire ID: {{ $question['questionnaire_id'] }})
+                                    </h4>
+
+                                    @foreach ($nestedQuestions as $nestedIndex => $nestedQ)
+                                        <div class="mt-4 space-y-2">
+                                            <p class="text-sm text-black dark:text-white">
+                                                {{ $nestedIndex + 1 }}. {{ $nestedQ['question_desc'] ?? '-' }}
+                                            </p>
+
+                                            @switch($nestedQ['question_type'])
+                                                @case(1)
+                                                    <input type="text"
+                                                        class="w-full px-3 py-2 text-sm border rounded-md bg-gray-50">
+                                                @break
+
+                                                @case(2)
+                                                    <input type="date"
+                                                        class="w-full px-3 py-2 text-sm border rounded-md bg-gray-50">
+                                                @break
+
+                                                @case(3)
+                                                    <div class="flex flex-wrap gap-4 mt-2">
+                                                        @foreach ($nestedQ['single_choice_options'] ?? [] as $option)
+                                                            <label
+                                                                class="inline-flex items-center text-sm text-gray-700 leading-tight">
+                                                                <input type="radio" class="form-radio text-primary"
+                                                                    name="nested_single_{{ $nestedIndex }}">
+                                                                <span class="ml-2">{{ $option['option_text'] ?? '-' }}</span>
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                @break
+
+                                                @case(4)
+                                                    <div class="flex flex-col gap-2 mt-2">
+                                                        @foreach ($nestedQ['multiple_choice_options'] ?? [] as $option)
+                                                            <label
+                                                                class="inline-flex items-center text-sm text-gray-700 leading-tight">
+                                                                <input type="checkbox" class="form-checkbox text-primary mr-2">
+                                                                <span>{{ $option['option_text'] ?? '-' }}</span>
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                @break
+
+                                                @default
+                                                    <p class="text-xs text-red-500">Jenis pertanyaan nested tidak dikenali.</p>
+                                            @endswitch
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
                         @endif
                     @break
 

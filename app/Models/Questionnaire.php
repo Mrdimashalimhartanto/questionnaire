@@ -89,4 +89,8 @@ class Questionnaire extends Model
         return $this->belongsTo(User::class, 'author');
     }
 
+    public function instance()
+    {
+        return $this->hasOne(QuestionnaireInstance::class, 'template_id', 'id');
+    }
 }

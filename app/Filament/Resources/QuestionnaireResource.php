@@ -21,6 +21,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Forms\Components\Component;
+use Illuminate\View\View;
 
 class QuestionnaireResource extends Resource
 {
@@ -289,8 +290,11 @@ class QuestionnaireResource extends Resource
                     ->modalHeading('Preview Questionnaire')
                     ->modalWidth('4xl')
                     ->modalContent(fn($record) => view('filament.pages.actions.questionnaire', [
-                        'record' => $record,
+                        'record' => $record->load('instance'),
                     ]))
+                    // ->modalContent(fn($record) => view('filament.pages.actions.questionnaire', [
+                    //     'record' => $record,
+                    // ]))
                     ->button()
             ])
             ->bulkActions([
@@ -303,7 +307,7 @@ class QuestionnaireResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+
         ];
     }
 
