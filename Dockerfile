@@ -83,6 +83,7 @@ COPY . .
 
 # Hapus .env lokal (opsional, tergantung kebutuhan kamu)
 RUN rm -f .env
+# Hapus env bro 
 
 # Buat folder Laravel & atur permission
 RUN mkdir -p \
