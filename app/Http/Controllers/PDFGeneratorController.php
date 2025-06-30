@@ -94,7 +94,8 @@ class PDFGeneratorController extends Controller
             ], 404);
         }
 
-        $storagePath = public_path('pdf'); // Changed here
+        // Samakan path ke public/pdf
+        $storagePath = public_path('pdf');
 
         if ($request->has('file_name')) {
             $fileName = $request->query('file_name') . '.pdf';
@@ -113,7 +114,7 @@ class PDFGeneratorController extends Controller
             ]);
         }
 
-        // Cari file berdasarkan qnr_id
+        // Jika file_name tidak ada, cari berdasarkan QNR ID di nama file
         $matchedFile = collect(File::files($storagePath))->first(function ($file) use ($qnr_id) {
             return stripos($file->getFilename(), $qnr_id) !== false;
         });
@@ -130,5 +131,6 @@ class PDFGeneratorController extends Controller
             'Content-Type' => 'application/pdf',
         ]);
     }
+
 
 }
