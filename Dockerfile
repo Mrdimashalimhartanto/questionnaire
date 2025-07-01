@@ -1,32 +1,8 @@
 # Gunakan image dasar Laravel Sail dengan PHP 8.3 + Composer
 FROM laravelsail/php83-composer:latest
 
-# Install Chromium & semua dependensi pendukung untuk Browsershot dan Puppeteer
+# Install dependensi yang dibutuhkan (tanpa Chromium & Browsershot)
 RUN apt-get update && apt-get install -y \
-    chromium \
-    fonts-liberation \
-    fonts-noto-cjk \
-    libappindicator3-1 \
-    libasound2 \
-    libatk-bridge2.0-0 \
-    libatk1.0-0 \
-    libcups2 \
-    libdbus-1-3 \
-    libgdk-pixbuf2.0-0 \
-    libnspr4 \
-    libnss3 \
-    libx11-xcb1 \
-    libxcomposite1 \
-    libxdamage1 \
-    libxrandr2 \
-    libxss1 \
-    libxtst6 \
-    xdg-utils \
-    wget \
-    curl \
-    ca-certificates \
-    unzip \
-    fonts-freefont-ttf \
     libzip-dev \
     libicu-dev \
     libjpeg-dev \
@@ -35,44 +11,36 @@ RUN apt-get update && apt-get install -y \
     libxpm-dev \
     libfreetype6-dev \
     locales \
+    unzip \
+    curl \
+    ca-certificates \
+    git \
     --no-install-recommends && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Tambahkan locale (hindari error font rendering saat PDF)
+# Generate locale untuk kebutuhan font rendering DomPDF
 RUN locale-gen en_US.UTF-8
 
-# Tambahkan symlink ke chromium-browser (Browsershot cari nama ini)
-RUN ln -s /usr/bin/chromium /usr/bin/chromium-browser || true
-
-# ✅ Install ekstensi PHP tambahan termasuk GD (penting untuk DomPDF)
+# ✅ Install ekstensi PHP tambahan termasuk GD (untuk DomPDF)
 RUN docker-php-ext-configure intl && \
     docker-php-ext-install \
-    intl \
-    pdo_mysql \
-    zip \
-    bcmath \
-    pcntl \
-    exif && \
+        intl \
+        pdo_mysql \
+        zip \
+        bcmath \
+        pcntl \
+        exif && \
     docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp && \
     docker-php-ext-install gd
 
-# ✅ Install Node.js 18 dan npm
+# ✅ Install Node.js 18 dan npm (untuk build frontend)
 RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
     apt-get install -y nodejs && \
     npm install -g npm@10.2.4
 
-# Buat symlink agar bisa dipanggil global
+# Buat symlink jika diperlukan
 RUN ln -s /usr/bin/node /usr/local/bin/node || true && \
     ln -s /usr/bin/npm /usr/local/bin/npm || true
-
-# ✅ Install Puppeteer secara global (tanpa Chromium bawaan)
-ENV PUPPETEER_SKIP_DOWNLOAD=true
-RUN npm install -g puppeteer
-
-# ENV untuk Browsershot
-ENV BROWSERSHOT_CHROME_PATH="/usr/bin/chromium"
-ENV PUPPETEER_EXECUTABLE_PATH="/usr/bin/chromium"
-ENV DEBUG=puppeteer:*
 
 # Composer jalan sebagai root
 ENV COMPOSER_ALLOW_SUPERUSER=1
