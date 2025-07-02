@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\GeneratePdfJob;
 use App\Models\QuestionnaireAnswer;
 use App\Models\QuestionnaireInstance;
 use Carbon\Carbon;
@@ -40,46 +41,22 @@ class PDFGeneratorController extends Controller
             ], 404);
         }
 
-        Carbon::setLocale('id');
-        $formattedDate = Carbon::now()->translatedFormat('d F Y') . ' pukul ' . Carbon::now()->format('H:i');
-
-        $data = [
-            'qnr_id' => $instance->qnr_id,
-            'questionnaire_name' => $instance->questionnaire->questionnaire_name,
-            'questionnaire_description' => $instance->questionnaire->questionnaire_description ?? '-',
-            'answers' => json_decode($answer->answers_json, true),
-            'formatted_date' => $formattedDate,
-        ];
-
-        $storagePath = public_path('pdf'); // Changed here
-        if (!File::exists($storagePath)) {
-            File::makeDirectory($storagePath, 0755, true);
-        }
-
-        $fileName = $request->file_name . '.pdf';
-        $fullPath = $storagePath . '/' . $fileName;
-
-        if (File::exists($fullPath)) {
-            File::delete($fullPath);
-        }
-
         try {
-            $pdf = Pdf::loadView('pdf.questionnaire', $data)->setPaper('A4', 'portrait');
-            $pdf->save($fullPath);
+            // Kirim proses ke queue
+            GeneratePdfJob::dispatch($request->qnr_id, $request->file_name);
         } catch (\Throwable $e) {
+            Log::error('Gagal dispatch GeneratePdfJob', ['error' => $e->getMessage()]);
             return response()->json([
                 'code' => 500,
                 'status' => 'error',
-                'message' => 'Gagal generate PDF: ' . $e->getMessage()
+                'message' => 'Gagal mengirim proses PDF ke background job.',
             ], 500);
         }
 
         return response()->json([
             'code' => 200,
             'status' => 'success',
-            'message' => 'PDF berhasil dibuat',
-            'file_name' => $fileName,
-            'base64_pdf' => base64_encode(File::get($fullPath)),
+            'message' => 'PDF sedang diproses di background.',
         ]);
     }
 

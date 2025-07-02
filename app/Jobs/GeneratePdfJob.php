@@ -2,14 +2,17 @@
 
 namespace App\Jobs;
 
+use App\Models\QuestionnaireAnswer;
+use App\Models\QuestionnaireInstance;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\File;
-use Spatie\Browsershot\Browsershot;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\File;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class GeneratePdfJob implements ShouldQueue
 {
@@ -32,29 +35,49 @@ class GeneratePdfJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $htmlPath = storage_path('app/pdf-temp/' . $this->qnrId . '.html');
-        $pdfPath = storage_path("app/pdf/{$this->fileName}.pdf");
+        $instance = QuestionnaireInstance::with('questionnaire')
+            ->where('qnr_id', $this->qnrId)
+            ->first();
 
-        if (!File::exists($htmlPath)) {
-            Log::warning("File HTML untuk QNR ID {$this->qnrId} tidak ditemukan.");
+        if (!$instance || !$instance->questionnaire) {
+            Log::warning("Instance tidak ditemukan untuk QNR ID: {$this->qnrId}");
             return;
         }
 
-        $html = File::get($htmlPath);
+        $answer = QuestionnaireAnswer::where('qnr_id', $this->qnrId)->first();
+        if (!$answer) {
+            Log::warning("Jawaban tidak ditemukan untuk QNR ID: {$this->qnrId}");
+            return;
+        }
 
-        Browsershot::html($html)
-            ->setChromePath('/usr/bin/chromium')
-            ->setNodeBinary('/usr/bin/node')
-            ->setNpmBinary('/usr/bin/npm')
-            ->noSandbox()
-            ->windowSize(1200, 800)
-            ->disableJavascript()
-            ->timeout(300)
-            ->format('A4')
-            ->setOption('timeout', 0)
-            ->save($pdfPath);
+        Carbon::setLocale('id');
+        $formattedDate = Carbon::now()->translatedFormat('d F Y') . ' pukul ' . Carbon::now()->format('H:i');
 
-        File::delete($htmlPath); // opsional hapus temp
+        $data = [
+            'qnr_id' => $instance->qnr_id,
+            'questionnaire_name' => $instance->questionnaire->questionnaire_name,
+            'questionnaire_description' => $instance->questionnaire->questionnaire_description ?? '-',
+            'answers' => json_decode($answer->answers_json, true),
+            'formatted_date' => $formattedDate,
+        ];
+
+        $storagePath = public_path('pdf');
+        if (!File::exists($storagePath)) {
+            File::makeDirectory($storagePath, 0755, true);
+        }
+
+        $pdfPath = $storagePath . '/' . $this->fileName . '.pdf';
+        if (File::exists($pdfPath)) {
+            File::delete($pdfPath);
+        }
+
+        try {
+            $pdf = Pdf::loadView('pdf.questionnaire', $data)->setPaper('A4', 'portrait');
+            $pdf->save($pdfPath);
+        } catch (\Throwable $e) {
+            Log::error("Gagal generate PDF untuk QNR ID: {$this->qnrId}", [
+                'error' => $e->getMessage()
+            ]);
+        }
     }
-
 }
