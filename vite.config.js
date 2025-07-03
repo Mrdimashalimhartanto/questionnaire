@@ -9,8 +9,7 @@ export default defineConfig({
                 "resources/js/app.js",
                 "resources/css/app.css",
             ],
-            refresh: [...refreshPaths, "app/Livewire/**"],
-            // refresh: true,
+            refresh: true,
         }),
     ],
 });
