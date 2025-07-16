@@ -75,7 +75,7 @@ class QuestionnaireInstanceResource extends Resource
     {
         return [
             'index' => Pages\ListQuestionnaireInstances::route('/'),
-            // 'create' => Pages\CreateQuestionnaireInstance::route('/create'),
+            'create' => Pages\CreateQuestionnaireInstance::route('/create'),
             'edit' => Pages\EditQuestionnaireInstance::route('/{record}/edit'),
         ];
     }
