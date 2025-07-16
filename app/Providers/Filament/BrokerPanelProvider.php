@@ -19,6 +19,7 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Swis\Filament\Backgrounds\FilamentBackgroundsPlugin;
 
 class BrokerPanelProvider extends PanelProvider
 {
@@ -55,16 +56,20 @@ class BrokerPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])
-            // ->navigationGroups([
-            //     NavigationGroup::make()
-            //         ->label('Questionnaire')
-            //         ->icon('heroicon-s-book-open')
-            // ])
+            ->navigationGroups([
+                NavigationGroup::make()
+                    ->label('Questionnaire Broker')
+                    ->icon('heroicon-o-pencil')
+                    ->collapsible(false),
+            ])
+
             ->authMiddleware([
                 Authenticate::class,
             ])
             ->plugins([
                 \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
+                FilamentBackgroundsPlugin::make()
+                    ->remember(600)
             ])
         ;
     }
