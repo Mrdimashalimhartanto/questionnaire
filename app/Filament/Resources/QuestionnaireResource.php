@@ -30,13 +30,8 @@ use Illuminate\View\View;
 class QuestionnaireResource extends Resource
 {
     protected static ?string $model = Questionnaire::class;
-
     protected static ?string $navigationIcon = 'heroicon-s-book-open';
-
-    protected static ?string $cluster = ClustersQuestionnaire::class;
-    // protected static ?string $navigationGroup = 'Questionnaire';
-
-
+    protected static ?string $navigationGroup = 'Questionnaire';
 
     public static function getNavigationBadge(): ?string
     {

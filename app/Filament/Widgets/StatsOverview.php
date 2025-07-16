@@ -14,7 +14,7 @@ class StatsOverview extends BaseWidget
     {
         
         $countQuestionnaire = Questionnaire::count();
-        $countUser = User::count();
+        // $countUser = User::count(); 
         $countQuestionnaireLog = QuestionnaireLog::count();
 
         return [
@@ -22,10 +22,10 @@ class StatsOverview extends BaseWidget
                 ->description('Total Questionnaire')
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->color('success'),
-            Stat::make('User', $countUser)
-                ->description('Total User')
-                ->descriptionIcon('heroicon-m-arrow-trending-up')
-                ->color('success'),
+            // Stat::make('User', $countUser)
+            //     ->description('Total User')
+            //     ->descriptionIcon('heroicon-m-arrow-trending-up')
+            //     ->color('success'),
             Stat::make('Questionnaire Log', $countQuestionnaireLog)
                 ->description('Questionnaire Log')
                 ->descriptionIcon('heroicon-m-arrow-trending-up')

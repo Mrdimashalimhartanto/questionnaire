@@ -26,6 +26,7 @@ class BrokerResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-s-users';
 
+    protected static ?string $navigationGroup = 'Brokers';
 
     public static function getNavigationBadge(): ?string
     {
