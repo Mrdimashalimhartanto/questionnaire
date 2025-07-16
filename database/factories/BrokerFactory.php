@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Broker;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -15,15 +16,15 @@ class BrokerFactory extends Factory
      *
      * @return array<string, mixed>
      */
+
+     protected $model = Broker::class;
     public function definition(): array
     {
         return [
-            'broker_id' => 'BRK-' . str_pad($this->faker->unique()->numberBetween(1, 99999), 5, '0', STR_PAD_LEFT),
-            'broker_name' => $this->faker->company,
-            'username' => $this->faker->userName,
-            'password' => bcrypt('password'),
+            'broker_id' => 'BRK-' . fake()->unique()->numerify('#####'),
+            'broker_name' => fake()->company(),
             'api_key' => Str::random(32),
-            'secret_key' => Str::random(64),
+            'secret_key' => hash('sha256', Str::random(32)),
         ];
     }
 }

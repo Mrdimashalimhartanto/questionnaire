@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Clusters\Broker;
+use App\Filament\Clusters\Users;
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Resources\UserResource\RelationManagers;
 use App\Models\User;
@@ -22,7 +24,6 @@ class UserResource extends Resource
     protected static ?string $model = User::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-users';
-
 
     public static function getNavigationBadge(): ?string
     {
@@ -60,6 +61,13 @@ class UserResource extends Resource
             ->columns([
                 TextColumn::make('id'),
                 TextColumn::make('name'),
+                TextColumn::make('roles.name')
+                    ->label('Roles')
+                    ->badge()
+                    ->colors([
+                        'primary' => 'primary',
+                    ])
+                ,
                 TextColumn::make('email'),
                 TextColumn::make('created_at'),
             ])

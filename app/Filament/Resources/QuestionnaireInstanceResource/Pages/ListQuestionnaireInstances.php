@@ -16,4 +16,11 @@ class ListQuestionnaireInstances extends ListRecords
             // Actions\CreateAction::make(),
         ];
     }
+
+    public function getTabs(): array
+    {
+        return [
+            
+        ];
+    }
 }

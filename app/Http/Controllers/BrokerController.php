@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Broker;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Rules\Password;
 
 /**
@@ -51,21 +53,32 @@ class BrokerController extends Controller
     public function create(Request $request)
     {
         $request->validate([
-            'broker_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'unique:brokers,email', 'max:100'],
-            'password' => ['required', 'string', new Password],
+            'broker_name' => ['required', 'string', 'max:255', 'min:3'],
         ]);
 
+        // Generate broker_id (e.g., BRK-00001)
+        $latest = DB::table('brokers')->count();
+        $brokerId = 'BRK-' . str_pad($latest + 1, 5, '0', STR_PAD_LEFT);
+
+        $apiKey = Str::uuid();
+        $secretKey = Str::random(40);
+
         $broker = Broker::create([
+            'broker_id' => $brokerId,
             'broker_name' => $request->broker_name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'api_key' => $apiKey,
+            'secret_key' => $secretKey,
         ]);
 
         return response()->json([
             'status' => 'success',
             'message' => 'Broker berhasil dibuat',
-            'data' => $broker,
+            'data' => [
+                'broker_id' => $broker->broker_id,
+                'broker_name' => $broker->broker_name,
+                'api_key' => $broker->api_key,
+                'secret_key' => $broker->secret_key,
+            ],
         ]);
     }
 
@@ -102,44 +115,44 @@ class BrokerController extends Controller
     }
 
 
-    public function login(Request $request)
-    {
-        // ✅ Validasi form
-        $validator = Validator::make($request->all(), [
-            'email' => ['required', 'email'],
-            'password' => ['required'],
-        ]);
+    // public function login(Request $request)
+    // {
+    //     // ✅ Validasi form
+    //     $validator = Validator::make($request->all(), [
+    //         'email' => ['required', 'email'],
+    //         'password' => ['required'],
+    //     ]);
 
-        // ❌ Jika validasi gagal
-        if ($validator->fails()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Validasi gagal',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+    //     // ❌ Jika validasi gagal
+    //     if ($validator->fails()) {
+    //         return response()->json([
+    //             'status' => 'error',
+    //             'message' => 'Validasi gagal',
+    //             'errors' => $validator->errors(),
+    //         ], 422);
+    //     }
 
-        // ✅ Cek email & password
-        $broker = Broker::where('email', $request->email)->first();
+    //     // ✅ Cek email & password
+    //     $broker = Broker::where('email', $request->email)->first();
 
-        if (!$broker || !Hash::check($request->password, $broker->password)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Email atau password salah',
-            ], 401);
-        }
+    //     if (!$broker || !Hash::check($request->password, $broker->password)) {
+    //         return response()->json([
+    //             'status' => 'error',
+    //             'message' => 'Email atau password salah',
+    //         ], 401);
+    //     }
 
-        // ✅ Login berhasil
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Login berhasil',
-            'broker' => [
-                'id' => $broker->id,
-                'broker_name' => $broker->broker_name,
-                'email' => $broker->email,
-                'api_key' => $broker->api_key,
-                'secret_key' => $broker->secret_key,
-            ]
-        ]);
-    }
+    //     // ✅ Login berhasil
+    //     return response()->json([
+    //         'status' => 'success',
+    //         'message' => 'Login berhasil',
+    //         'broker' => [
+    //             'id' => $broker->id,
+    //             'broker_name' => $broker->broker_name,
+    //             'email' => $broker->email,
+    //             'api_key' => $broker->api_key,
+    //             'secret_key' => $broker->secret_key,
+    //         ]
+    //     ]);
+    // }
 }

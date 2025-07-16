@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Browsershot\Browsershot;
 
@@ -20,7 +22,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $browsershot = new Browsershot();
-        $browsershot->setChromePath('/usr/bin/chromium');
+        Gate::define('viewPulse', fn(User $user) => in_array($user->email, [
+            'lisacantik@testing.com',
+        ]));
     }
 }

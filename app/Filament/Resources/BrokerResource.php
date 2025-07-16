@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Clusters\Users;
 use App\Filament\Resources\BrokerResource\Pages;
 use App\Filament\Resources\BrokerResource\RelationManagers;
 use App\Models\Broker;
@@ -25,7 +26,6 @@ class BrokerResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-s-users';
 
-    protected static ?string $navigationGroup = 'Questionnaire';
 
     public static function getNavigationBadge(): ?string
     {
@@ -38,25 +38,6 @@ class BrokerResource extends Resource
             ->schema([
                 TextInput::make('broker_name')
                     ->required(),
-                TextInput::make('email')
-                    ->email()
-                    ->required()
-                    ->maxLength(255)
-                    ->unique(ignoreRecord: true),
-                TextInput::make('password')
-                    ->password()
-                    ->dehydrateStateUsing(fn($state) => Hash::make($state))
-                    ->dehydrated(fn($state) => filled($state))
-                    ->required(fn(string $context): bool => $context === 'create'),
-                // ✅ Dropdown Role
-                Select::make('roles')
-                    ->label('Role')
-                    ->relationship('roles', 'name')
-                    ->preload()
-                    ->searchable()
-                    ->multiple(false) // hanya 1 role dipilih
-                    ->required()
-                    ->default(fn() => Role::where('name', 'broker')->first()?->id),
             ]);
     }
 
@@ -65,16 +46,24 @@ class BrokerResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('broker_id')->searchable(),
-                TextColumn::make('roles.name')
-                    ->label('Roles')
+                TextColumn::make('broker_name')
                     ->badge()
                     ->colors([
-                        'primary' => 'primary',
-                    ]),
-                TextColumn::make('broker_name')->searchable(),
-                TextColumn::make('email')->searchable(),
-                TextColumn::make('api_key')->copyable(),
-                TextColumn::make('secret_key')->copyable(),
+                        'primary' => 'primary'
+                    ])
+                    ->searchable(),
+                TextColumn::make('api_key')
+                    ->badge()
+                    ->colors([
+                        'danger' => 'rejected'
+                    ])
+                    ->copyable(),
+                TextColumn::make('secret_key')
+                    ->badge()
+                    ->colors([
+                        'danger' => 'rejected'
+                    ])
+                    ->copyable(),
             ])
             ->filters([
                 //

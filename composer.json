@@ -14,15 +14,23 @@
         "bezhansalleh/filament-shield": "^3.3",
         "darkaonline/l5-swagger": "^9.0",
         "devonab/filament-easy-footer": "^1.1",
+        "dotswan/filament-laravel-pulse": "^1.1",
         "filament/filament": "3.3",
         "filament/infolists": "3.3",
         "filament/notifications": "3.3",
         "filament/widgets": "3.3",
+        "hardikkhorasiya09/change-password": "^1.0",
+        "jeffersongoncalves/filament-whatsapp-widget": "^1.2",
+        "kenepa/multi-widget": "^2.0",
         "laravel/framework": "^12.0",
         "laravel/jetstream": "^5.3",
+        "laravel/pulse": "^1.4",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.10.1",
         "livewire/livewire": "^3.0",
+        "marcelweidum/filament-expiration-notice": "^1.0",
+        "niladam/filament-auto-logout": "^1.0",
+        "saasykit/filament-oops": "^1.0",
         "spatie/browsershot": "^5.0",
         "swisnl/filament-backgrounds": "^1.1"
     },
@@ -33,7 +41,7 @@
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "phpunit/phpunit": "^11.5.3"
+        "pestphp/pest": "^3.8"
     },
     "autoload": {
         "psr-4": {

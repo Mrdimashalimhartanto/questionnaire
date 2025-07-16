@@ -60,7 +60,7 @@ class QuestionnaireInstance extends Model
 
     public function broker()
     {
-        return $this->belongsTo(Broker::class);
+        return $this->belongsTo(Broker::class, 'broker_id');
     }
 
     public function answers()

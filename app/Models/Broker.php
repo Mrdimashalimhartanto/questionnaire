@@ -2,23 +2,22 @@
 
 namespace App\Models;
 
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\LogOptions;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Spatie\Permission\Traits\HasRoles;
 
 class Broker extends Authenticatable
 {
-    use HasFactory, HasRoles;
+    use HasFactory;
 
     protected $guard_name = 'broker'; // Penting
 
     protected $fillable = [
         'broker_id',
         'broker_name',
-        'email',
-        'password',
         'api_key',
         'secret_key',
     ];
@@ -46,10 +45,5 @@ class Broker extends Authenticatable
     public function questionnaireInstances()
     {
         return $this->hasMany(QuestionnaireInstance::class, 'broker_id');
-    }
-
-    public function user()
-    {
-        return $this->belongsTo(User::class);
     }
 }

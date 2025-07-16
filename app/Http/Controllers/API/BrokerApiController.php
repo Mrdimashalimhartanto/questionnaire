@@ -195,7 +195,7 @@ class BrokerApiController extends Controller
                 'status' => 'success',
                 'data' => [
                     'id' => $instance->id,
-                    'eksternal_id' => $request->external_id,
+                    'external_id' => $request->external_id,
                     'qnr_id' => $instance->qnr_id,
                     'broker_id' => $broker->id,
                     'question_template_code' => $template->questionnaire_id,

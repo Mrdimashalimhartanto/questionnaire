@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Clusters\Questionnaire;
 use App\Filament\Resources\QuestionnaireInstanceResource\Pages;
 use App\Filament\Resources\QuestionnaireInstanceResource\RelationManagers;
 use App\Models\QuestionnaireInstance;
@@ -20,7 +21,9 @@ class QuestionnaireInstanceResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationGroup = 'Questionnaire';
+    protected static ?string $cluster = Questionnaire::class;
+
+    // protected static ?string $navigationGroup = 'Questionnaire';
 
     public static function getNavigationBadge(): ?string
     {

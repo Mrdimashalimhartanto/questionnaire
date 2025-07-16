@@ -19,7 +19,7 @@ class StatsOverview extends BaseWidget
 
         return [
             Stat::make('Questionnaire', $countQuestionnaire)
-                ->description('32k increase')
+                ->description('Total Questionnaire')
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->color('success'),
             Stat::make('User', $countUser)

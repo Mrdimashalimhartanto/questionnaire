@@ -63,7 +63,7 @@ class UserController extends Controller
             }
 
             $user = User::where('email', $request->email)->first();
-            if (!Hash::check($request->password, $user->password, [])) {
+            if (!Auth::validate($credentials)) {
                 throw new Exception('Invalid Credentials');
             }
 
