@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\OnlySuperAdmin;
 use Carbon\Carbon;
 use Devonab\FilamentEasyFooter\EasyFooterPlugin;
 use Filament\FontProviders\GoogleFontProvider;
@@ -75,6 +76,7 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                OnlySuperAdmin::class,
             ])
             ->navigationGroups([
                 NavigationGroup::make()

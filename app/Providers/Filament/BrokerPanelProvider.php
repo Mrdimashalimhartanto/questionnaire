@@ -7,6 +7,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -26,14 +27,13 @@ class BrokerPanelProvider extends PanelProvider
         return $panel
             ->id('broker')
             ->path('broker')
-            ->authGuard('broker')
             ->colors([
                 'primary' => Color::Blue,
             ])
             ->login()
             ->registration()
             ->profile()
-            ->brandName('Broker Questionnaire Ciputra')
+            ->brandName('Broker')
             ->discoverResources(in: app_path('Filament/Broker/Resources'), for: 'App\\Filament\\Broker\\Resources')
             ->discoverPages(in: app_path('Filament/Broker/Pages'), for: 'App\\Filament\\Broker\\Pages')
             ->pages([
@@ -55,8 +55,17 @@ class BrokerPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])
+            // ->navigationGroups([
+            //     NavigationGroup::make()
+            //         ->label('Questionnaire')
+            //         ->icon('heroicon-s-book-open')
+            // ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            ->plugins([
+                \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
+            ])
+        ;
     }
 }
