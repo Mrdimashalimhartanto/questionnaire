@@ -24,7 +24,6 @@ Route::prefix('v1')->group(function () {
             Route::post('generator/pdf', 'generatePDF');
             Route::get('generator/pdf/download/{qnr_id}', 'downloadPDF');
         });
-        // test api
     });
 });
 
