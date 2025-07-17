@@ -24,7 +24,7 @@ class BrokerApiController extends Controller
 
             return response()->json([
                 'code' => 201,
-                'status' => 'success bro buat questionnaire',
+                'status' => 'success',
                 'data' => $data,
             ], 201);
         } catch (Exception $e) {
