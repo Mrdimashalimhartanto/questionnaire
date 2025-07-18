@@ -1,268 +1,71 @@
-<!DOCTYPE html>
-<html lang="id">
-
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PDF Questionnaire</title>
-
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#0C8160',
-                        secondary: '#2A8071'
-                    },
-                    fontFamily: {
-                        sans: ['Poppins', 'sans-serif']
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        body {
-            font-family: 'Poppins', sans-serif;
-        }
-    </style>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Invoice</title>
 </head>
-
-<body class="text-sm text-gray-800 bg-white">
-
-    {{-- Hero Section --}}
-    @php $bgHero = url('assets/images/meeting.jpg'); @endphp
-    <div class="h-52 bg-cover bg-center relative" style="background-image: url('{{ $bgHero }}')">
-        <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center px-10">
-            <div class="text-white">
-                <h1 class="text-3xl font-bold">Questionnaire</h1>
-                <p class="mt-2 max-w-xl">
-                    Selamat datang di Questionnaire Asuransi Ciputra Life! Temukan solusi perlindungan terbaik dengan
-                    menjawab beberapa pertanyaan sederhana.
-                </p>
-            </div>
-        </div>
+<body>
+    <table class="w-full">
+        <tr>
+            <td class="w-half">
+                <img src="{{ asset('images/logo.png') }}" alt="Logo Ciputra" width="200" />
+            </td>
+            <td class="w-half">
+                <h2>Invoice ID: 834847473</h2>
+            </td>
+        </tr>
+    </table>
+ 
+    <div class="margin-top">
+        <table class="w-full">
+            <tr>
+                <td class="w-half">
+                    <div><h4>To:</h4></div>
+                    <div>John Doe</div>
+                    <div>123 Acme Str.</div>
+                </td>
+                <td class="w-half">
+                    <div><h4>From:</h4></div>
+                    <div>Laravel Daily</div>
+                    <div>London</div>
+                </td>
+            </tr>
+        </table>
     </div>
-
-    {{-- Main Content --}}
-    <div class="px-10 pt-8 pb-40">
-        {{-- Header Box --}}
-        <div class="relative w-full rounded-md shadow-md overflow-hidden bg-white">
-            <div class="absolute inset-0 z-0">
-                <svg class="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                    <polygon fill="#0C8160" points="0,0 85,0 65,100 0,100" />
-                </svg>
-            </div>
-            <div
-                class="relative z-10 flex flex-col md:flex-row items-center justify-between h-auto md:h-28 px-4 sm:px-6 py-6 gap-4 md:gap-0 text-center md:text-left">
-                <p class="text-white text-lg font-semibold leading-tight">
-                    Form Pengisian Questionnaire<br />
-                    Asuransi Ciputra Indonesia
-                </p>
-                <img src="{{ asset('assets/images/logo.png') }}" class="h-9" alt="Logo Ciputra Life">
-            </div>
-        </div>
-
-        <br>
-
-        {{-- Informational Text --}}
-        <p class="text-primary font-semibold mb-2">
-            Program yang Anda ambil membutuhkan tambahan kelengkapan informasi berikut ini untuk dapat diproses lebih
-            lanjut:
-        </p>
-        <ul class="list-decimal list-inside mb-4">
-            <li>Konfirmasi Data Kesehatan</li>
-            <li>Persetujuan terkait Pinjaman Premi Otomatis</li>
-        </ul>
-
-        {{-- Divider --}}
-        <div class="relative mt-6 mb-4">
-            <div class="w-full border-solid border-2 rounded-md border-[#17576E]"></div>
-        </div>
-
-        {{-- Questions --}}
-        <h2 class="text-primary font-bold mb-3">Proses 1 : Questionnaire Asuransi Ciputra Indonesia</h2>
-
-        @foreach ($answers as $index => $item)
-            <div class="mb-5">
-                <p class="mb-2">
-                    <strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}
-                </p>
-
-                @php
-                    $type = $item['type'] ?? null;
-                    $answer = $item['answer'] ?? '';
-                    $lowerAnswer = strtolower(is_string($answer) ? $answer : '');
-                    $options = isset($item['options'])
-                        ? (is_array($item['options'])
-                            ? $item['options']
-                            : explode(',', $item['options']))
-                        : [];
-                @endphp
-
-                @switch($type)
-                    @case('1')
-                        {{-- Text --}}
-                        <div class="input-text">{{ $answer }}</div>
-                    @break
-
-                    @case('2')
-                        {{-- Date --}}
-                        @php
-                            try {
-                                $parsedDate = \Carbon\Carbon::parse($answer)->translatedFormat('d F Y');
-                            } catch (\Exception $e) {
-                                $parsedDate = $answer;
-                            }
-                        @endphp
-                        <div class="input-text">{{ $parsedDate }}</div>
-                    @break
-
-                    @case('3')
-                        {{-- Single choice --}}
-                        <div class="input-text">{{ $answer }}</div>
-                    @break
-
-                    @case('4')
-                        {{-- Checkbox --}}
-                        @php
-                            if (is_array($answer)) {
-                                $options = $answer;
-                            } elseif (is_string($answer)) {
-                                $decoded = json_decode($answer, true);
-                                if (is_array($decoded) && isset($decoded[0]['option_text'])) {
-                                    $options = $decoded;
-                                } else {
-                                    $values = explode(',', $answer);
-                                    $options = array_map(
-                                        fn($val) => ['option_text' => trim($val), 'selected' => true],
-                                        $values,
-                                    );
-                                }
-                            }
-                        @endphp
-                        <div class="checkbox-group">
-                            @forelse ($options as $opt)
-                                <label class="flex items-center gap-2 mb-2">
-                                    <input type="checkbox" disabled {{ !empty($opt['selected']) ? 'checked' : '' }}>
-                                    {{ $opt['option_text'] ?? '-' }}
-                                </label>
-                            @empty
-                                <p class="text-red-500">Tidak ada jawaban.</p>
-                            @endforelse
-                        </div>
-                    @break
-
-                    @case('5')
-                        {{-- Yes / No --}}
-                        <div class="radio-group flex items-center gap-6">
-                            <label><input type="radio" disabled {{ in_array($lowerAnswer, ['ya', 'yes']) ? 'checked' : '' }}>
-                                Ya</label>
-                            <label><input type="radio" disabled
-                                    {{ in_array($lowerAnswer, ['tidak', 'no']) ? 'checked' : '' }}> Tidak</label>
-                        </div>
-                    @break
-
-                    @case('6')
-                        {{-- Question with child --}}
-                        @if (is_array($answer))
-                            <ul class="ml-4">
-                                @foreach ($answer as $key => $value)
-                                    <li>
-                                        <strong>{{ $key }}</strong>:
-                                        {{ is_array($value) ? implode(', ', $value) : $value }}
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @else
-                            <div class="input-text">{{ $answer }}</div>
-                        @endif
-                    @break
-
-                    @case('7')
-                        {{-- Yes/No with nested --}}
-                        <div class="radio-group flex items-center gap-6">
-                            <label><input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya</label>
-                            <label><input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak</label>
-                        </div>
-                        @if (isset($item['nested']) && is_array($item['nested']))
-                            <div class="ml-6 mt-3">
-                                @foreach ($item['nested'] as $nestedItem)
-                                    <p class="mb-1"><strong>- {{ $nestedItem['question'] ?? '-' }}</strong></p>
-                                    <div class="input-text">{{ $nestedItem['answer'] ?? '-' }}</div>
-                                @endforeach
-                            </div>
-                        @endif
-                    @break
-
-                    @default
-                        <div class="input-text">{{ $answer }}</div>
-                @endswitch
-            </div>
-        @endforeach
-
-        {{-- Declaration --}}
-        <p class="mt-8 text-justify">
-            Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
-            asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas...
-        </p>
-        <div class="mt-2">
-            <input type="checkbox" checked disabled class="mr-2"> Setuju
-        </div>
-
-        {{-- Divider --}}
-        <div class="relative mt-6 mb-4">
-            <div class="w-full border-solid border-2 rounded-md border-[#17576E]"></div>
-        </div>
-
-        {{-- Section 2 --}}
-        <h2 class="text-primary font-bold mt-6 mb-2">Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis
-        </h2>
-        <p class="text-justify">
-            Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami...
-        </p>
+ 
+    <div class="margin-top">
+        <table class="products">
+            <tr>
+                <th>Qty</th>
+                <th>Description</th>
+                <th>Price</th>
+            </tr>
+ 
+           @foreach($data as $item)
+                 <tr class="items">
+                    <td>
+                        {{ $item['quantity'] }}
+                    </td>
+                    <td>
+                        {{ $item['description'] }}
+                    </td>
+                    <td>
+                        {{ $item['price'] }}
+                    </td>
+                 </tr>
+           @endforeach
+        </table>
     </div>
-
-    {{-- Footer --}}
-    <footer class="bg-gradient-to-r from-[#17576E] to-[#7CBDAD] text-white py-10 px-10 text-sm">
-        <div class="flex flex-col lg:flex-row justify-between items-start gap-10">
-            <div class="w-full lg:w-1/2">
-                <h3 class="text-base font-light mb-2">Powered By :</h3>
-                <p class="text-xl font-semibold">PT. Asuransi Ciputra Indonesia</p>
-                <p class="text-sm mt-2 leading-relaxed">
-                    DBS Bank Tower Lt. 14, Ciputra World I<br />
-                    Jl. Prof. Dr. Satrio kav 3-5, Jakarta Selatan, DKI Jakarta 12940
-                </p>
-                <p class="text-sm mt-4 leading-relaxed">
-                    PT. Asuransi Ciputra Indonesia berizin dan diawasi oleh Otoritas Jasa Keuangan
-                </p>
-            </div>
-            <div class="w-full lg:w-1/2 text-right">
-                <ul class="flex justify-end space-x-4 text-sm font-medium mb-4">
-                    <li class="hover:underline">BERANDA</li>
-                    <li class="hover:underline">PELUANG</li>
-                    <li class="hover:underline">PROGRAM</li>
-                    <li class="hover:underline">TENTANG KAMI</li>
-                    <li class="hover:underline">PRIVASI & KEBIJAKAN</li>
-                </ul>
-                <div class="text-sm leading-relaxed">
-                    <p><span class="font-light">Business Support :</span> 📞 0819 1150 0234</p>
-                    <p class="mt-2">
-                        Kontak Ciputra Life 📞 1500 239 | WhatsApp 📱 0817 0239 990 | ✉️ nasabah@ciputralife.com
-                    </p>
-                    <p class="mt-4">© 2025 Ciputra Life. All Rights Reserved</p>
-                </div>
-            </div>
-        </div>
-    </footer>
-
+ 
+    <div class="total">
+        Total: $129.00 USD
+    </div>
+ 
+    <div class="footer margin-top">
+        <div>Thank you</div>
+        <div>&copy; Laravel Daily</div>
+    </div>
 </body>
-
 </html>
