@@ -72,6 +72,7 @@ class GeneratePdfJob implements ShouldQueue
         }
 
         try {
+            // Generate PDF using the view and data
             $pdf = Pdf::loadView('pdf.questionnaire', $data)->setPaper('A4', 'portrait');
             $pdf->save($pdfPath);
         } catch (\Throwable $e) {
