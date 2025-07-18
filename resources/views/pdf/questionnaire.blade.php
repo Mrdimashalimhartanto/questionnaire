@@ -1,71 +1,125 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
+
 <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-    <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Invoice</title>
+    <meta charset="UTF-8">
+    <title>Hasil Pengisian Questionnaire</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .header,
+        .footer {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            float: left;
+            width: 50%;
+        }
+
+        .info {
+            float: right;
+            width: 50%;
+            text-align: right;
+        }
+
+        .clear {
+            clear: both;
+        }
+
+        .title {
+            text-align: center;
+            margin-top: 30px;
+            margin-bottom: 10px;
+        }
+
+        .meta {
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+
+        .answers-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .answers-table th,
+        .answers-table td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            vertical-align: top;
+        }
+
+        .answers-table th {
+            background-color: #f5f5f5;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            font-size: 11px;
+            color: #777;
+        }
+    </style>
 </head>
+
 <body>
-    <table class="w-full">
-        <tr>
-            <td class="w-half">
-                <img src="{{ asset('images/logo.png') }}" alt="Logo Ciputra" width="200" />
-            </td>
-            <td class="w-half">
-                <h2>Invoice ID: 834847473</h2>
-            </td>
-        </tr>
+
+    <div class="header">
+        <div class="logo">
+            <img src="{{ public_path('images/logo.png') }}" alt="Logo" width="150">
+        </div>
+        <div class="info">
+            <strong>QNR ID:</strong> {{ $qnr_id }}<br>
+            <strong>Tanggal Submit:</strong> {{ $formatted_date }}
+        </div>
+        <div class="clear"></div>
+    </div>
+
+    <div class="title">
+        <h2>{{ $questionnaire_name }}</h2>
+        <p>{{ $questionnaire_description }}</p>
+    </div>
+
+    <div class="meta">
+        <strong>Jawaban Questionnaire:</strong>
+    </div>
+
+    <table class="answers-table">
+        <thead>
+            <tr>
+                <th style="width: 5%">No</th>
+                <th style="width: 45%">Pertanyaan</th>
+                <th style="width: 50%">Jawaban</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($answers as $index => $item)
+                <tr>
+                    <td>{{ $index + 1 }}</td>
+                    <td>{{ $item['question_text'] ?? '-' }}</td>
+                    <td>
+                        @if (is_array($item['answer']))
+                            {{ implode(', ', $item['answer']) }}
+                        @else
+                            {{ $item['answer'] ?? '-' }}
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </tbody>
     </table>
- 
-    <div class="margin-top">
-        <table class="w-full">
-            <tr>
-                <td class="w-half">
-                    <div><h4>To:</h4></div>
-                    <div>John Doe</div>
-                    <div>123 Acme Str.</div>
-                </td>
-                <td class="w-half">
-                    <div><h4>From:</h4></div>
-                    <div>Laravel Daily</div>
-                    <div>London</div>
-                </td>
-            </tr>
-        </table>
+
+    <div class="footer">
+        &copy; {{ date('Y') }} - Sistem Questionnaire. Terima kasih telah mengisi questionnaire ini.
     </div>
- 
-    <div class="margin-top">
-        <table class="products">
-            <tr>
-                <th>Qty</th>
-                <th>Description</th>
-                <th>Price</th>
-            </tr>
- 
-           @foreach($data as $item)
-                 <tr class="items">
-                    <td>
-                        {{ $item['quantity'] }}
-                    </td>
-                    <td>
-                        {{ $item['description'] }}
-                    </td>
-                    <td>
-                        {{ $item['price'] }}
-                    </td>
-                 </tr>
-           @endforeach
-        </table>
-    </div>
- 
-    <div class="total">
-        Total: $129.00 USD
-    </div>
- 
-    <div class="footer margin-top">
-        <div>Thank you</div>
-        <div>&copy; Laravel Daily</div>
-    </div>
+
 </body>
+
 </html>
