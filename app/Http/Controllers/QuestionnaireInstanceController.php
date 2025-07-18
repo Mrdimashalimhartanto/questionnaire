@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Helpers\LogHelper;
-use App\Helpers\MaskHelper;
 use App\Helpers\QuestionnaireHelper;
 use App\Helpers\ResponseFormatter;
 use App\Models\Questionnaire;

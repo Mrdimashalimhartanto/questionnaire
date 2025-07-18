@@ -17,7 +17,7 @@ class Questionnaire extends Model
         'questionnaire_name',
         'questionnaire_description',
         'questionnaire_json',
-        'author', // 👈 Tambahin ini bro
+        'author', 
         'is_created'
     ];
 
