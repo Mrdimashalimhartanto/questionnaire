@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <title>PDF Questionnaire</title>
-    <link rel="stylesheet" href="{{ public_path('css/pdf-questionnaire.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/pdf-questionnaire.css') }}">
 </head>
 
 <body>
