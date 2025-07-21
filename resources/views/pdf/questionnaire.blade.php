@@ -2,11 +2,15 @@
 <html lang="id">
 
 <head>
-    <meta charset="UTF-8">
+    <meta charset="UTF-8" />
     <title>PDF Questionnaire</title>
     <style>
+        @page {
+            margin: 20mm;
+        }
+
         body {
-            font-family: DejaVu Sans, sans-serif;
+            font-family: DejaVu Sans, Arial, sans-serif;
             font-size: 12px;
             color: #333;
             margin: 0;
@@ -86,30 +90,84 @@
 
         .footer-menu li {
             text-decoration: underline;
-            cursor: pointer;
         }
 
-        .mt-2 { margin-top: 8px; }
-        .mt-4 { margin-top: 16px; }
-        .mt-6 { margin-top: 24px; }
-        .mt-8 { margin-top: 32px; }
-        .mb-2 { margin-bottom: 8px; }
-        .mb-3 { margin-bottom: 12px; }
-        .mb-4 { margin-bottom: 16px; }
+        .mt-2 {
+            margin-top: 8px;
+        }
+
+        .mt-4 {
+            margin-top: 16px;
+        }
+
+        .mt-6 {
+            margin-top: 24px;
+        }
+
+        .mt-8 {
+            margin-top: 32px;
+        }
+
+        .mb-2 {
+            margin-bottom: 8px;
+        }
+
+        .mb-3 {
+            margin-bottom: 12px;
+        }
+
+        .mb-4 {
+            margin-bottom: 16px;
+        }
+
+        .hero {
+            position: relative;
+            height: 200px;
+            width: 100%;
+        }
+
+        .hero img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .hero-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+        }
+
+        .hero h1 {
+            font-size: 20px;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .hero p {
+            margin-top: 10px;
+            max-width: 500px;
+        }
     </style>
 </head>
 
 <body>
 
     <!-- Hero Section -->
-    <div style="position: relative; width: 100%; height: 200px;">
-        <img src="{{ public_path('assets/images/meeting.jpg') }}" style="width: 100%; height: 200px; object-fit: cover;">
-        <div style="position: absolute; top: 0; left: 0; height: 100%; width: 100%; background: rgba(0,0,0,0.4); color: white; padding: 20px 40px; display: flex; align-items: center;">
+    <div class="hero">
+        <img src="{{ public_path('assets/images/meeting.jpg') }}" alt="Banner">
+        <div class="hero-overlay">
             <div>
-                <h1 style="font-size: 20px; font-weight: bold; margin: 0;">Questionnaire</h1>
-                <p style="margin-top: 10px; max-width: 500px;">
-                    Selamat datang di Questionnaire Asuransi Ciputra Life! Temukan solusi perlindungan terbaik dengan menjawab beberapa pertanyaan sederhana.
-                </p>
+                <h1>Questionnaire</h1>
+                <p>Selamat datang di Questionnaire Asuransi Ciputra Life! Temukan solusi perlindungan terbaik dengan
+                    menjawab beberapa pertanyaan sederhana.</p>
             </div>
         </div>
     </div>
@@ -119,13 +177,13 @@
         <!-- Header Box -->
         <div class="banner">
             <p style="font-size: 14px; font-weight: bold; margin: 0;">
-                Form Pengisian Questionnaire<br />
-                Asuransi Ciputra Indonesia
+                Form Pengisian Questionnaire<br />Asuransi Ciputra Indonesia
             </p>
             <img src="{{ public_path('assets/images/logo.png') }}" alt="Logo" style="height: 40px;">
         </div>
 
-        <p class="primary mt-6 mb-2"><strong>Program yang Anda ambil membutuhkan tambahan kelengkapan informasi berikut ini:</strong></p>
+        <p class="primary mt-6 mb-2"><strong>Program yang Anda ambil membutuhkan tambahan kelengkapan informasi berikut
+                ini:</strong></p>
         <ul class="mb-4">
             <li>1. Konfirmasi Data Kesehatan</li>
             <li>2. Persetujuan terkait Pinjaman Premi Otomatis</li>
@@ -159,17 +217,18 @@
                         @php $options = is_array($answer) ? $answer : json_decode($answer, true); @endphp
                         <div class="checkbox-group">
                             @foreach ($options as $opt)
-                                <label>
-                                    <input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }}> {{ $opt['option_text'] ?? '-' }}
-                                </label>
+                                <label><input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }}>
+                                    {{ $opt['option_text'] ?? '-' }}</label>
                             @endforeach
                         </div>
                     @break
 
                     @case('5')
                         <div class="radio-group">
-                            <label><input type="radio" {{ in_array($lowerAnswer, ['ya', 'yes']) ? 'checked' : '' }}> Ya</label>
-                            <label><input type="radio" {{ in_array($lowerAnswer, ['tidak', 'no']) ? 'checked' : '' }}> Tidak</label>
+                            <label><input type="radio" {{ in_array($lowerAnswer, ['ya', 'yes']) ? 'checked' : '' }}>
+                                Ya</label>
+                            <label><input type="radio" {{ in_array($lowerAnswer, ['tidak', 'no']) ? 'checked' : '' }}>
+                                Tidak</label>
                         </div>
                     @break
 
@@ -177,7 +236,8 @@
                         @if (is_array($answer))
                             <ul>
                                 @foreach ($answer as $key => $val)
-                                    <li><strong>{{ $key }}</strong>: {{ is_array($val) ? implode(', ', $val) : $val }}</li>
+                                    <li><strong>{{ $key }}</strong>:
+                                        {{ is_array($val) ? implode(', ', $val) : $val }}</li>
                                 @endforeach
                             </ul>
                         @else
@@ -251,4 +311,5 @@
     </div>
 
 </body>
+
 </html>
