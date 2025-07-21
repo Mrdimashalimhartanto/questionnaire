@@ -1,525 +1,445 @@
-<style>
-    /* 
-Import the desired font from Google fonts. 
-*/
-    @import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap");
+<!DOCTYPE html>
+<html lang="id">
+    <head>
+        <meta charset="UTF-8" />
+        <title>PDF Questionnaire</title>
+        <style>
+            @page {
+                margin: 0; /* Set margin to 0 for full page background */
+            }
 
-    /* 
-Define all colors used in this template 
-*/
-    :root {
-        --font-color: black;
-        --highlight-color: #60d0e4;
-        --header-bg-color: #b8e6f1;
-        --footer-bg-color: #bfc0c3;
-        --table-row-separator-color: #bfc0c3;
-    }
+            body {
+                font-family: "DejaVu Sans", Arial, sans-serif;
+                font-size: 12px;
+                color: #333;
+                margin: 0;
+                padding: 0;
+                background: #fff;
+            }
 
-    @page {
-        /*
-  This CSS highlights how page sizes, margins, and margin boxes are set.
-  https://docraptor.com/documentation/article/1067959-size-dimensions-orientation
+            .container {
+                padding: 30px 40px;
+            }
 
-  Within the page margin boxes content from running elements is used instead of a 
-  standard content string. The name which is passed in the element() function can
-  be found in the CSS code below in a position property and is defined there by 
-  the running() function.
-  */
-        size: A4;
-        margin: 8cm 0 3cm 0;
+            .header-banner {
+                background: #17576e;
+                color: white;
+                padding: 20px 40px; /* Adjusted padding to match container width */
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
 
-        @top-left {
-            content: element(header);
-        }
+            .primary-color {
+                color: #0c8160;
+            }
 
-        @bottom-left {
-            content: element(footer);
-        }
-    }
+            .border-line {
+                border-top: 2px solid #17576e;
+                margin: 20px 0;
+            }
 
-    /* 
-The body itself has no margin but a padding top & bottom 1cm and left & right 2cm.
-Additionally the default font family, size and color for the document is defined
-here.
-*/
-    body {
-        margin: 0;
-        padding: 1cm 2cm;
-        color: var(--font-color);
-        font-family: "Montserrat", sans-serif;
-        font-size: 10pt;
-    }
+            .question {
+                margin-bottom: 20px;
+            }
 
-    /*
-The links in the document should not be highlighted by an different color and underline
-instead we use the color value inherit to get the current texts color.
-*/
-    a {
-        color: inherit;
-        text-decoration: none;
-    }
+            .checkbox-group,
+            .radio-group {
+                margin-left: 20px;
+                margin-top: 5px;
+            }
 
-    /*
-For the dividers in the document we use an HR element with a margin top and bottom 
-of 1cm, no height and only a border top of one millimeter.
-*/
-    hr {
-        margin: 1cm 0;
-        height: 0;
-        border: 0;
-        border-top: 1mm solid var(--highlight-color);
-    }
+            .checkbox-group label,
+            .radio-group label {
+                display: block;
+                margin-bottom: 4px;
+            }
 
-    /*
-The page header in our document uses the HTML HEADER element, we define a height 
-of 8cm matching the margin top of the page (see @page rule) and a padding left
-and right of 2cm. We did not give the page itself a margin of 2cm to ensure that
-the background color goes to the edges of the document.
+            .input-text {
+                padding: 5px 0;
+                border-bottom: 1px dashed #ccc; /* Added dashed line for input text */
+                margin-left: 20px; /* Indent input text */
+                display: block; /* Ensure it takes full width for the dashed line */
+            }
 
-As mentioned above in the comment for the @page the position property with the 
-value running(header) makes this HTML element float into the top left page margin
-box. This page margin box repeats on every page in case we would have a multi-page
-invoice.
-*/
-    header {
-        height: 8cm;
-        padding: 0 2cm;
-        position: running(header);
-        background-color: var(--header-bg-color);
-    }
+            .footer {
+                background: #17576e;
+                color: white;
+                padding: 30px 40px;
+                font-size: 11px;
+                position: relative; /* For the "Lanjutkan" button positioning */
+                bottom: 0;
+                width: 100%;
+                box-sizing: border-box; /* Include padding in width */
+            }
 
-    /*
-For the different sections in the header we use some flexbox and keep space between
-with the justify-content property.
-*/
-    header .headerSection {
-        display: flex;
-        justify-content: space-between;
-    }
+            .footer-columns {
+                display: flex;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
 
-    /*
-To move the first sections a little down and have more space between the top of 
-the document and the logo/company name we give the section a padding top of 5mm.
-*/
-    header .headerSection:first-child {
-        padding-top: 0.5cm;
-    }
+            .footer-left,
+            .footer-right {
+                width: 48%; /* Adjust width as needed */
+            }
 
-    /*
-Similar we keep some space at the bottom of the header with the padding-bottom
-property.
-*/
-    header .headerSection:last-child {
-        padding-bottom: 0.5cm;
-    }
+            .footer-menu {
+                list-style: none;
+                padding: 0;
+                display: flex;
+                justify-content: flex-end;
+                gap: 10px;
+                margin-bottom: 10px;
+            }
 
-    /*
-Within the header sections we have defined two DIV elements, and the last one in
-each headerSection element should only take 35% of the headers width.
-*/
-    header .headerSection div:last-child {
-        width: 35%;
-    }
+            .footer-menu li {
+                text-decoration: underline;
+            }
 
-    /*
-For the logo, where we use an SVG image and the company text we also use flexbox
-to align them correctly.
-*/
-    header .logoAndName {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
+            /* Utility classes for spacing */
+            .mt-2 {
+                margin-top: 8px;
+            }
 
-    /*
-The SVG gets set to a fixed size and get 5mm margin right to keep some distance
-to the company name.
-*/
-    header .logoAndName svg {
-        width: 1.5cm;
-        height: 1.5cm;
-        margin-right: 0.5cm;
-    }
+            .mt-4 {
+                margin-top: 16px;
+            }
 
-    /*
-To ensure the top right section "Invoice #100" starts on the same level as the Logo &
-Name we set a padding top of 1cm for this element.
-*/
-    header .headerSection .invoiceDetails {
-        padding-top: 0.5cm;
-    }
+            .mt-6 {
+                margin-top: 24px;
+            }
 
-    /*
-The H3 element "ISSUED TO" gets another 25mm margin to the right to keep some 
-space between this header and the client's address.
-Additionally this header text gets the hightlight color as font color.
-*/
-    header .headerSection h3 {
-        margin: 0 0.75cm 0 0;
-        color: var(--highlight-color);
-    }
+            .mt-8 {
+                margin-top: 32px;
+            }
 
-    /*
-Put some margin between the "DUE DATE" and "AMOUNT" headings.
-*/
-    header .headerSection div:last-of-type h3:last-of-type {
-        margin-top: 0.5cm;
-    }
+            .mb-2 {
+                margin-bottom: 8px;
+            }
 
-    /*
-The paragraphs within the header sections DIV elements get a small 2px margin top
-to ensure its in line with the "ISSUED TO" header text.
-*/
-    header .headerSection div p {
-        margin-top: 2px;
-    }
+            .mb-3 {
+                margin-bottom: 12px;
+            }
 
-    /*
-All header elements and paragraphs within the HTML HEADER tag get a margin of 0.
-*/
-    header h1,
-    header h2,
-    header h3,
-    header p {
-        margin: 0;
-    }
+            .mb-4 {
+                margin-bottom: 16px;
+            }
 
-    /*
-The invoice details should not be uppercase and also be aligned to the right.
-*/
-    header .invoiceDetails,
-    header .invoiceDetails h2 {
-        text-align: right;
-        font-size: 1em;
-        text-transform: none;
-    }
+            .hero {
+                position: relative;
+                width: 100%;
+                height: 360px; /* Adjusted height slightly */
+                overflow: hidden;
+            }
 
-    /*
-Heading of level 2 and 3 ("DUE DATE", "AMOUNT" and "INVOICE TO") need to be written in 
-uppercase, so we use the text-transform property for that.
-*/
-    header h2,
-    header h3 {
-        text-transform: uppercase;
-    }
+            .hero img {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                z-index: 0;
+            }
 
-    /*
-The divider in the HEADER element gets a slightly different margin than the 
-standard dividers.
-*/
-    header hr {
-        margin: 1cm 0 0.5cm 0;
-    }
+            .hero-overlay {
+                position: absolute; /* Changed to absolute to overlay the image */
+                top: 0;
+                left: 0;
+                z-index: 1;
+                background: rgba(0, 0, 0, 0.5);
+                width: 100%;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                color: white;
+                text-align: center;
+                padding: 1.5rem;
+            }
 
-    /*
-Our main content is all within the HTML MAIN element. In this template this are
-two tables. The one which lists all items and the table which shows us the 
-subtotal, tax and total amount.
+            .hero-overlay h1 {
+                font-size: 2.5rem;
+                font-weight: bold;
+                margin-bottom: 1rem;
+            }
 
-Both tables get the full width and collapse the border.
-*/
-    main table {
-        width: 100%;
-        border-collapse: collapse;
-    }
+            .hero-overlay p {
+                font-size: 1.1rem;
+                line-height: 1.6;
+                max-width: 700px;
+            }
 
-    /*
-We put the first tables headers in a THEAD element, this way they repeat on the
-next page if our table overflows to multiple pages.
+            .button-lanjutkan {
+                background-color: #0c8160;
+                color: white;
+                padding: 10px 20px;
+                border: none;
+                border-radius: 5px;
+                cursor: pointer;
+                position: absolute;
+                right: 40px; /* Align with container padding */
+                top: -25px; /* Position above the footer */
+                transform: translateY(-50%);
+                font-size: 14px;
+                font-weight: bold;
+                text-decoration: none; /* For anchor tag */
+                display: inline-block; /* For anchor tag */
+            }
+        </style>
+    </head>
 
-The text color gets set to the highlight color.
-*/
-    main table thead th {
-        height: 1cm;
-        color: var(--highlight-color);
-    }
+    <body>
+        <div class="hero">
+            <img
+                src="https://via.placeholder.com/1200x360/cccccc/ffffff?text=Background+Image"
+                alt="Banner"
+            />
+            <div class="hero-overlay">
+                <h1>Questionnaire</h1>
+                <p>
+                    Selamat datang di Questionnaire Asuransi Ciputra Life!
+                    Temukan solusi perlindungan terbaik dengan menjawab beberapa
+                    pertanyaan sederhana.
+                </p>
+            </div>
+        </div>
 
-    /*
-For the last three columns we set a fixed width of 2.5cm, so if we would change
-the documents size only the first column with the item name and description grows.
-*/
-    main table thead th:nth-of-type(2),
-    main table thead th:nth-of-type(3),
-    main table thead th:last-of-type {
-        width: 2.5cm;
-    }
-
-    /*
-The items itself are all with the TBODY element, each cell gets a padding top
-and bottom of 2mm.
-*/
-    main table tbody td {
-        padding: 2mm 0;
-    }
-
-    /*
-The cells in the last column (in this template the column containing the total)
-get a text align right so the text is at the end of the table.
-*/
-    main table thead th:last-of-type,
-    main table tbody td:last-of-type {
-        text-align: right;
-    }
-
-    /*
-By default text within TH elements is aligned in the center, we do not want that
-so we overwrite it with an left alignment.
-*/
-    main table th {
-        text-align: left;
-    }
-
-    /*
-The summary table, so the table containing the subtotal, tax and total amount 
-gets a width of 40% + 2cm. The plus 2cm is added because our body has a 2cm padding
-but we want our highlight color for the total row to go to the edge of the document.
-
-To move the table to the right side we simply set a margin-left of 60%.
-*/
-    main table.summary {
-        width: calc(40% + 2cm);
-        margin-left: 60%;
-        margin-top: 0.5cm;
-    }
-
-    /*
-The row containing the total amount gets its background color set to the highlight 
-color and the font weight to bold.
-*/
-    main table.summary tr.total {
-        font-weight: bold;
-        background-color: var(--highlight-color);
-    }
-
-    /*
-The TH elements of the summary table are not on top but the cells on the left side
-these get a padding left of 1cm to give the highlight color some space.
-*/
-    main table.summary th {
-        padding: 4mm 0 4mm 1cm;
-    }
-
-    /*
-As only the highlight background color should go to the edge of the document
-but the text should still have the 2cm distance, we set the padding right to 
-2cm.
-*/
-    main table.summary td {
-        padding: 4mm 2cm 4mm 0;
-        border-bottom: 0;
-    }
-
-    /*
-The content below the tables is placed in a ASIDE element next to the MAIN element.
-To ensure this element is always at the bottom of the page, just above the page 
-footer, we use the Prince custom property "-prince-float" with the value bottom.
-
-See Page Floats on https://www.princexml.com/howcome/2021/guides/float/.
-*/
-    aside {
-        -prince-float: bottom;
-        padding: 0 2cm 0.5cm 2cm;
-    }
-
-    /*
-The content itself is shown in 2 columns we use flexbox for this.
-*/
-    aside > div {
-        display: flex;
-        justify-content: space-between;
-    }
-
-    /*
-Each "column" has a width of 45% of the document.
-*/
-    aside > div > div {
-        width: 45%;
-    }
-
-    /*
-The list with the payment options has no bullet points and no margin.
-*/
-    aside > div > div ul {
-        list-style-type: none;
-        margin: 0;
-    }
-
-    /*
-The page footer in our document uses the HTML FOOTER element, we define a height 
-of 3cm matching the margin bottom of the page (see @page rule) and a padding left
-and right of 2cm. We did not give the page itself a margin of 2cm to ensure that
-the background color goes to the edges of the document.
-
-As mentioned above in the comment for the @page the position property with the 
-value running(footer) makes this HTML element float into the bottom left page margin
-box. This page margin box repeats on every page in case we would have a multi-page
-invoice.
-
-The content inside the footer is aligned with the help of line-height 3cm and a 
-flexbox for the child elements.
-*/
-    footer {
-        height: 3cm;
-        line-height: 3cm;
-        padding: 0 2cm;
-        position: running(footer);
-        background-color: var(--footer-bg-color);
-        font-size: 8pt;
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-    }
-
-    /*
-The first link in the footer, which points to the company website is highlighted 
-in bold.
-*/
-    footer a:first-child {
-        font-weight: bold;
-    }
-</style>
-<!-- The header element will appear on the top of each page of this invoice document. -->
-<header>
-    <div class="headerSection">
-        <!-- As a logo we take an SVG element and add the name in an standard H1 element behind it. -->
-        <div class="logoAndName">
-            <svg>
-                <circle
-                    cx="50%"
-                    cy="50%"
-                    r="40%"
-                    stroke="black"
-                    stroke-width="3"
-                    fill="black"
+        <div class="container">
+            <div class="header-banner">
+                <p style="font-size: 14px; font-weight: bold; margin: 0">
+                    Form Pengisian Questionnaire<br />Asuransi Ciputra Indonesia
+                </p>
+                <img
+                    src="https://via.placeholder.com/150x40/17576E/ffffff?text=Ciputra+Life"
+                    alt="Logo"
+                    style="height: 40px"
                 />
-            </svg>
-            <h1>Logo &amp; Name</h1>
-        </div>
-        <!-- Details about the invoice are on the right top side of each page. -->
-        <div class="invoiceDetails">
-            <h2>Invoice #100</h2>
-            <p>07 March 2021</p>
-        </div>
-    </div>
-    <!-- The two header rows are divided by an blue line, we use the HR element for this. -->
-    <hr />
-    <div class="headerSection">
-        <!-- The clients details come on the left side below the logo and company name. -->
-        <div>
-            <h3>Invoice to</h3>
-            <p>
-                <b>Client Name</b>
-                <br />
-                123 Alphabet Road, Suite 01
-                <br />
-                Indianapolis, IN 46260
-                <br />
-                <a href="mailto:clientname@clientwebsite.com">
-                    clientname@clientwebsite.com
-                </a>
-                <br />
-                317.123.8765
-            </p>
-        </div>
-        <!-- Additional details can be placed below the invoice details. -->
-        <div>
-            <h3>Due Date</h3>
-            <p>
-                <b>07 April 2021</b>
-            </p>
-            <h3>Amount</h3>
-            <p>
-                <b>$3,500</b>
-            </p>
-        </div>
-    </div>
-</header>
+            </div>
 
-<!-- The footer contains the company's website and address. To align the address details we will use flexbox in the CSS style. -->
-<footer>
-    <a href="https://companywebsite.com"> companywebsite.com </a>
-    <a href="mailto:company@website.com"> company@website.com </a>
-    <span> 317.123.8765 </span>
-    <span> 123 Alphabet Road, Suite 01, Indianapolis, IN 46260 </span>
-</footer>
-
-<!-- In the main section the table for the separate items is added. Also we add another table for the summary, so subtotal, tax and total amount. -->
-<main>
-    <table>
-        <!-- A THEAD element is used to ensure the header of the table is repeated if it consumes more than one page. -->
-        <thead>
-            <tr>
-                <th>Item Description</th>
-                <th>Rate</th>
-                <th>Amount</th>
-                <th>Total</th>
-            </tr>
-        </thead>
-        <!-- The single invoice items are all within the TBODY of the table. -->
-        <tbody>
-            <tr>
-                <td>
-                    <b>Item Names Goes Here</b>
-                    <br />
-                    Description goes here
-                </td>
-                <td>$100</td>
-                <td>4</td>
-                <td>$400.00</td>
-            </tr>
-            <tr>
-                <td>
-                    <b>Lorem Ipsum</b>
-                    <br />
-                    Description goes here
-                </td>
-                <td>$250</td>
-                <td>2</td>
-                <td>$500.00</td>
-            </tr>
-            <tr>
-                <td>
-                    <b>Dolor Set Amit Caslum</b>
-                    <br />
-                    Description goes here
-                </td>
-                <td>$300</td>
-                <td>1</td>
-                <td>$300.00</td>
-            </tr>
-        </tbody>
-    </table>
-    <!-- The summary table contains the subtotal, tax and total amount. -->
-    <table class="summary">
-        <tr>
-            <th>Subtotal</th>
-            <td>$1200.00</td>
-        </tr>
-        <tr>
-            <th>Tax 4.7%</th>
-            <td>$000.00</td>
-        </tr>
-        <tr class="total">
-            <th>Total</th>
-            <td>$12,000.00</td>
-        </tr>
-    </table>
-</main>
-<!-- Within the aside tag we will put the terms and conditions which shall be shown below the invoice table. -->
-<aside>
-    <!-- Before the terms and conditions we will add another blue divider line with the help of the HR tag. -->
-    <hr />
-    <div>
-        <div>
-            <b>Terms &amp; Conditions</b>
-            <p>Please make payment within 30 days of issue of the invoice.</p>
-        </div>
-        <div>
-            <b>Payment Options</b>
-            <ul>
-                <li>Paypal</li>
-                <li>Credit Card</li>
+            <p class="primary-color mt-6 mb-2">
+                <strong
+                    >Program yang Anda ambil membutuhkan tambahan kelengkapan
+                    informasi berikut ini untuk diproses lebih lanjut:</strong
+                >
+            </p>
+            <ul class="mb-4" style="list-style-type: none; padding-left: 0">
+                <li>1. Konfirmasi Data Kesehatan</li>
+                <li>2. Persetujuan terkait Pinjaman Premi Otomatis</li>
             </ul>
+
+            <div class="border-line"></div>
+
+            <h2 class="primary-color mt-6 mb-3">
+                Proses 1: Questionnaire Asuransi Ciputra Indonesia
+            </h2>
+
+            @foreach ($answers as $index => $item)
+            <div class="question">
+                <p>
+                    <strong>{{ $index + 1 }}.</strong> {{ $item['question'] ??
+                    '-' }}
+                </p>
+
+                @php $type = $item['type'] ?? null; $answer = $item['answer'] ??
+                ''; $lowerAnswer = strtolower(is_string($answer) ? $answer :
+                ''); @endphp @switch($type) @case('1') @case('3')
+                <div class="input-text">{{ $answer }}</div>
+                @break @case('2')
+                <div class="input-text">
+                    {{ \Carbon\Carbon::parse($answer)->translatedFormat('d F Y')
+                    }}
+                </div>
+                @break @case('4') @php $options = is_array($answer) ? $answer :
+                json_decode($answer, true); @endphp
+                <div class="checkbox-group">
+                    @foreach ($options as $opt)
+                    <label
+                        ><input type="checkbox" {{ !empty($opt['selected']) ?
+                        'checked' : '' }} disabled> {{ $opt['option_text'] ??
+                        '-' }}</label
+                    >
+                    @endforeach
+                </div>
+                @break @case('5')
+                <div class="radio-group">
+                    <label
+                        ><input type="radio" {{ in_array($lowerAnswer, ['ya',
+                        'yes']) ? 'checked' : '' }} disabled> Ya</label
+                    >
+                    <label
+                        ><input type="radio" {{ in_array($lowerAnswer, ['tidak',
+                        'no']) ? 'checked' : '' }} disabled> Tidak</label
+                    >
+                </div>
+                @break @case('6') @if (is_array($answer))
+                <ul style="list-style-type: disc; padding-left: 30px">
+                    @foreach ($answer as $key => $val)
+                    <li>
+                        <strong>{{ $key }}</strong>: {{ is_array($val) ?
+                        implode(', ', $val) : $val }}
+                    </li>
+                    @endforeach
+                </ul>
+                @else
+                <div class="input-text">{{ $answer }}</div>
+                @endif @break @case('7')
+                <div class="radio-group">
+                    <label
+                        ><input type="radio" {{ $lowerAnswer === 'yes' ?
+                        'checked' : '' }} disabled> Ya</label
+                    >
+                    <label
+                        ><input type="radio" {{ $lowerAnswer === 'no' ?
+                        'checked' : '' }} disabled> Tidak</label
+                    >
+                </div>
+                @if (isset($item['nested']))
+                <div style="margin-left: 20px; margin-top: 10px">
+                    @foreach ($item['nested'] as $nestedItem)
+                    <p style="margin-bottom: 5px">
+                        <strong>- {{ $nestedItem['question'] ?? '-' }}</strong>
+                    </p>
+                    <div class="input-text">
+                        {{ $nestedItem['answer'] ?? '-' }}
+                    </div>
+                    @endforeach
+                </div>
+                @endif @break @default
+                <div class="input-text">{{ $answer }}</div>
+                @endswitch
+            </div>
+            @endforeach
+
+            <p class="mt-8" style="text-align: justify">
+                Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah
+                membaca, memahami informasi dan manfaat asuransi ini serta telah
+                menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh
+                pertanyaan di atas, serta menyetujui Penanggung berhak untuk
+                membatalkan perjanjian asuransi ini sejak awal apabila ada
+                pernyataan atau keterangan yang tidak benar atau ada fakta-fakta
+                yang disembunyikan, dan Saya setuju bahwa apabila ada pernyataan
+                atau keterangan yang tidak benar atau ada fakta-fakta yang
+                disembunyikan, Penanggung berhak untuk membatalkan perjanjian
+                asuransi ini sejak awal.
+            </p>
+            <div class="mt-2">
+                <input type="checkbox" checked disabled /> Setuju
+            </div>
+
+            <div class="border-line"></div>
+
+            <h2 class="primary-color mt-6 mb-2">
+                Proses 2: Persetujuan terkait Ketentuan Pinjaman Premi Otomatis
+            </h2>
+            <p style="text-align: justify">
+                Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah
+                membaca, memahami informasi dan menyetujui ketentuan yang
+                berlaku.
+            </p>
+            <ol style="padding-left: 20px; text-align: justify">
+                <li>
+                    Apabila pembayaran premi tidak diterima sampai dengan
+                    berakhirnya masa leluasa, dan:
+                </li>
+                <li style="list-style-type: none; margin-left: -20px">
+                    <ol style="list-style-type: lower-alpha">
+                        <li>Polis sudah memiliki Nilai Tunai;</li>
+                        <li>
+                            Maka Penanggung akan memberikan Pinjaman Premi
+                            Otomatis untuk membayar Premi yang jatuh tempo
+                            sesuai dengan ketentuan sebagai berikut:
+                        </li>
+                        <li style="list-style-type: none; margin-left: -20px">
+                            <ol style="list-style-type: lower-roman">
+                                <li>
+                                    Pinjaman Premi Otomatis akan diberikan
+                                    sejumlah Premi yang belum dibayar ditambah
+                                    bunga Pinjaman Premi Otomatis sampai dengan
+                                    tanggal jatuh tempo berikutnya.
+                                </li>
+                                <li>
+                                    Selama berlakunya Pinjaman Premi Otomatis,
+                                    total bunga yang terbentuk akan digunakan
+                                    sebagai jaminan atas Pinjaman Premi Otomatis
+                                    yang diberikan oleh Penanggung.
+                                </li>
+                                <li>
+                                    Pinjaman Premi Otomatis ini akan dikenakan
+                                    bunga yang besarnya akan ditetapkan sesuai
+                                    dengan ketentuan Penanggung dari waktu ke
+                                    waktu.
+                                </li>
+                                <li>
+                                    Apabila Premi yang terutang tidak dibayar
+                                    pada tanggal jatuh tempo, dan jumlah
+                                    Pinjaman Premi Otomatis (termasuk bunga)
+                                    mencapai jumlah Nilai Tunai Polis, maka
+                                    Polis akan berakhir.
+                                </li>
+                                <li>
+                                    Apabila Pemegang Polis mempunyai hak
+                                    menerima Manfaat Asuransi, maka Penanggung
+                                    akan membayarkan Manfaat Asuransi setelah
+                                    dikurangi seluruh premi yang belum dibayar
+                                    dan Pinjaman Premi Otomatis yang terbentuk.
+                                </li>
+                                <li>
+                                    Apabila Pemegang Polis mengembalikan kepada
+                                    Penanggung untuk melunasi sebagian atau
+                                    seluruh Pinjaman Premi Otomatis, maka
+                                    Pengembalian tersebut akan diperhitungkan
+                                    dengan mengurangi Pinjaman Premi Otomatis
+                                    yang terbentuk.
+                                </li>
+                                <li>
+                                    Informasi mengenai Pinjaman Premi Otomatis
+                                    (termasuk bunga) akan dikirimkan kepada
+                                    Pemegang Polis secara berkala.
+                                </li>
+                                <li>
+                                    Apabila ada perubahan ketentuan Pinjaman
+                                    Premi Otomatis, Penanggung akan
+                                    memberitahukan kepada Pemegang Polis melalui
+                                    cara yang dianggap patut.
+                                </li>
+                            </ol>
+                        </li>
+                    </ol>
+                </li>
+            </ol>
         </div>
-    </div>
-</aside>
+
+        <div class="footer">
+            <a href="#" class="button-lanjutkan">Lanjutkan</a>
+            <div class="footer-columns">
+                <div class="footer-left">
+                    <p><strong>Powered By:</strong></p>
+                    <p><strong>PT. Asuransi Ciputra Indonesia</strong></p>
+                    <p>
+                        DBS Bank Tower Lt. 14, Ciputra World I<br />
+                        Jl. Prof. Dr. Satrio kav 3-5, Jakarta Selatan
+                    </p>
+                    <p class="mt-4">Berizin & diawasi oleh OJK</p>
+                </div>
+                <div class="footer-right">
+                    <ul class="footer-menu">
+                        <li>BERANDA</li>
+                        <li>PELUANG</li>
+                        <li>PROGRAM</li>
+                        <li>TENTANG KAMI</li>
+                        <li>PRIVASI & KEBIJAKAN</li>
+                    </ul>
+                    <p><strong>Business Support:</strong> 📞 0819 1150 0234</p>
+                    <p class="mt-2">
+                        Kontak: 📞 1500 239 | WhatsApp 📱 0817 0239 990 | ✉️
+                        nasabah@ciputralife.com
+                    </p>
+                    <p class="mt-4">© 2025 Ciputra Life. All Rights Reserved</p>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>
