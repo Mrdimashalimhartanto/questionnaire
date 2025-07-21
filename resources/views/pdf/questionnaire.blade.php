@@ -22,29 +22,27 @@
 
         .page {
             box-sizing: border-box;
-            /* No padding here as the header and footer will span full width */
             position: relative;
             min-height: 297mm;
             page-break-after: always;
         }
 
         .hero-header {
-            /* background-color: #555555; */
-            background-image: url("{{ public_path('images/meeting.jpg') }}");
-            /* Changed to #555555 to match image_aad2be.png */
+            /* Reverted to background image as per image_a96b15.jpg */
+            background-image: url("{{ asset('images/meeting.jpg') }}");
+            /* Assuming 'meeting.jpg' is your hero image */
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
             color: white;
             padding: 40px 20mm;
-            /* Keep horizontal padding for content alignment */
             text-align: center;
             height: 200px;
-            /* Fixed height for consistency */
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             box-sizing: border-box;
-            background-size: cover;
-            background-repeat: no-repeat;
         }
 
         .hero-header h1 {
@@ -69,24 +67,22 @@
             justify-content: space-between;
             align-items: center;
             font-size: 13px;
-            /* No padding-bottom to keep the logo closer to the text below it */
         }
 
         .form-header-banner p {
             margin: 0;
             font-weight: bold;
             text-align: left;
-            /* Ensure text is left-aligned */
         }
 
         .form-header-banner img {
             height: 35px;
             width: auto;
+            /* Ensures the logo is visible and not distorted */
         }
 
         .content-area {
             padding: 0 20mm;
-            /* Padding for the main content to align with header */
         }
 
         .primary-color {
@@ -151,7 +147,6 @@
         .declaration-text ol {
             list-style-type: decimal;
             padding-left: 0;
-            /* Reset padding for main OL */
             margin-top: 10px;
             margin-bottom: 10px;
         }
@@ -159,7 +154,6 @@
         .declaration-text ol li {
             margin-bottom: 5px;
             margin-left: 20px;
-            /* Indent the main list items */
         }
 
         .declaration-text ol li ol {
@@ -173,7 +167,6 @@
             padding-left: 20px;
             margin-top: 5px;
         }
-
 
         .declaration-text {
             text-align: justify;
@@ -228,6 +221,7 @@
             text-decoration: underline;
         }
 
+        /* Re-included and adjusted positioning for the "Lanjutkan" button as per image_a96b15.jpg */
         .button-lanjutkan {
             background-color: #0C8160;
             color: white;
@@ -235,10 +229,15 @@
             border: none;
             border-radius: 4px;
             cursor: pointer;
+            /* Position relative to the nearest positioned ancestor (in this case, the .page or a wrapper around content if preferred) */
             position: absolute;
+            /* Changed to absolute to position it just above the footer */
             right: 20mm;
-            top: -20px;
+            /* Aligned with content-area padding */
+            bottom: 60mm;
+            /* Adjust this value to place it above the footer */
             transform: translateY(-50%);
+            /* For vertical centering if needed, but 'bottom' might be more direct */
             font-size: 13px;
             font-weight: bold;
             text-decoration: none;
@@ -246,6 +245,13 @@
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
             white-space: nowrap;
         }
+
+        /* Adjusted margin-bottom for last content area to make space for the button */
+        .content-area-with-button {
+            padding-bottom: 70px;
+            /* Make space for the button */
+        }
+
 
         /* Margin utilities */
         .mt-10 {
@@ -294,10 +300,10 @@
             <p>
                 Form Pengisian Questionnaire<br />Asuransi Ciputra Indonesia
             </p>
-            <img src={{ asset('images/logo.png') }} alt="Ciputra Life Logo">
+            <img src="{{ asset('images/logo.png') }}" alt="Ciputra Life Logo">
         </div>
 
-        <div class="content-area">
+        <div class="content-area content-area-with-button">
             <p class="primary-color mt-20 mb-10"><strong>Program yang Anda ambil membutuhkan tambahan kelengkapan
                     informasi berikut
                     ini untuk diproses lebih lanjut:</strong></p>
@@ -311,7 +317,7 @@
             <h2 class="primary-color mt-20 mb-10">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
 
             {{-- The foreach loop and switch statement for answers remain largely the same,
-                 as they are for rendering dynamic content based on data, not layout. --}}
+                as they are for rendering dynamic content based on data, not layout. --}}
             @foreach ($answers as $index => $item)
                 <div class="question">
                     <p><strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}</p>
@@ -447,6 +453,7 @@
     </div>
 
     <div class="footer">
+        {{-- Re-added the "Lanjutkan" button to the footer area or adjust its parent for positioning --}}
         <a href="#" class="button-lanjutkan">Lanjutkan</a>
         <div class="footer-columns">
             <div class="footer-left">
