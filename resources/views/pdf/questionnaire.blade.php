@@ -22,18 +22,18 @@
 
         .page {
             box-sizing: border-box;
-            padding: 20mm;
+            /* No padding here as the header and footer will span full width */
             position: relative;
             min-height: 297mm;
             page-break-after: always;
         }
 
         .hero-header {
-            background-color: #555555;
+            background-color: #555555; /* Changed to #555555 to match image_aad2be.png */
             color: white;
-            padding: 40px 20mm;
+            padding: 40px 20mm; /* Keep horizontal padding for content alignment */
             text-align: center;
-            height: 200px;
+            height: 200px; /* Fixed height for consistency */
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -63,11 +63,13 @@
             justify-content: space-between;
             align-items: center;
             font-size: 13px;
+            /* No padding-bottom to keep the logo closer to the text below it */
         }
 
         .form-header-banner p {
             margin: 0;
             font-weight: bold;
+            text-align: left; /* Ensure text is left-aligned */
         }
 
         .form-header-banner img {
@@ -285,7 +287,7 @@
             <p>
                 Form Pengisian Questionnaire<br />Asuransi Ciputra Indonesia
             </p>
-            <img src="http://googleusercontent.com/file_content/1" alt="Ciputra Life Logo">
+            <img src="http://googleusercontent.com/file_content/0" alt="Ciputra Life Logo">
         </div>
 
         <div class="content-area">
@@ -301,6 +303,8 @@
 
             <h2 class="primary-color mt-20 mb-10">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
 
+            {{-- The foreach loop and switch statement for answers remain largely the same,
+                 as they are for rendering dynamic content based on data, not layout. --}}
             @foreach ($answers as $index => $item)
                 <div class="question">
                     <p><strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}</p>
