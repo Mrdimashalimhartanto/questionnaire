@@ -128,7 +128,8 @@
         }
 
         .hero img {
-            position: absolute top: 0;
+            position: absolute;
+            top: 0;
             left: 0;
             width: 100%;
             height: 100%;
@@ -140,7 +141,7 @@
             position: relative;
             z-index: 1;
             background: rgba(0, 0, 0, 0.5);
-            /* layer gelap di atas gambar */
+            /* lapisan gelap */
             width: 100%;
             height: 100%;
             display: flex;
@@ -163,48 +164,21 @@
             line-height: 1.6;
             max-width: 700px;
         }
-
-        .hero-alt {
-            width: 100%;
-            height: 360px;
-            background-image: url('{{ public_path('assets/images/meeting.jpg') }}'); /* sesuaikan path jika pakai Laravel public_path */
-            /* sesuaikan path jika pakai Laravel public_path */
-            background-size: cover;
-            background-position: center;
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-        }
-
-        .hero-alt::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.5);
-        }
-
-        .hero-overlay {
-            position: relative;
-            z-index: 2;
-            text-align: center;
-            padding: 1.5rem;
-            max-width: 700px;
-        }
     </style>
 </head>
 
 <body>
 
     <!-- Hero Section -->
-    <div class="hero-alt">
+    <div class="hero">
+        <img src="{{ public_path('assets/images/meeting.jpg') }}" alt="Banner">
         <div class="hero-overlay">
             <h1>Questionnaire</h1>
             <p>Selamat datang di Questionnaire Asuransi Ciputra Life! Temukan solusi perlindungan terbaik dengan
                 menjawab beberapa pertanyaan sederhana.</p>
         </div>
     </div>
+
 
     <!-- Main Content -->
     <div class="container">
