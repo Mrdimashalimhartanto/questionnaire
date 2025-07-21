@@ -30,7 +30,7 @@
 
         .hero-header {
             /* background-color: #555555; */
-            background-image: url('assets/images/meeting.jpg');
+            background-image: url("{{ public_path('images/meeting.jpg') }}");
             /* Changed to #555555 to match image_aad2be.png */
             color: white;
             padding: 40px 20mm;
@@ -43,6 +43,8 @@
             justify-content: center;
             align-items: center;
             box-sizing: border-box;
+            background-size: cover;
+            background-repeat: no-repeat;
         }
 
         .hero-header h1 {
@@ -292,7 +294,7 @@
             <p>
                 Form Pengisian Questionnaire<br />Asuransi Ciputra Indonesia
             </p>
-            <img src="http://googleusercontent.com/file_content/0" alt="Ciputra Life Logo">
+            <img src={{ asset('images/logo.png') }} alt="Ciputra Life Logo">
         </div>
 
         <div class="content-area">
