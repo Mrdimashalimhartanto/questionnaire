@@ -29,11 +29,15 @@
         }
 
         .hero-header {
-            background-color: #555555; /* Changed to #555555 to match image_aad2be.png */
+            /* background-color: #555555; */
+            background-image: url('assets/images/meeting.jpg');
+            /* Changed to #555555 to match image_aad2be.png */
             color: white;
-            padding: 40px 20mm; /* Keep horizontal padding for content alignment */
+            padding: 40px 20mm;
+            /* Keep horizontal padding for content alignment */
             text-align: center;
-            height: 200px; /* Fixed height for consistency */
+            height: 200px;
+            /* Fixed height for consistency */
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -69,7 +73,8 @@
         .form-header-banner p {
             margin: 0;
             font-weight: bold;
-            text-align: left; /* Ensure text is left-aligned */
+            text-align: left;
+            /* Ensure text is left-aligned */
         }
 
         .form-header-banner img {
