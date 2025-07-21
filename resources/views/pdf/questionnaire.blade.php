@@ -182,223 +182,44 @@
 
         .footer {
             background: linear-gradient(to right, #17576E, #7CBDAD);
-            /* Adjust colors to match your image closely */
-            color: #fff;
-            /* White text color for readability */
-            padding: 40px 0;
-            /* Vertical padding */
-            font-size: 14px;
-            box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
-            /* Subtle shadow at the top */
+            color: white;
+            padding: 20px 20mm;
+            font-size: 10px;
+            position: relative;
+            width: 100%;
+            box-sizing: border-box;
+            page-break-before: avoid;
         }
 
-        .footer-content {
+        .footer-columns {
             display: flex;
             justify-content: space-between;
-            /* Puts content on left and right */
-            max-width: 1200px;
-            /* Max width of your content */
-            margin: 0 auto;
-            /* Center the content */
-            padding: 0 20px;
-            /* Horizontal padding for responsiveness */
             flex-wrap: wrap;
-            /* Allows content to wrap on smaller screens */
         }
 
-        /* Left Section of Footer */
-        .footer-left {
-            flex: 1;
-            /* Allows it to take available space */
-            min-width: 300px;
-            /* Minimum width before wrapping */
-            padding-right: 20px;
-            /* Space between left and right sections */
-        }
-
-        .footer-left .powered-by {
-            font-size: 12px;
-            margin-bottom: 5px;
-            opacity: 0.8;
-            /* Slightly less prominent */
-        }
-
-        .footer-left .company-name {
-            font-size: 18px;
-            font-weight: bold;
-            margin-top: 0;
-            margin-bottom: 10px;
-        }
-
-        .footer-left .address {
-            margin-bottom: 5px;
-            opacity: 0.9;
-        }
-
-        .footer-left .licensing {
-            font-size: 12px;
-            margin-top: 20px;
-            opacity: 0.7;
-        }
-
-        /* Right Section of Footer */
+        .footer-left,
         .footer-right {
-            display: flex;
-            flex-direction: column;
-            /* Stack navigation, contact, and copyright */
-            align-items: flex-end;
-            /* Align items to the right */
-            min-width: 350px;
-            /* Minimum width before wrapping */
-            text-align: right;
-            /* Align text to the right */
+            width: 49%;
+            vertical-align: top;
         }
 
-        /* Footer Navigation */
-        .footer-nav ul {
+        .footer-left p,
+        .footer-right p {
+            margin: 0 0 3px 0;
+        }
+
+        .footer-menu {
             list-style: none;
             padding: 0;
-            margin: 0 0 20px 0;
-            /* Space below navigation */
             display: flex;
-            /* Display links in a row */
-            flex-wrap: wrap;
-            /* Allow links to wrap */
             justify-content: flex-end;
-            /* Align navigation links to the right */
-        }
-
-        .footer-nav ul li {
-            margin-left: 25px;
-            /* Space between navigation items */
-            margin-bottom: 10px;
-            /* For wrapped items */
-        }
-
-        .footer-nav ul li a {
-            color: #fff;
-            text-decoration: none;
-            font-weight: bold;
-            transition: color 0.3s ease;
-            /* Smooth hover effect */
-        }
-
-        .footer-nav ul li a:hover {
-            color: #d1d1d1;
-            /* Lighter color on hover */
-        }
-
-        /* Contact Information */
-        .contact-info {
-            margin-bottom: 20px;
-            /* Space below contact info */
-        }
-
-        .contact-info p {
+            gap: 8px;
             margin-bottom: 8px;
-            display: flex;
-            /* For aligning icon/number */
-            align-items: center;
-            /* Vertically center */
-            justify-content: flex-end;
-            /* Align content to the right */
-            gap: 5px;
-            /* Space between elements within the paragraph */
+            flex-wrap: wrap;
         }
 
-        .contact-info p a {
-            color: #fff;
-            text-decoration: none;
-            transition: color 0.3s ease;
-        }
-
-        .contact-info p a:hover {
-            color: #d1d1d1;
-        }
-
-        .contact-info .business-support {
-            font-size: 15px;
-        }
-
-        .contact-info .contact-ciputra-life {
-            font-size: 15px;
-        }
-
-        .contact-info .email {
-            font-size: 14px;
-        }
-
-        /* Copyright */
-        .copyright {
-            font-size: 12px;
-            opacity: 0.7;
-            margin-top: 10px;
-            /* Space above copyright */
-        }
-
-        /* Responsive Adjustments */
-        @media (max-width: 768px) {
-            .footer-content {
-                flex-direction: column;
-                /* Stack sections vertically on smaller screens */
-                align-items: center;
-                /* Center items when stacked */
-                text-align: center;
-                /* Center text for both sections */
-            }
-
-            .footer-left,
-            .footer-right {
-                padding-right: 0;
-                /* Remove padding */
-                min-width: unset;
-                /* Remove min-width constraints */
-                width: 100%;
-                /* Take full width */
-            }
-
-            .footer-left {
-                margin-bottom: 30px;
-                /* Space between stacked sections */
-            }
-
-            .footer-right {
-                align-items: center;
-                /* Center items when stacked */
-                text-align: center;
-                /* Center text */
-            }
-
-            .footer-nav ul {
-                justify-content: center;
-                /* Center navigation links */
-                margin-bottom: 20px;
-            }
-
-            .footer-nav ul li {
-                margin: 0 10px;
-                /* Adjust spacing for stacked nav */
-                margin-bottom: 10px;
-            }
-
-            .contact-info p {
-                justify-content: center;
-                /* Center contact info */
-            }
-        }
-
-        @media (max-width: 480px) {
-            .footer {
-                padding: 30px 0;
-            }
-
-            .footer-left .company-name {
-                font-size: 16px;
-            }
-
-            .footer-nav ul li {
-                margin: 0 8px;
-            }
+        .footer-menu li {
+            text-decoration: underline;
         }
 
         /* Re-included and adjusted positioning for the "Lanjutkan" button as per image_a96b15.jpg */
@@ -633,31 +454,27 @@
     </div>
 
     <div class="footer">
-        <div class="footer-content">
+        {{-- Re-added the "Lanjutkan" button to the footer area or adjust its parent for positioning --}}
+        <div class="footer-columns">
             <div class="footer-left">
-                <p class="powered-by">Powered By:</p>
-                <h3 class="company-name">PT. Asuransi Ciputra Indonesia</h3>
-                <p class="address">DBS Bank Tower Lt. 14, Ciputra World 1</p>
-                <p class="address">Jl. Prof. Dr. Satrio Kav 3-5, Jakarta Selatan, DKI, Jakarta 12940</p>
-                <p class="licensing">PT. Asuransi Ciputra Indonesia berizin dan diawasi oleh Otoritas Jasa Keuangan</p>
+                <p><strong>Powered By:</strong></p>
+                <p><strong>PT. Asuransi Ciputra Indonesia</strong></p>
+                <p>DBS Bank Tower Lt. 14, Ciputra World I<br>
+                    Jl. Prof. Dr. Satrio kav 3-5, Jakarta Selatan</p>
+                <p class="mt-10">Berizin & diawasi oleh OJK</p>
             </div>
             <div class="footer-right">
-                <nav class="footer-nav">
-                    <ul>
-                        <li><a href="#">BERANDA</a></li>
-                        <li><a href="#">PELUANG</a></li>
-                        <li><a href="#">PROGRAM</a></li>
-                        <li><a href="#">TENTANG KAMI</a></li>
-                        <li><a href="#">PRIVASI & KEBIJAKAN</a></li>
-                    </ul>
-                </nav>
-                <div class="contact-info">
-                    <p class="business-support">Business Support 📞 <a href="tel:081911600234">0819 1160 0234</a></p>
-                    <p class="contact-ciputra-life">Kontak Ciputra Life 📞 <a href="tel:1500239">1500 239</a> | Whatsapp
-                        📱 <a href="https://wa.me/628170299990" target="_blank">0817 0299 990</a> 🇮🇩</p>
-                    <p class="email"><a href="mailto:nossoloch@ciputralife.com">nossoloch@ciputralife.com</a></p>
-                </div>
-                <p class="copyright">© 2025 Ciputra Life. All Rights Reserved</p>
+                <ul class="footer-menu">
+                    <li>BERANDA</li>
+                    <li>PELUANG</li>
+                    <li>PROGRAM</li>
+                    <li>TENTANG KAMI</li>
+                    <li>PRIVASI & KEBIJAKAN</li>
+                </ul>
+                <p style="text-align: right;"><strong>Business Support:</strong> 📞 0819 1150 0234</p>
+                <p class="mt-5" style="text-align: right;">Kontak: 📞 1500 239 | WhatsApp 📱 0817 0239 990 | ✉️
+                    nasabah@ciputralife.com</p>
+                <p class="mt-10" style="text-align: right;">© 2025 Ciputra Life. All Rights Reserved</p>
             </div>
         </div>
     </div>
