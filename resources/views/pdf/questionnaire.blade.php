@@ -122,38 +122,75 @@
 
         .hero {
             position: relative;
-            height: 200px;
             width: 100%;
+            height: 360px;
+            overflow: hidden;
         }
 
         .hero img {
+            position: absolute top: 0;
+            left: 0;
             width: 100%;
-            height: 200px;
+            height: 100%;
             object-fit: cover;
+            z-index: 0;
         }
 
         .hero-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            height: 100%;
+            position: relative;
+            z-index: 1;
+            background: rgba(0, 0, 0, 0.5);
+            /* layer gelap di atas gambar */
             width: 100%;
-            background: rgba(0, 0, 0, 0.4);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
             color: white;
-            padding: 20px 40px;
+            text-align: center;
+            padding: 1.5rem;
+        }
+
+        .hero-overlay h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        .hero-overlay p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            max-width: 700px;
+        }
+
+        .hero-alt {
+            width: 100%;
+            height: 360px;
+            background-image: url('/assets/images/meeting.jpg');
+            /* sesuaikan path jika pakai Laravel public_path */
+            background-size: cover;
+            background-position: center;
+            position: relative;
             display: flex;
             align-items: center;
+            justify-content: center;
+            color: white;
         }
 
-        .hero h1 {
-            font-size: 20px;
-            font-weight: bold;
-            margin: 0;
+        .hero-alt::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
         }
 
-        .hero p {
-            margin-top: 10px;
-            max-width: 500px;
+        .hero-overlay {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 1.5rem;
+            max-width: 700px;
         }
     </style>
 </head>
@@ -161,14 +198,11 @@
 <body>
 
     <!-- Hero Section -->
-    <div class="hero">
-        <img src="{{ public_path('assets/images/meeting.jpg') }}" alt="Banner">
+    <div class="hero-alt">
         <div class="hero-overlay">
-            <div>
-                <h1>Questionnaire</h1>
-                <p>Selamat datang di Questionnaire Asuransi Ciputra Life! Temukan solusi perlindungan terbaik dengan
-                    menjawab beberapa pertanyaan sederhana.</p>
-            </div>
+            <h1>Questionnaire</h1>
+            <p>Selamat datang di Questionnaire Asuransi Ciputra Life! Temukan solusi perlindungan terbaik dengan
+                menjawab beberapa pertanyaan sederhana.</p>
         </div>
     </div>
 
@@ -310,4 +344,5 @@
         </div>
     </div>
 </body>
+
 </html>
