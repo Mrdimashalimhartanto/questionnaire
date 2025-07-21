@@ -167,7 +167,7 @@
         .hero-alt {
             width: 100%;
             height: 360px;
-            background-image: url('/assets/images/meeting.jpg');
+            background-image: url('{{ public_path('assets/images/meeting.jpg') }}'); /* sesuaikan path jika pakai Laravel public_path */
             /* sesuaikan path jika pakai Laravel public_path */
             background-size: cover;
             background-position: center;
