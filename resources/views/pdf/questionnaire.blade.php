@@ -28,6 +28,7 @@
         }
 
         .hero-header {
+            /* tambah image */
             /* Reverted to background image as per image_a96b15.jpg */
             background-image: url("{{ asset('images/meeting.jpg') }}");
             /* Assuming 'meeting.jpg' is your hero image */
