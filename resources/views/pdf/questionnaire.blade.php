@@ -5,285 +5,204 @@
     <meta charset="UTF-8" />
     <title>PDF Questionnaire</title>
     <style>
-        @page {
-            margin: 0;
-            size: A4;
-        }
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap');
 
         body {
-            font-family: "Poppins", Arial, sans-serif;
-            font-size: 11px;
-            color: #333;
+            font-family: 'Roboto', sans-serif;
             margin: 0;
             padding: 0;
-            background: #fff;
-            line-height: 1.5;
-        }
-
-        .page {
-            box-sizing: border-box;
-            position: relative;
-            min-height: 297mm;
-            page-break-after: always;
-        }
-
-        .hero-header {
-            /* tambah image */
-            /* Reverted to background image as per image_a96b15.jpg */
-            background-image: url("https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D");
-            /* Assuming 'meeting.jpg' is your hero image */
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            color: white;
-            padding: 40px 20mm;
-            text-align: center;
-            height: 200px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            box-sizing: border-box;
-        }
-
-        .hero-header h1 {
-            font-size: 28px;
-            font-weight: bold;
-            margin-bottom: 10px;
-            text-transform: uppercase;
-        }
-
-        .hero-header p {
+            background-color: #f4f4f4;
+            color: #333;
             font-size: 14px;
-            line-height: 1.5;
-            max-width: 600px;
-            margin: 0 auto;
         }
 
-        .form-header-banner {
-            background: linear-gradient(to right, #17576e, #7cbdad);
+        .header {
+            background: linear-gradient(to right, #001f4c, #003366, #004080);
+            /* Dark blue gradient */
             color: white;
-            padding: 15px 20mm;
+            padding: 20px 0;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .header p {
+            margin: 5px 0 0;
+            font-size: 16px;
+            font-weight: 300;
+        }
+
+        .green-banner {
+            background-color: #4CAF50;
+            /* Green */
+            color: white;
+            padding: 10px 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 13px;
+            padding-left: 10%;
+            padding-right: 10%;
+            font-size: 16px;
+            font-weight: 700;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
         }
 
-        .form-header-banner p {
-            margin: 0;
-            font-weight: bold;
-            text-align: left;
+        .logo {
+            height: 30px;
+            /* Adjust as needed */
+            vertical-align: middle;
         }
 
-        .form-header-banner img {
-            height: 35px;
-            width: auto;
-            /* Ensures the logo is visible and not distorted */
+        .container {
+            width: 80%;
+            margin: 20px auto;
+            background-color: white;
+            padding: 30px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
         }
 
-        .content-area {
-            padding: 0 20mm;
-        }
-
-        .primary-color {
-            color: #0c8160;
-        }
-
-        .section-divider {
-            border-top: 2px solid #17576e;
-            margin: 20px 0;
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #004080;
+            /* Dark blue */
         }
 
         .question {
-            margin-bottom: 15px;
-        }
-
-        .question p {
-            margin: 0 0 5px 0;
-        }
-
-        .checkbox-group,
-        .radio-group {
-            margin-left: 15px;
-            margin-top: 5px;
-        }
-
-        .checkbox-group label,
-        .radio-group label {
-            display: block;
-            margin-bottom: 2px;
-        }
-
-        .input-text {
-            padding: 2px 0;
-            border-bottom: 1px dashed #ccc;
-            margin-left: 15px;
-            display: block;
-            min-height: 1.5em;
-        }
-
-        ul {
-            list-style-type: none;
-            padding-left: 0;
-            margin-top: 5px;
-            margin-bottom: 10px;
-        }
-
-        ul li {
-            margin-bottom: 3px;
-        }
-
-        ol {
-            padding-left: 20px;
-            margin-top: 5px;
-            margin-bottom: 10px;
-        }
-
-        ol li {
-            margin-bottom: 5px;
-        }
-
-        /* Styles for nested lists in point 2 */
-        .declaration-text ol {
-            list-style-type: decimal;
-            padding-left: 0;
-            margin-top: 10px;
-            margin-bottom: 10px;
-        }
-
-        .declaration-text ol li {
-            margin-bottom: 5px;
-            margin-left: 20px;
-        }
-
-        .declaration-text ol li ol {
-            list-style-type: lower-alpha;
-            padding-left: 20px;
-            margin-top: 5px;
-        }
-
-        .declaration-text ol li ol li ol {
-            list-style-type: lower-roman;
-            padding-left: 20px;
-            margin-top: 5px;
-        }
-
-        .declaration-text {
-            text-align: justify;
-            margin-top: 30px;
-            margin-bottom: 15px;
-        }
-
-        .checkbox-consent {
-            margin-top: 10px;
             margin-bottom: 20px;
         }
 
-        .footer {
-            background: linear-gradient(to right, #17576e, #7cbdad);
-            color: white;
-            padding: 20px 20mm;
-            font-size: 10px;
-            position: relative;
-            width: 100%;
-            box-sizing: border-box;
-            page-break-before: avoid;
+        .question label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 400;
         }
 
-        .footer-columns {
+        .radio-group label {
+            display: inline-block;
+            margin-right: 20px;
+            font-weight: normal;
+        }
+
+        .radio-group input[type="radio"] {
+            margin-right: 5px;
+        }
+
+        .disclaimer {
+            background-color: #f9f9f9;
+            border-left: 5px solid #004080;
+            padding: 15px;
+            margin-top: 30px;
+            margin-bottom: 30px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .disclaimer input[type="checkbox"] {
+            margin-right: 10px;
+        }
+
+        .process-section {
+            margin-top: 30px;
+        }
+
+        .process-section ol {
+            list-style-type: decimal;
+            padding-left: 20px;
+        }
+
+        .process-section ol li {
+            margin-bottom: 10px;
+            line-height: 1.6;
+            font-size: 13px;
+        }
+
+        .continue-button-container {
+            text-align: right;
+            margin-top: 30px;
+        }
+
+        .continue-button {
+            background-color: #4CAF50;
+            /* Green */
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-block;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .footer {
+            background: linear-gradient(to right, #001f4c, #003366, #004080);
+            /* Dark blue gradient */
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            font-size: 12px;
+            margin-top: 40px;
+        }
+
+        .footer-content {
             display: flex;
             justify-content: space-between;
-            flex-wrap: wrap;
+            align-items: flex-start;
+            width: 80%;
+            margin: 0 auto;
+            text-align: left;
         }
 
         .footer-left,
         .footer-right {
-            width: 49%;
-            vertical-align: top;
+            flex: 1;
+            padding: 0 10px;
         }
 
-        .footer-left p,
-        .footer-right p {
-            margin: 0 0 3px 0;
+        .footer-right {
+            text-align: right;
         }
 
-        .footer-menu {
+        .footer-links {
             list-style: none;
             padding: 0;
+            margin: 0 0 10px 0;
             display: flex;
-            justify-content: flex-end;
-            gap: 8px;
-            margin-bottom: 8px;
-            flex-wrap: wrap;
+            justify-content: flex-start;
+            /* Align to left */
+            gap: 15px;
         }
 
-        .footer-menu li {
-            text-decoration: underline;
-        }
-
-        /* Re-included and adjusted positioning for the "Lanjutkan" button as per image_a96b15.jpg */
-        .button-lanjutkan {
-            background-color: #0c8160;
+        .footer-links li a {
             color: white;
-            padding: 8px 18px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            /* Position relative to the nearest positioned ancestor (in this case, the .page or a wrapper around content if preferred) */
-            position: absolute;
-            /* Changed to absolute to position it just above the footer */
-            right: 20mm;
-            /* Aligned with content-area padding */
-            bottom: 60mm;
-            /* Adjust this value to place it above the footer */
-            transform: translateY(-50%);
-            /* For vertical centering if needed, but 'bottom' might be more direct */
-            font-size: 13px;
-            font-weight: bold;
             text-decoration: none;
-            display: inline-block;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-            white-space: nowrap;
         }
 
-        /* Adjusted margin-bottom for last content area to make space for the button */
-        .content-area-with-button {
-            padding-bottom: 70px;
-            /* Make space for the button */
+        .contact-info p {
+            margin: 5px 0;
         }
 
-        /* Margin utilities */
-        .mt-10 {
-            margin-top: 10px;
+        .contact-info span {
+            display: block;
         }
 
-        .mt-15 {
+        .footer-copyright {
             margin-top: 15px;
-        }
-
-        .mt-20 {
-            margin-top: 20px;
-        }
-
-        .mt-30 {
-            margin-top: 30px;
-        }
-
-        .mb-5 {
-            margin-bottom: 5px;
-        }
-
-        .mb-10 {
-            margin-bottom: 10px;
-        }
-
-        .mb-15 {
-            margin-bottom: 15px;
-        }
-
-        .mb-20 {
-            margin-bottom: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            padding-top: 10px;
+            font-size: 11px;
+            text-align: center;
+            width: 80%;
+            margin: 15px auto 0;
         }
     </style>
 </head>
@@ -453,30 +372,42 @@
     </div>
 
     <div class="footer">
-        {{-- Re-added the "Lanjutkan" button to the footer area or adjust its parent for positioning --}}
-        <div class="footer-columns">
+        <div class="footer-content">
             <div class="footer-left">
-                <p><strong>Powered By:</strong></p>
+                <p><strong>Powered by:</strong></p>
                 <p><strong>PT. Asuransi Ciputra Indonesia</strong></p>
-                <p>DBS Bank Tower Lt. 14, Ciputra World I<br>
-                    Jl. Prof. Dr. Satrio kav 3-5, Jakarta Selatan</p>
-                <p class="mt-10">Berizin & diawasi oleh OJK</p>
+                <p>Gedung Ciputra Lantai 10<br>Jl. Prof. Dr. Satrio Kav 3-5, Jakarta Selatan, DKI Jakarta 12940</p>
+                <p>PT. Asuransi Ciputra Indonesia berizin dan diawasi oleh Otoritas Jasa Keuangan</p>
             </div>
             <div class="footer-right">
-                <ul class="footer-menu">
-                    <li>BERANDA</li>
-                    <li>PELUANG</li>
-                    <li>PROGRAM</li>
-                    <li>TENTANG KAMI</li>
-                    <li>PRIVASI & KEBIJAKAN</li>
+                <ul class="footer-links">
+                    <li><a href="#">BERANDA</a></li>
+                    <li><a href="#">PELANGGAN</a></li>
+                    <li><a href="#">TENTANG KAMI</a></li>
+                    <li><a href="#">KEBIJAKAN</a></li>
                 </ul>
-                <p style="text-align: right;"><strong>Business Support:</strong> 📞 0819 1150 0234</p>
-                <p class="mt-5" style="text-align: right;">Kontak: 📞 1500 239 | WhatsApp 📱 0817 0239 990 | ✉️
-                    nasabah@ciputralife.com</p>
-                <p class="mt-10" style="text-align: right;">© 2025 Ciputra Life. All Rights Reserved</p>
+                <p class="contact-info">
+                    Kontak Ciputra Life: <span><img src="https://via.placeholder.com/15x15?text=Tel" alt="Phone Icon"
+                            style="vertical-align: middle;"> 0800 123 9999</span>
+                    <span><img src="https://via.placeholder.com/15x15?text=Mail" alt="Email Icon"
+                            style="vertical-align: middle;"> contact@ciputralife.com</span>
+                </p>
+                <p>
+                    <img src="https://via.placeholder.com/20x20?text=FB" alt="Facebook"
+                        style="vertical-align: middle; margin-right: 5px;">
+                    <img src="https://via.placeholder.com/20x20?text=IG" alt="Instagram"
+                        style="vertical-align: middle; margin-right: 5px;">
+                    <img src="https://via.placeholder.com/20x20?text=TW" alt="Twitter"
+                        style="vertical-align: middle; margin-right: 5px;">
+                    <img src="https://via.placeholder.com/20x20?text=YT" alt="YouTube" style="vertical-align: middle;">
+                </p>
             </div>
         </div>
+        <div class="footer-copyright">
+            <p>&copy; 2020 Ciputra Life. All Rights Reserved.</p>
+        </div>
     </div>
+
 </body>
 
 </html>
