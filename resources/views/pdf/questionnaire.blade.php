@@ -6,11 +6,12 @@
     <title>PDF Questionnaire</title>
     <style>
         @page {
-            margin: 20mm;
+            margin: 0;
+            /* Set margin to 0 for full page background */
         }
 
         body {
-            font-family: DejaVu Sans, Arial, sans-serif;
+            font-family: 'DejaVu Sans', Arial, sans-serif;
             font-size: 12px;
             color: #333;
             margin: 0;
@@ -22,22 +23,22 @@
             padding: 30px 40px;
         }
 
-        .banner {
+        .header-banner {
             background: #17576E;
             color: white;
-            padding: 20px;
+            padding: 20px 40px;
+            /* Adjusted padding to match container width */
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
 
-        .primary {
+        .primary-color {
             color: #0C8160;
         }
 
         .border-line {
-            border: 2px solid #17576E;
-            border-radius: 4px;
+            border-top: 2px solid #17576E;
             margin: 20px 0;
         }
 
@@ -59,6 +60,12 @@
 
         .input-text {
             padding: 5px 0;
+            border-bottom: 1px dashed #ccc;
+            /* Added dashed line for input text */
+            margin-left: 20px;
+            /* Indent input text */
+            display: block;
+            /* Ensure it takes full width for the dashed line */
         }
 
         .footer {
@@ -66,6 +73,12 @@
             color: white;
             padding: 30px 40px;
             font-size: 11px;
+            position: relative;
+            /* For the "Lanjutkan" button positioning */
+            bottom: 0;
+            width: 100%;
+            box-sizing: border-box;
+            /* Include padding in width */
         }
 
         .footer-columns {
@@ -77,6 +90,7 @@
         .footer-left,
         .footer-right {
             width: 48%;
+            /* Adjust width as needed */
         }
 
         .footer-menu {
@@ -92,6 +106,7 @@
             text-decoration: underline;
         }
 
+        /* Utility classes for spacing */
         .mt-2 {
             margin-top: 8px;
         }
@@ -124,6 +139,7 @@
             position: relative;
             width: 100%;
             height: 360px;
+            /* Adjusted height slightly */
             overflow: hidden;
         }
 
@@ -138,10 +154,12 @@
         }
 
         .hero-overlay {
-            position: relative;
+            position: absolute;
+            /* Changed to absolute to overlay the image */
+            top: 0;
+            left: 0;
             z-index: 1;
             background: rgba(0, 0, 0, 0.5);
-            /* lapisan gelap */
             width: 100%;
             height: 100%;
             display: flex;
@@ -164,14 +182,34 @@
             line-height: 1.6;
             max-width: 700px;
         }
+
+        .button-lanjutkan {
+            background-color: #0C8160;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            position: absolute;
+            right: 40px;
+            /* Align with container padding */
+            top: -25px;
+            /* Position above the footer */
+            transform: translateY(-50%);
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+            /* For anchor tag */
+            display: inline-block;
+            /* For anchor tag */
+        }
     </style>
 </head>
 
 <body>
 
-    <!-- Hero Section -->
     <div class="hero">
-        <img src="{{ public_path('assets/images/meeting.jpg') }}" alt="Banner">
+        <img src="https://via.placeholder.com/1200x360/cccccc/ffffff?text=Background+Image" alt="Banner">
         <div class="hero-overlay">
             <h1>Questionnaire</h1>
             <p>Selamat datang di Questionnaire Asuransi Ciputra Life! Temukan solusi perlindungan terbaik dengan
@@ -180,26 +218,73 @@
     </div>
 
 
-    <!-- Main Content -->
     <div class="container">
-        <!-- Header Box -->
-        <div class="banner">
+        <div class="header-banner">
             <p style="font-size: 14px; font-weight: bold; margin: 0;">
                 Form Pengisian Questionnaire<br />Asuransi Ciputra Indonesia
             </p>
-            <img src="{{ public_path('assets/images/logo.png') }}" alt="Logo" style="height: 40px;">
+            <img src="https://via.placeholder.com/150x40/17576E/ffffff?text=Ciputra+Life" alt="Logo"
+                style="height: 40px;">
         </div>
 
-        <p class="primary mt-6 mb-2"><strong>Program yang Anda ambil membutuhkan tambahan kelengkapan informasi berikut
-                ini:</strong></p>
-        <ul class="mb-4">
+        <p class="primary-color mt-6 mb-2"><strong>Program yang Anda ambil membutuhkan tambahan kelengkapan informasi
+                berikut
+                ini untuk diproses lebih lanjut:</strong></p>
+        <ul class="mb-4" style="list-style-type: none; padding-left: 0;">
             <li>1. Konfirmasi Data Kesehatan</li>
             <li>2. Persetujuan terkait Pinjaman Premi Otomatis</li>
         </ul>
 
         <div class="border-line"></div>
 
-        <h2 class="primary mt-6 mb-3">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
+        <h2 class="primary-color mt-6 mb-3">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
+
+        @php
+            $answers = [
+                [
+                    'question' => 'Apakah bapak/ibu pernah daftar kartu kredit sebelum nya?',
+                    'type' => '5',
+                    'answer' => 'Ya',
+                ],
+                [
+                    'question' => 'Sebutkan pekerjaan bapak/ibu',
+                    'type' => '4',
+                    'answer' => [
+                        ['option_text' => 'PNS', 'selected' => false],
+                        ['option_text' => 'Swasta', 'selected' => true],
+                        ['option_text' => 'Wiraswasta', 'selected' => false],
+                    ],
+                ],
+                // Add more dummy data to test other types if needed
+                [
+                    'question' => 'Tanggal lahir Anda',
+                    'type' => '2',
+                    'answer' => '1990-05-15',
+                ],
+                [
+                    'question' => 'Alamat lengkap Anda',
+                    'type' => '1',
+                    'answer' => 'Jl. Contoh No. 123, Kota Contoh, Provinsi Contoh',
+                ],
+                [
+                    'question' => 'Pernahkah Anda didiagnosis menderita penyakit serius?',
+                    'type' => '7',
+                    'answer' => 'No',
+                    'nested' => [
+                        ['question' => 'Sebutkan penyakitnya', 'answer' => 'Tidak ada'],
+                        ['question' => 'Kapan didiagnosis', 'answer' => 'Tidak ada'],
+                    ],
+                ],
+                [
+                    'question' => 'Riwayat kesehatan keluarga (misal: penyakit jantung, diabetes, kanker)',
+                    'type' => '6',
+                    'answer' => [
+                        'Penyakit Jantung' => 'Tidak ada',
+                        'Diabetes' => 'Riwayat keluarga',
+                    ],
+                ],
+            ];
+        @endphp
 
         @foreach ($answers as $index => $item)
             <div class="question">
@@ -225,7 +310,7 @@
                         @php $options = is_array($answer) ? $answer : json_decode($answer, true); @endphp
                         <div class="checkbox-group">
                             @foreach ($options as $opt)
-                                <label><input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }}>
+                                <label><input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }} disabled>
                                     {{ $opt['option_text'] ?? '-' }}</label>
                             @endforeach
                         </div>
@@ -233,16 +318,17 @@
 
                     @case('5')
                         <div class="radio-group">
-                            <label><input type="radio" {{ in_array($lowerAnswer, ['ya', 'yes']) ? 'checked' : '' }}>
+                            <label><input type="radio" {{ in_array($lowerAnswer, ['ya', 'yes']) ? 'checked' : '' }} disabled>
                                 Ya</label>
-                            <label><input type="radio" {{ in_array($lowerAnswer, ['tidak', 'no']) ? 'checked' : '' }}>
+                            <label><input type="radio" {{ in_array($lowerAnswer, ['tidak', 'no']) ? 'checked' : '' }}
+                                    disabled>
                                 Tidak</label>
                         </div>
                     @break
 
                     @case('6')
                         @if (is_array($answer))
-                            <ul>
+                            <ul style="list-style-type: none; padding-left: 20px;">
                                 @foreach ($answer as $key => $val)
                                     <li><strong>{{ $key }}</strong>:
                                         {{ is_array($val) ? implode(', ', $val) : $val }}</li>
@@ -255,13 +341,13 @@
 
                     @case('7')
                         <div class="radio-group">
-                            <label><input type="radio" {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya</label>
-                            <label><input type="radio" {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak</label>
+                            <label><input type="radio" {{ $lowerAnswer === 'yes' ? 'checked' : '' }} disabled> Ya</label>
+                            <label><input type="radio" {{ $lowerAnswer === 'no' ? 'checked' : '' }} disabled> Tidak</label>
                         </div>
                         @if (isset($item['nested']))
                             <div style="margin-left: 20px;">
                                 @foreach ($item['nested'] as $nestedItem)
-                                    <p><strong>- {{ $nestedItem['question'] ?? '-' }}</strong></p>
+                                    <p style="margin-bottom: 5px;"><strong>- {{ $nestedItem['question'] ?? '-' }}</strong></p>
                                     <div class="input-text">{{ $nestedItem['answer'] ?? '-' }}</div>
                                 @endforeach
                             </div>
@@ -274,27 +360,65 @@
             </div>
         @endforeach
 
-        <!-- Declaration -->
-        <p class="mt-8">
-            Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca dan memahami informasi serta telah
-            menjawab seluruh pertanyaan dengan lengkap dan jujur. Penanggung berhak membatalkan polis jika jawaban tidak
-            sesuai kondisi yang sebenarnya.
+        <p class="mt-8" style="text-align: justify;">
+            Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
+            asuransi ini serta telah menjawab dengan lengkap,
+            benar dan sejujur-jujurnya seluruh pertanyaan di atas, serta menyetujui Penanggung berhak untuk membatalkan
+            perjanjian asuransi ini sejak awal apabila
+            ada pernyataan atau keterangan yang tidak benar atau ada fakta-fakta yang disembunyikan, dan Saya setuju
+            bahwa apabila ada pernyataan atau keterangan
+            yang tidak benar atau ada fakta-fakta yang disembunyikan, Penanggung berhak untuk membatalkan perjanjian
+            asuransi ini sejak awal.
         </p>
         <div class="mt-2">
-            <input type="checkbox" checked> Setuju
+            <input type="checkbox" checked disabled> Setuju
         </div>
 
         <div class="border-line"></div>
 
-        <h2 class="primary mt-6 mb-2">Proses 2: Persetujuan terkait Ketentuan Pinjaman Premi Otomatis</h2>
-        <p>
+        <h2 class="primary-color mt-6 mb-2">Proses 2: Persetujuan terkait Ketentuan Pinjaman Premi Otomatis</h2>
+        <p style="text-align: justify;">
             Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan menyetujui
             ketentuan yang berlaku.
         </p>
+        <ol style="padding-left: 20px; text-align: justify;">
+            <li>Apabila pembayaran premi tidak diterima sampai dengan berakhirnya masa leluasa, dan:</li>
+            <li style="list-style-type: none; margin-left: -20px;">
+                <ol style="list-style-type: lower-alpha;">
+                    <li>Polis sudah memiliki Nilai Tunai;</li>
+                    <li>Maka Penanggung akan memberikan Pinjaman Premi Otomatis untuk membayar Premi yang jatuh tempo
+                        sesuai dengan ketentuan sebagai berikut:</li>
+                    <li style="list-style-type: none; margin-left: -20px;">
+                        <ol style="list-style-type: lower-roman;">
+                            <li>Pinjaman Premi Otomatis akan diberikan sejumlah Premi yang belum dibayar ditambah bunga
+                                Pinjaman Premi Otomatis sampai dengan tanggal jatuh tempo berikutnya.</li>
+                            <li>Selama berlakunya Pinjaman Premi Otomatis, total bunga yang terbentuk akan digunakan
+                                sebagai jaminan atas Pinjaman Premi Otomatis yang diberikan oleh Penanggung.</li>
+                            <li>Pinjaman Premi Otomatis ini akan dikenakan bunga yang besarnya akan ditetapkan sesuai
+                                dengan ketentuan Penanggung dari waktu ke waktu.</li>
+                            <li>Apabila Premi yang terutang tidak dibayar pada tanggal jatuh tempo, dan jumlah Pinjaman
+                                Premi Otomatis (termasuk bunga) mencapai jumlah Nilai Tunai Polis, maka Polis akan
+                                berakhir.</li>
+                            <li>Apabila Pemegang Polis mempunyai hak menerima Manfaat Asuransi, maka Penanggung akan
+                                membayarkan Manfaat Asuransi setelah dikurangi seluruh premi yang belum dibayar dan
+                                Pinjaman Premi Otomatis yang terbentuk.</li>
+                            <li>Apabila Pemegang Polis mengembalikan kepada Penanggung untuk melunasi sebagian atau
+                                seluruh Pinjaman Premi Otomatis, maka Pengembalian tersebut akan diperhitungkan dengan
+                                mengurangi Pinjaman Premi Otomatis yang terbentuk.</li>
+                            <li>Informasi mengenai Pinjaman Premi Otomatis (termasuk bunga) akan dikirimkan kepada
+                                Pemegang Polis secara berkala.</li>
+                            <li>Apabila ada perubahan ketentuan Pinjaman Premi Otomatis, Penanggung akan memberitahukan
+                                kepada Pemegang Polis melalui cara yang dianggap patut.</li>
+                        </ol>
+                    </li>
+                </ol>
+            </li>
+        </ol>
+
     </div>
 
-    <!-- Footer -->
     <div class="footer">
+        <a href="#" class="button-lanjutkan">Lanjutkan</a>
         <div class="footer-columns">
             <div class="footer-left">
                 <p><strong>Powered By:</strong></p>
