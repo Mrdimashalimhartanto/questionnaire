@@ -181,7 +181,7 @@
         }
 
         .footer {
-            background: linear-gradient(to right, #4CAF50, #2E8B57);
+            background: linear-gradient(to right, #17576E, #7CBDAD);
             /* Adjust colors to match your image closely */
             color: #fff;
             /* White text color for readability */
@@ -632,7 +632,7 @@
         </div>
     </div>
 
-    <footer class="footer">
+    <div class="footer">
         <div class="footer-content">
             <div class="footer-left">
                 <p class="powered-by">Powered By:</p>
@@ -660,7 +660,7 @@
                 <p class="copyright">© 2025 Ciputra Life. All Rights Reserved</p>
             </div>
         </div>
-    </footer>
+    </div>
 </body>
 
 </html>
