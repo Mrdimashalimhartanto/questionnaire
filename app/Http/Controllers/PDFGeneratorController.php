@@ -117,15 +117,4 @@ class PDFGeneratorController extends Controller
         ]);
     }
 
-    public function previewPDF($qnr_id)
-    {
-        // Ambil data questionnaire berdasarkan ID
-        $data = QuestionnaireInstance::where('qnr_id', $qnr_id)->with('answers')->firstOrFail();
-
-        return view('pdf.questionnaire', [
-            'answers' => $data->answers, // sesuaikan struktur datanya
-            'qnr_id' => $qnr_id
-        ]);
-    }
-
 }

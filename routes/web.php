@@ -61,5 +61,3 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
         'answers' => $answers,
     ]);
 });
-
-Route::get('pdf/preview/{qnr_id}', [PDFGeneratorController::class, 'previewPDF']);
