@@ -3,14 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CreateBrokerRequest;
-use App\Models\Broker;
 use App\Services\BrokerService;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
-use Laravel\Fortify\Rules\Password;
 
 
 class BrokerController extends Controller

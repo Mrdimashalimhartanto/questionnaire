@@ -12,6 +12,7 @@ use App\Services\Questionnaire\QuestionnaireInstanceService;
 use App\Services\Questionnaire\QuestionnaireStatusService;
 use App\Services\Questionnaire\QuestionnaireSubmissionService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Validation\ValidationException;
 
 class QuestionnaireInstanceController extends Controller
 {
@@ -27,27 +28,26 @@ class QuestionnaireInstanceController extends Controller
     public function submitQuestionnaire(SubmitQuestionnaireRequest $request, QuestionnaireSubmissionService $service)
     {
         try {
-            $answer = $service->submit(
-                $request->getQnrId(),
-                $request->getAnswersJson()
-            );
+            $answer = $service->submit($request->validated());
 
             return response()->json([
                 'status' => 'success',
                 'message' => 'Jawaban berhasil disimpan',
-                'data' => $answer,
+                'data' => $answer
             ], 201);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+
+        } catch (ValidationException $e) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Validasi gagal',
+                'message' => $e->getMessage(),
                 'errors' => $e->errors(),
-            ], 422);
+            ], $e->status ?? 422);
+
         } catch (\Exception $e) {
             return response()->json([
                 'status' => 'error',
                 'message' => $e->getMessage(),
-            ], 500);
+            ], $e->getCode() >= 100 && $e->getCode() < 600 ? $e->getCode() : 500);
         }
     }
 

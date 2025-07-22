@@ -27,23 +27,12 @@ class SubmitQuestionnaireRequest extends FormRequest
         ];
     }
 
-
-    public function getQnrId()
+    public function messages()
     {
-        return $this->input('qnr_id');
+        return [
+            'qnr_id.required' => 'QNR ID Wajib diisi.',
+            'qnr_id.exists' => 'QNR ID Tidak ditemukan.',
+            'answers_json.json' => 'Answers harus berupa JSON.',
+        ];
     }
-
-    public function getAnswersJson(): ?array
-    {
-        return $this->input('answers_json');
-    }
-
-    // public function messages(): array
-    // {
-    //     return [
-    //         'questionnaire_id.required' => 'ID questionnaire wajib diisi.',
-    //         'questionnaire_id.exists' => 'ID questionnaire tidak ditemukan.',
-    //         'answers_json.json' => 'Format answers_json harus JSON yang valid.',
-    //     ];
-    // }
 }
