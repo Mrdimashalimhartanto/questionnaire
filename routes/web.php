@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\PDFGeneratorController;
 use App\Models\QuestionnaireAnswer;
 use App\Models\QuestionnaireInstance;
 use Filament\Notifications\Notification;
@@ -61,6 +62,4 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
     ]);
 });
 
-
-
-// Route::get('/', fn() => response('✅ Laravel is alive.'));
+Route::get('pdf/preview/{qnr_id}', [PDFGeneratorController::class, 'previewPDF']);

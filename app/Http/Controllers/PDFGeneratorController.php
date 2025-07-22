@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\GeneratePdfJob;
+use App\Models\Questionnaire;
 use App\Models\QuestionnaireAnswer;
 use App\Models\QuestionnaireInstance;
 use Carbon\Carbon;
@@ -113,6 +114,17 @@ class PDFGeneratorController extends Controller
 
         return response()->download($matchedFile->getRealPath(), $matchedFile->getFilename(), [
             'Content-Type' => 'application/pdf',
+        ]);
+    }
+
+    public function previewPDF($qnr_id)
+    {
+        // Ambil data questionnaire berdasarkan ID
+        $data = QuestionnaireInstance::where('qnr_id', $qnr_id)->with('answers')->firstOrFail();
+
+        return view('pdf.questionnaire', [
+            'answers' => $data->answers, // sesuaikan struktur datanya
+            'qnr_id' => $qnr_id
         ]);
     }
 
