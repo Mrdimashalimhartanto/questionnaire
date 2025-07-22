@@ -1,10 +1,282 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8" />
     <title>PDF Questionnaire</title>
-    <link rel="stylesheet" href="{{ asset('css/pdf-questionnaire.css') }}" />
+    {{-- <link rel="stylesheet" href="{{ asset('css/pdf-questionnaire.css') }}" /> --}}
+    <style>
+        body {
+            font-family: "Poppins", Arial, sans-serif;
+            font-size: 11px;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            background: #fff;
+            line-height: 1.5;
+        }
+
+        .page {
+            box-sizing: border-box;
+            position: relative;
+            min-height: 297mm;
+            page-break-after: always;
+        }
+
+        .hero-header {
+            /* tambah image */
+            /* Reverted to background image as per image_a96b15.jpg */
+            background-image: url("https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D");
+            /* Assuming 'meeting.jpg' is your hero image */
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            color: white;
+            padding: 40px 20mm;
+            text-align: center;
+            height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        .hero-header h1 {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .hero-header p {
+            font-size: 14px;
+            line-height: 1.5;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .form-header-banner {
+            background: linear-gradient(to right, #17576e, #7cbdad);
+            color: white;
+            padding: 15px 20mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .form-header-banner p {
+            margin: 0;
+            font-weight: bold;
+            text-align: left;
+        }
+
+        .form-header-banner img {
+            height: 35px;
+            width: auto;
+            /* Ensures the logo is visible and not distorted */
+        }
+
+        .content-area {
+            padding: 0 20mm;
+        }
+
+        .primary-color {
+            color: #0c8160;
+        }
+
+        .section-divider {
+            border-top: 2px solid #17576e;
+            margin: 20px 0;
+        }
+
+        .question {
+            margin-bottom: 15px;
+        }
+
+        .question p {
+            margin: 0 0 5px 0;
+        }
+
+        .checkbox-group,
+        .radio-group {
+            margin-left: 15px;
+            margin-top: 5px;
+        }
+
+        .checkbox-group label,
+        .radio-group label {
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .input-text {
+            padding: 2px 0;
+            border-bottom: 1px dashed #ccc;
+            margin-left: 15px;
+            display: block;
+            min-height: 1.5em;
+        }
+
+        ul {
+            list-style-type: none;
+            padding-left: 0;
+            margin-top: 5px;
+            margin-bottom: 10px;
+        }
+
+        ul li {
+            margin-bottom: 3px;
+        }
+
+        ol {
+            padding-left: 20px;
+            margin-top: 5px;
+            margin-bottom: 10px;
+        }
+
+        ol li {
+            margin-bottom: 5px;
+        }
+
+        /* Styles for nested lists in point 2 */
+        .declaration-text ol {
+            list-style-type: decimal;
+            padding-left: 0;
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+
+        .declaration-text ol li {
+            margin-bottom: 5px;
+            margin-left: 20px;
+        }
+
+        .declaration-text ol li ol {
+            list-style-type: lower-alpha;
+            padding-left: 20px;
+            margin-top: 5px;
+        }
+
+        .declaration-text ol li ol li ol {
+            list-style-type: lower-roman;
+            padding-left: 20px;
+            margin-top: 5px;
+        }
+
+        .declaration-text {
+            text-align: justify;
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+
+        .checkbox-consent {
+            margin-top: 10px;
+            margin-bottom: 20px;
+        }
+
+        .footer {
+            background: linear-gradient(to right, #17576e, #7cbdad);
+            color: white;
+            padding: 20px 20mm;
+            font-size: 10px;
+            position: relative;
+            width: 100%;
+            box-sizing: border-box;
+            page-break-before: avoid;
+        }
+
+        .footer-columns {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .footer-left,
+        .footer-right {
+            width: 49%;
+            vertical-align: top;
+        }
+
+        .footer-left p,
+        .footer-right p {
+            margin: 0 0 3px 0;
+        }
+
+        .footer-menu {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .footer-menu li {
+            text-decoration: underline;
+        }
+
+        /* Re-included and adjusted positioning for the "Lanjutkan" button as per image_a96b15.jpg */
+        .button-lanjutkan {
+            background-color: #0c8160;
+            color: white;
+            padding: 8px 18px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            position: absolute;
+            right: 20mm;
+            bottom: 60mm;
+            transform: translateY(-50%);
+            font-size: 13px;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            white-space: nowrap;
+        }
+
+        /* Adjusted margin-bottom for last content area to make space for the button */
+        .content-area-with-button {
+            padding-bottom: 70px;
+            /* Make space for the button */
+        }
+
+        /* Margin utilities */
+        .mt-10 {
+            margin-top: 10px;
+        }
+
+        .mt-15 {
+            margin-top: 15px;
+        }
+
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        .mt-30 {
+            margin-top: 30px;
+        }
+
+        .mb-5 {
+            margin-bottom: 5px;
+        }
+
+        .mb-10 {
+            margin-bottom: 10px;
+        }
+
+        .mb-15 {
+            margin-bottom: 15px;
+        }
+
+        .mb-20 {
+            margin-bottom: 20px;
+        }
+    </style>
 </head>
 
 <body>
@@ -34,7 +306,7 @@
             <div class="section-divider"></div>
 
             <h2 class="primary-color mt-20 mb-10">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
-            
+
             @foreach ($answers as $index => $item)
                 <div class="question">
                     <p><strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}</p>
