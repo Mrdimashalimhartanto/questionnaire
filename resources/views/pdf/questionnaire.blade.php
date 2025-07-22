@@ -5,15 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PDF Questionnaire</title>
-
-    <!-- Tailwind CDN -->
-    {{-- <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script> --}}
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Google Font -->
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Arial:wght@400;600&display=swap" rel="stylesheet">
 
     <script>
         tailwind.config = {
@@ -24,7 +17,7 @@
                         secondary: '#2A8071'
                     },
                     fontFamily: {
-                        sans: ['Poppins', 'sans-serif']
+                        sans: ['Arial', 'sans-serif']
                     }
                 }
             }
@@ -33,7 +26,7 @@
 
     <style>
         body {
-            font-family: 'Poppins', sans-serif;
+            font-family: 'Arial', sans-serif;
         }
     </style>
 </head>
@@ -81,11 +74,6 @@
                 <img src="{{ asset('assets/images/logo.png') }}" class="h-9" alt="Logo Ciputra Life">
             </div>
         </div>
-        <br>
-
-        <!-- Informational Text -->
-        <p class="text-primary font-semibold mb-2">Program yang Anda ambil membutuhkan tambahan kelengkapan informasi
-            berikut ini untuk dapat diproses lebih lanjut:</p>
         <br>
 
         {{-- Informational Text --}}
@@ -276,8 +264,6 @@
             membayar klaim manfaat asuransi dan ganti rugi apapun, apabila
             pernyataan dan jawaban yang saya sampaikan tidak benar dan
             tidak sesuai dengan kondisi yang sebenarnya.
-            Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
-            asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas...
         </p>
         <div class="mt-2">
             <input type="checkbox" checked class="mr-2"> Setuju
@@ -303,7 +289,6 @@
             membayar klaim manfaat asuransi dan ganti rugi apapun, apabila
             pernyataan dan jawaban yang saya sampaikan tidak benar dan
             tidak sesuai dengan kondisi yang sebenarnya.
-            Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami...
         </p>
     </div>
 
