@@ -309,7 +309,7 @@
 
     <!-- Footer -->
     {{-- Footer --}}
-    <footer class="bg-gradient-to-r from-[#17576E] to-[#7CBDAD] text-white py-10 px-10 text-sm">
+    {{-- <footer class="bg-gradient-to-r from-[#17576E] to-[#7CBDAD] text-white py-10 px-10 text-sm">
         <div class="flex flex-col lg:flex-row justify-between items-start gap-10">
             <!-- Left Section -->
             <div class="w-full lg:w-1/2">
@@ -342,7 +342,7 @@
                 </div>
             </div>
         </div>
-    </footer>
+    </footer> --}}
 
 </body>
 
