@@ -1,471 +1,349 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
-    <meta charset="UTF-8" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PDF Questionnaire</title>
-    {{-- <link rel="stylesheet" href="{{ asset('css/pdf-questionnaire.css') }}" /> --}}
+
+    <!-- Tailwind CDN -->
+    {{-- <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script> --}}
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Font -->
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0C8160',
+                        secondary: '#2A8071'
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
     <style>
         body {
-            font-family: "Poppins", Arial, sans-serif;
-            font-size: 11px;
-            color: #333;
-            margin: 0;
-            padding: 0;
-            background: #fff;
-            line-height: 1.5;
-        }
-
-        .page {
-            box-sizing: border-box;
-            position: relative;
-            min-height: 297mm;
-            page-break-after: always;
-        }
-
-        .hero-header {
-            /* tambah image */
-            /* Reverted to background image as per image_a96b15.jpg */
-            background-image: url("https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D");
-            /* Assuming 'meeting.jpg' is your hero image */
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            color: white;
-            padding: 40px 20mm;
-            text-align: center;
-            height: 200px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            box-sizing: border-box;
-        }
-
-        .hero-header h1 {
-            font-size: 28px;
-            font-weight: bold;
-            margin-bottom: 10px;
-            text-transform: uppercase;
-        }
-
-        .hero-header p {
-            font-size: 14px;
-            line-height: 1.5;
-            max-width: 600px;
-            margin: 0 auto;
-        }
-
-        .form-header-banner {
-            background: linear-gradient(to right, #17576e, #7cbdad);
-            color: white;
-            padding: 15px 20mm;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 13px;
-        }
-
-        .form-header-banner p {
-            margin: 0;
-            font-weight: bold;
-            text-align: left;
-        }
-
-        .form-header-banner img {
-            height: 35px;
-            width: auto;
-            /* Ensures the logo is visible and not distorted */
-        }
-
-        .content-area {
-            padding: 0 20mm;
-        }
-
-        .primary-color {
-            color: #0c8160;
-        }
-
-        .section-divider {
-            border-top: 2px solid #17576e;
-            margin: 20px 0;
-        }
-
-        .question {
-            margin-bottom: 15px;
-        }
-
-        .question p {
-            margin: 0 0 5px 0;
-        }
-
-        .checkbox-group,
-        .radio-group {
-            margin-left: 15px;
-            margin-top: 5px;
-        }
-
-        .checkbox-group label,
-        .radio-group label {
-            display: block;
-            margin-bottom: 2px;
-        }
-
-        .input-text {
-            padding: 2px 0;
-            border-bottom: 1px dashed #ccc;
-            margin-left: 15px;
-            display: block;
-            min-height: 1.5em;
-        }
-
-        ul {
-            list-style-type: none;
-            padding-left: 0;
-            margin-top: 5px;
-            margin-bottom: 10px;
-        }
-
-        ul li {
-            margin-bottom: 3px;
-        }
-
-        ol {
-            padding-left: 20px;
-            margin-top: 5px;
-            margin-bottom: 10px;
-        }
-
-        ol li {
-            margin-bottom: 5px;
-        }
-
-        /* Styles for nested lists in point 2 */
-        .declaration-text ol {
-            list-style-type: decimal;
-            padding-left: 0;
-            margin-top: 10px;
-            margin-bottom: 10px;
-        }
-
-        .declaration-text ol li {
-            margin-bottom: 5px;
-            margin-left: 20px;
-        }
-
-        .declaration-text ol li ol {
-            list-style-type: lower-alpha;
-            padding-left: 20px;
-            margin-top: 5px;
-        }
-
-        .declaration-text ol li ol li ol {
-            list-style-type: lower-roman;
-            padding-left: 20px;
-            margin-top: 5px;
-        }
-
-        .declaration-text {
-            text-align: justify;
-            margin-top: 30px;
-            margin-bottom: 15px;
-        }
-
-        .checkbox-consent {
-            margin-top: 10px;
-            margin-bottom: 20px;
-        }
-
-        .footer {
-            background: linear-gradient(to right, #17576e, #7cbdad);
-            color: white;
-            padding: 20px 20mm;
-            font-size: 10px;
-            position: relative;
-            width: 100%;
-            box-sizing: border-box;
-            page-break-before: avoid;
-        }
-
-        .footer-columns {
-            display: flex;
-            justify-content: space-between;
-            flex-wrap: wrap;
-        }
-
-        .footer-left,
-        .footer-right {
-            width: 49%;
-            vertical-align: top;
-        }
-
-        .footer-left p,
-        .footer-right p {
-            margin: 0 0 3px 0;
-        }
-
-        .footer-menu {
-            list-style: none;
-            padding: 0;
-            display: flex;
-            justify-content: flex-end;
-            gap: 8px;
-            margin-bottom: 8px;
-            flex-wrap: wrap;
-        }
-
-        .footer-menu li {
-            text-decoration: underline;
-        }
-
-        /* Re-included and adjusted positioning for the "Lanjutkan" button as per image_a96b15.jpg */
-        .button-lanjutkan {
-            background-color: #0c8160;
-            color: white;
-            padding: 8px 18px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            position: absolute;
-            right: 20mm;
-            bottom: 60mm;
-            transform: translateY(-50%);
-            font-size: 13px;
-            font-weight: bold;
-            text-decoration: none;
-            display: inline-block;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-            white-space: nowrap;
-        }
-
-        /* Adjusted margin-bottom for last content area to make space for the button */
-        .content-area-with-button {
-            padding-bottom: 70px;
-            /* Make space for the button */
-        }
-
-        /* Margin utilities */
-        .mt-10 {
-            margin-top: 10px;
-        }
-
-        .mt-15 {
-            margin-top: 15px;
-        }
-
-        .mt-20 {
-            margin-top: 20px;
-        }
-
-        .mt-30 {
-            margin-top: 30px;
-        }
-
-        .mb-5 {
-            margin-bottom: 5px;
-        }
-
-        .mb-10 {
-            margin-bottom: 10px;
-        }
-
-        .mb-15 {
-            margin-bottom: 15px;
-        }
-
-        .mb-20 {
-            margin-bottom: 20px;
+            font-family: 'Poppins', sans-serif;
         }
     </style>
 </head>
 
-<body>
-    <div class="page">
-        <div class="hero-header">
-            <h1>Questionnaire</h1>
-            <p>Selamat datang di Questionnaire Asuransi Ciputra Life! Temukan solusi perlindungan terbaik dengan
-                menjawab beberapa pertanyaan sederhana.</p>
+<body class="text-sm text-gray-800 bg-white">
+    <!-- Hero Section -->
+    @php
+        $bgHero = url('assets/images/meeting.jpg');
+    @endphp
+
+    {{-- Hero Section --}}
+    @php $bgHero = url('assets/images/meeting.jpg'); @endphp
+    <div class="h-52 bg-cover bg-center relative" style="background-image: url('{{ $bgHero }}')">
+        <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center px-10">
+            <div class="text-white">
+                <h1 class="text-3xl font-bold">Questionnaire</h1>
+                <p class="mt-2 max-w-xl">
+                    Selamat datang di Questionnaire Asuransi Ciputra Life! Temukan solusi perlindungan terbaik dengan
+                    menjawab beberapa pertanyaan sederhana.
+                </p>
+            </div>
         </div>
+    </div>
 
-        <div class="form-header-banner">
-            <p>
-                Form Pengisian Questionnaire<br />Asuransi Ciputra Indonesia
-            </p>
-            <img src="{{ asset('images/logo.png') }}" alt="Ciputra Life Logo">
+
+    <!-- Main Content -->
+    {{-- Main Content --}}
+    <div class="px-10 pt-8 pb-40">
+        <!-- Header Box -->
+        {{-- Header Box --}}
+        <div class="relative w-full rounded-md shadow-md overflow-hidden bg-white">
+            <div class="absolute inset-0 z-0">
+                <svg class="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <polygon fill="#0C8160" points="0,0 85,0 65,100 0,100" />
+                </svg>
+            </div>
+
+            {{-- Banner content --}}
+            <div
+                class="relative z-10 flex flex-col md:flex-row items-center justify-between h-auto md:h-28 px-4 sm:px-6 py-6 gap-4 md:gap-0 text-center md:text-left">
+                <p class="text-white text-lg font-semibold leading-tight">
+                    Form Pengisian Questionnaire<br />
+                    Asuransi Ciputra Indonesia
+                </p>
+                <img src="{{ asset('assets/images/logo.png') }}" class="h-9" alt="Logo Ciputra Life">
+            </div>
         </div>
+        <br>
 
-        <div class="content-area">
-            <p class="primary-color mt-20 mb-10"><strong>Program yang Anda ambil membutuhkan tambahan kelengkapan
-                    informasi berikut
-                    ini untuk diproses lebih lanjut:</strong></p>
-            <ul>
-                <li>1. Konfirmasi Data Kesehatan</li>
-                <li>2. Persetujuan terkait Pinjaman Premi Otomatis</li>
-            </ul>
+        <!-- Informational Text -->
+        <p class="text-primary font-semibold mb-2">Program yang Anda ambil membutuhkan tambahan kelengkapan informasi
+            berikut ini untuk dapat diproses lebih lanjut:</p>
+        <br>
 
-            <div class="section-divider"></div>
+        {{-- Informational Text --}}
+        <p class="text-primary font-semibold mb-2">
+            Program yang Anda ambil membutuhkan tambahan kelengkapan informasi berikut ini untuk dapat diproses lebih
+            lanjut:
+        </p>
+        <ul class="list-decimal list-inside mb-4">
+            <li>Konfirmasi Data Kesehatan</li>
+            <li>Persetujuan terkait Pinjaman Premi Otomatis</li>
+        </ul>
 
-            <h2 class="primary-color mt-20 mb-10">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
+        {{-- Divider --}}
+        <div class="relative mt-6 mb-4">
+            <div class="w-full border-solid border-2 rounded-md border-[#17576E]" />
+            <div class="w-full border-solid border-2 rounded-md border-[#17576E]"></div>
+        </div>
+        <br>
 
-            @foreach ($answers as $index => $item)
-                <div class="question">
-                    <p><strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}</p>
+        <!-- Questions Section -->
+        {{-- Questions --}}
+        <h2 class="text-primary font-bold mb-3">Proses 1 : Questionnaire Asuransi Ciputra Indonesia</h2>
+
+        <!-- Dynamic Questions Loop -->
+        @foreach ($answers as $index => $item)
+            <div style="margin-bottom: 20px;">
+                <p style="margin-bottom: 5px;">
+                <div class="mb-5">
+                    <p class="mb-2">
+                        <strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}
+                    </p>
 
                     @php
                         $type = $item['type'] ?? null;
                         $answer = $item['answer'] ?? '';
                         $lowerAnswer = strtolower(is_string($answer) ? $answer : '');
+                        $options = isset($item['options'])
+                            ? (is_array($item['options'])
+                                ? $item['options']
+                                : explode(',', $item['options']))
+                            : [];
                     @endphp
 
                     @switch($type)
                         @case('1')
-                        @case('3')
+                            {{-- Text --}}
                             <div class="input-text">{{ $answer }}</div>
                         @break
 
                         @case('2')
-                            <div class="input-text">{{ \Carbon\Carbon::parse($answer)->translatedFormat('d F Y') }}</div>
+                            {{-- Format Date --}}
+                            {{-- Date --}}
+                            @php
+                                try {
+                                    $parsedDate = \Carbon\Carbon::parse($answer)->translatedFormat('d F Y');
+                                } catch (\Exception $e) {
+                                    $parsedDate = $answer;
+                                }
+                            @endphp
+                            <div class="input-text">{{ $parsedDate }}</div>
+                        @break
+
+                        @case('3')
+                            {{-- Single Choice --}}
+                            {{-- Single choice --}}
+                            <div class="input-text">{{ $answer }}</div>
                         @break
 
                         @case('4')
-                            @php $options = is_array($answer) ? $answer : json_decode($answer, true); @endphp
+                            {{-- Checkbox --}}
+                            @php
+                                $options = [];
+
+                                if (is_array($answer)) {
+                                    // Format sudah array of { option_text, selected }
+                                    $options = $answer;
+                                } elseif (is_string($answer)) {
+                                    $decoded = json_decode($answer, true);
+                                    if (is_array($decoded) && isset($decoded[0]['option_text'])) {
+                                        $options = $decoded;
+                                    } else {
+                                        // Fallback ke string comma-separated
+                                        $values = explode(',', $answer);
+                                        $options = array_map(
+                                            fn($val) => [
+                                                'option_text' => trim($val),
+                                                'selected' => true,
+                                            ],
+                                            fn($val) => ['option_text' => trim($val), 'selected' => true],
+                                            $values,
+                                        );
+                                    }
+                                }
+                            @endphp
+
                             <div class="checkbox-group">
-                                @foreach ($options as $opt)
-                                    <label><input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }} disabled>
-                                        {{ $opt['option_text'] ?? '-' }}</label>
-                                @endforeach
+                                @forelse ($options as $opt)
+                                    <label class="flex items-center gap-2 mb-2">
+                                        <input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }}>
+                                        <input type="checkbox" disabled {{ !empty($opt['selected']) ? 'checked' : '' }}>
+                                        {{ $opt['option_text'] ?? '-' }}
+                                    </label>
+                                @empty
+                                    <p class="text-red-500">Tidak ada jawaban.</p>
+                                @endforelse
                             </div>
                         @break
 
                         @case('5')
-                            <div class="radio-group">
+                            {{-- Yes / No --}}
+                            <div class="radio-group" style="display: flex; align-items: center; gap: 20px;">
                                 <label><input type="radio" {{ in_array($lowerAnswer, ['ya', 'yes']) ? 'checked' : '' }}
-                                        disabled>
-                                    Ya</label>
+                                        style="margin-right: 6px;"> Ya</label>
                                 <label><input type="radio" {{ in_array($lowerAnswer, ['tidak', 'no']) ? 'checked' : '' }}
-                                        disabled>
-                                    Tidak</label>
-                            </div>
-                        @break
-
-                        @case('6')
-                            @if (is_array($answer))
-                                <ul style="list-style-type: disc; padding-left: 30px;">
-                                    @foreach ($answer as $key => $val)
-                                        <li><strong>{{ $key }}</strong>:
-                                            {{ is_array($val) ? implode(', ', $val) : $val }}</li>
-                                    @endforeach
-                                </ul>
-                            @else
-                                <div class="input-text">{{ $answer }}</div>
-                            @endif
-                        @break
-
-                        @case('7')
-                            <div class="radio-group">
-                                <label><input type="radio" {{ $lowerAnswer === 'yes' ? 'checked' : '' }} disabled> Ya</label>
-                                <label><input type="radio" {{ $lowerAnswer === 'no' ? 'checked' : '' }} disabled>
-                                    Tidak</label>
-                            </div>
-                            @if (isset($item['nested']))
-                                <div style="margin-left: 20px; margin-top: 10px;">
-                                    @foreach ($item['nested'] as $nestedItem)
-                                        <p style="margin-bottom: 5px;"><strong>- {{ $nestedItem['question'] ?? '-' }}</strong>
-                                        </p>
-                                        <div class="input-text">{{ $nestedItem['answer'] ?? '-' }}</div>
-                                    @endforeach
+                                        style="margin-right: 6px;"> Tidak</label>
+                                <div class="radio-group flex items-center gap-6">
+                                    <label><input type="radio" disabled
+                                            {{ in_array($lowerAnswer, ['ya', 'yes']) ? 'checked' : '' }}>
+                                        Ya</label>
+                                    <label><input type="radio" disabled
+                                            {{ in_array($lowerAnswer, ['tidak', 'no']) ? 'checked' : '' }}> Tidak</label>
                                 </div>
-                            @endif
-                        @break
+                            @break
 
-                        @default
-                            <div class="input-text">{{ $answer }}</div>
-                    @endswitch
-                </div>
-            @endforeach
+                            @case('6')
+                                {{-- Question with Child --}}
+                                {{-- Question with child --}}
+                                @if (is_array($answer))
+                                    <ul style="margin-left: 15px;">
+                                        <ul class="ml-4">
+                                            @foreach ($answer as $key => $value)
+                                                <li>
+                                                    <strong>{{ $key }}</strong>:
+                                                    {{ is_array($value) ? implode(', ', $value) : $value }}
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @else
+                                        <div class="input-text">{{ $answer }}</div>
+                                @endif
+                            @break
 
-            <p class="declaration-text">
-                Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
-                asuransi ini serta telah
-                menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas, serta menyetujui
-                Penanggung berhak untuk
-                membatalkan perjanjian asuransi ini sejak awal apabila ada pernyataan atau keterangan yang tidak benar
-                atau ada fakta-fakta
-                yang disembunyikan, dan Saya setuju bahwa apabila ada pernyataan atau keterangan yang tidak benar atau
-                ada fakta-fakta yang
-                disembunyikan, Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal.
-            </p>
-            <div class="checkbox-consent">
-                <input type="checkbox" checked disabled style="vertical-align: middle;"> <span
-                    style="vertical-align: middle;">Setuju</span>
-            </div>
+                            @case('7')
+                                {{-- Yes/No + Nested Questionnaire --}}
+                                <div class="radio-group" style="display: flex; align-items: center; gap: 20px;">
+                                    <label><input type="radio" {{ $lowerAnswer === 'yes' ? 'checked' : '' }}
+                                            style="margin-right: 6px;"> Ya</label>
+                                    <label><input type="radio" {{ $lowerAnswer === 'no' ? 'checked' : '' }}
+                                            style="margin-right: 6px;"> Tidak</label>
+                                    {{-- Yes/No with nested --}}
+                                    <div class="radio-group flex items-center gap-6">
+                                        <label><input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}>
+                                            Ya</label>
+                                        <label><input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}>
+                                            Tidak</label>
+                                    </div>
 
-            <div class="section-divider"></div>
+                                    @if (isset($item['nested']) && is_array($item['nested']))
+                                        <div style="margin-left: 20px; margin-top: 10px;">
+                                            <div class="ml-6 mt-3">
+                                                @foreach ($item['nested'] as $nestedItem)
+                                                    <p style="margin: 8px 0 4px;">
+                                                        <strong>- {{ $nestedItem['question'] ?? '-' }}</strong>
+                                                    </p>
+                                                    <p class="mb-1"><strong>- {{ $nestedItem['question'] ?? '-' }}</strong>
+                                                    </p>
+                                                    <div class="input-text">{{ $nestedItem['answer'] ?? '-' }}</div>
+                                                @endforeach
+                                            </div>
+                                    @endif
+                                @break
 
-            <h2 class="primary-color mt-20 mb-10">Proses 2: Persetujuan terkait Ketentuan Pinjaman Premi Otomatis</h2>
-            <p class="declaration-text">
-                Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan menyetujui
-                ketentuan yang berlaku.
-            </p>
-            <ol>
-                <li>Apabila pembayaran premi tidak diterima sampai dengan berakhirnya masa leluasa, dan:
-                    <ol type="a">
-                        <li>Polis sudah memiliki Nilai Tunai;</li>
-                        <li>Maka Penanggung akan memberikan Pinjaman Premi Otomatis untuk membayar Premi yang jatuh
-                            tempo sesuai dengan ketentuan sebagai berikut:
-                            <ol type="i">
-                                <li>Pinjaman Premi Otomatis akan diberikan sejumlah Premi yang belum dibayar ditambah
-                                    bunga Pinjaman Premi Otomatis sampai dengan tanggal jatuh tempo berikutnya.</li>
-                                <li>Selama berlakunya Pinjaman Premi Otomatis, total bunga yang terbentuk akan digunakan
-                                    sebagai jaminan atas Pinjaman Premi Otomatis yang diberikan oleh Penanggung.</li>
-                                <li>Pinjaman Premi Otomatis ini akan dikenakan bunga yang besarnya akan ditetapkan
-                                    sesuai dengan ketentuan Penanggung dari waktu ke waktu.</li>
-                                <li>Apabila Premi yang terutang tidak dibayar pada tanggal jatuh tempo, dan jumlah
-                                    Pinjaman Premi Otomatis (termasuk bunga) mencapai jumlah Nilai Tunai Polis, maka
-                                    Polis akan berakhir.</li>
-                                <li>Apabila Pemegang Polis mempunyai hak menerima Manfaat Asuransi, maka Penanggung akan
-                                    membayarkan Manfaat Asuransi setelah dikurangi seluruh premi yang belum dibayar dan
-                                    Pinjaman Premi Otomatis yang terbentuk.</li>
-                                <li>Apabila Pemegang Polis mengembalikan kepada Penanggung untuk melunasi sebagian atau
-                                    seluruh Pinjaman Premi Otomatis, maka Pengembalian tersebut akan diperhitungkan
-                                    dengan mengurangi Pinjaman Premi Otomatis yang terbentuk.</li>
-                                <li>Informasi mengenai Pinjaman Premi Otomatis (termasuk bunga) akan dikirimkan kepada
-                                    Pemegang Polis secara berkala.</li>
-                                <li>Apabila ada perubahan ketentuan Pinjaman Premi Otomatis, Penanggung akan
-                                    memberitahukan kepada Pemegang Polis melalui cara yang dianggap patut.</li>
-                            </ol>
-                        </li>
-                    </ol>
-                </li>
-            </ol>
+                                @default
+                                    <div class="input-text">{{ $answer }}</div>
+                            @endswitch
+                        </div>
+        @endforeach
+
+
+        <!-- Declaration -->
+        {{-- Declaration --}}
+        <p class="mt-8 text-justify">
+            Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami
+            informasi dan manfaat asuransi ini serta telah menjawab dengan
+            lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di
+            atas, serta menyetujui bahwa Penanggung berhak untuk
+            membatalkan perjanjian asuransi ini sejak awal dan tidak wajib
+            membayar klaim manfaat asuransi dan ganti rugi apapun, apabila
+            pernyataan dan jawaban yang saya sampaikan tidak benar dan
+            tidak sesuai dengan kondisi yang sebenarnya.
+            Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
+            asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas...
+        </p>
+        <div class="mt-2">
+            <input type="checkbox" checked class="mr-2"> Setuju
+            <input type="checkbox" checked disabled class="mr-2"> Setuju
         </div>
+
+        {{-- Divider --}}
+        <div class="relative mt-6 mb-4">
+            <div class="w-full border-solid border-2 rounded-md border-[#17576E]" />
+            <div class="w-full border-solid border-2 rounded-md border-[#17576E]"></div>
+        </div>
+
+        <!-- Additional Section -->
+        {{-- Section 2 --}}
+        <h2 class="text-primary font-bold mt-6 mb-2">Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis
+        </h2>
+        <p class="text-justify">
+            Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami
+            informasi dan manfaat asuransi ini serta telah menjawab dengan
+            lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di
+            atas, serta menyetujui bahwa Penanggung berhak untuk
+            membatalkan perjanjian asuransi ini sejak awal dan tidak wajib
+            membayar klaim manfaat asuransi dan ganti rugi apapun, apabila
+            pernyataan dan jawaban yang saya sampaikan tidak benar dan
+            tidak sesuai dengan kondisi yang sebenarnya.
+            Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami...
+        </p>
     </div>
 
-    <div class="footer">
-        <a href="#" class="button-lanjutkan">Lanjutkan</a>
-        <div class="footer-columns">
-            <div class="footer-left">
-                <p><strong>Powered By:</strong></p>
-                <p><strong>PT. Asuransi Ciputra Indonesia</strong></p>
-                <p>DBS Bank Tower Lt. 14, Ciputra World I<br>
-                    Jl. Prof. Dr. Satrio kav 3-5, Jakarta Selatan</p>
-                <p class="mt-10">Berizin & diawasi oleh OJK</p>
+    <!-- Footer -->
+    {{-- Footer --}}
+    <footer class="bg-gradient-to-r from-[#17576E] to-[#7CBDAD] text-white py-10 px-10 text-sm">
+        <div class="flex flex-col lg:flex-row justify-between items-start gap-10">
+            <!-- Left Section -->
+            <div class="w-full lg:w-1/2">
+                <h3 class="text-base font-light mb-2">Powered By :</h3>
+                <p class="text-xl font-semibold">PT. Asuransi Ciputra Indonesia</p>
+                <p class="text-sm mt-2 leading-relaxed">
+                    DBS Bank Tower Lt. 14, Ciputra World I<br />
+                    Jl. Prof. Dr. Satrio kav 3-5, Jakarta Selatan, DKI Jakarta 12940
+                </p>
+                <p class="text-sm mt-4 leading-relaxed">
+                    PT. Asuransi Ciputra Indonesia berizin dan diawasi oleh Otoritas Jasa Keuangan
+                </p>
             </div>
-            <div class="footer-right">
-                <ul class="footer-menu">
-                    <li>BERANDA</li>
-                    <li>PELUANG</li>
-                    <li>PROGRAM</li>
-                    <li>TENTANG KAMI</li>
-                    <li>PRIVASI & KEBIJAKAN</li>
+
+            <!-- Right Section -->
+            <div class="w-full lg:w-1/2 text-right">
+                <ul class="flex justify-end space-x-4 text-sm font-medium mb-4">
+                    <li class="hover:underline">BERANDA</li>
+                    <li class="hover:underline">PELUANG</li>
+                    <li class="hover:underline">PROGRAM</li>
+                    <li class="hover:underline">TENTANG KAMI</li>
+                    <li class="hover:underline">PRIVASI & KEBIJAKAN</li>
                 </ul>
-                <p style="text-align: right;"><strong>Business Support:</strong> 📞 0819 1150 0234</p>
-                <p class="mt-5" style="text-align: right;">Kontak: 📞 1500 239 | WhatsApp 📱 0817 0239 990 | ✉️
-                    nasabah@ciputralife.com</p>
-                <p class="mt-10" style="text-align: right;">© 2025 Ciputra Life. All Rights Reserved</p>
+                <div class="text-sm leading-relaxed">
+                    <p><span class="font-light">Business Support :</span> 📞 0819 1150 0234</p>
+                    <p class="mt-2">
+                        Kontak Ciputra Life 📞 1500 239 | WhatsApp 📱 0817 0239 990 | ✉️ nasabah@ciputralife.com
+                    </p>
+                    <p class="mt-4">© 2025 Ciputra Life. All Rights Reserved</p>
+                </div>
             </div>
         </div>
-    </div>
+    </footer>
+
 </body>
 
 </html>
