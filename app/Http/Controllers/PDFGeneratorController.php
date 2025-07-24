@@ -118,6 +118,7 @@ class PDFGeneratorController extends Controller
                     '--single-process',
                     '--no-zygote',
                 ])
+                ->setExecutablePath(env('PATH_CHROMIUM'))
                 ->save($fullPath);
 
         } catch (\Throwable $e) {
