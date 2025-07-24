@@ -104,6 +104,7 @@ class PDFGeneratorController extends Controller
 
         try {
             Browsershot::html($html)
+                ->setChromePath(env('PATH_CHROMIUM', '')) // ⬅️ ini WAJIB
                 ->noSandbox()
                 ->showBackground()
                 ->format('A4')
@@ -125,6 +126,7 @@ class PDFGeneratorController extends Controller
                 'message' => 'Gagal generate PDF: ' . $e->getMessage()
             ], 500);
         }
+
 
 
         // ✅ Kembalikan respon sukses + base64 file
