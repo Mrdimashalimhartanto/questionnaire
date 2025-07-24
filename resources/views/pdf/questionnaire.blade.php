@@ -28,15 +28,19 @@
         body {
             font-family: 'Arial', sans-serif;
         }
+
+        input[type="checkbox"].custom-checkbox:checked::before {
+            content: '✔';
+            position: absolute;
+            top: -1px;
+            left: 2px;
+            font-size: 12px;
+            color: white;
+        }
     </style>
 </head>
 
 <body class="text-sm text-gray-800 bg-white">
-    <!-- Hero Section -->
-    @php
-        $bgHero = url('assets/images/meeting.jpg');
-    @endphp
-
     {{-- Hero Section --}}
     @php $bgHero = url('assets/images/meeting.jpg'); @endphp
     <div class="h-52 bg-cover bg-center relative" style="background-image: url('{{ $bgHero }}')">
@@ -53,10 +57,8 @@
 
 
     <!-- Main Content -->
-    {{-- Main Content --}}
     <div class="px-10 pt-8 pb-40">
         <!-- Header Box -->
-        {{-- Header Box --}}
         <div class="relative w-full rounded-md shadow-md overflow-hidden bg-white">
             <div class="absolute inset-0 z-0">
                 <svg class="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -89,7 +91,6 @@
         {{-- Divider --}}
         <div class="relative mt-6 mb-4">
             <div class="w-full border-solid border-2 rounded-md border-[#17576E]" />
-            <div class="w-full border-solid border-2 rounded-md border-[#17576E]"></div>
         </div>
         <br>
 
@@ -119,62 +120,60 @@
 
                     @switch($type)
                         @case('1')
-                            {{-- Text --}}
-                            <div class="input-text">{{ $answer }}</div>
+                            {{-- Simple Text --}}
+                            <div class="w-full border border-gray-300 rounded-md p-2">
+                                {{ $answer }}
+                            </div>
                         @break
 
                         @case('2')
                             {{-- Format Date --}}
-                            {{-- Date --}}
                             @php
                                 try {
-                                    $parsedDate = \Carbon\Carbon::parse($answer)->translatedFormat('d F Y');
+                                    $parsedDate = \Carbon\Carbon::parse($answer)->translatedFormat('d/m/Y');
                                 } catch (\Exception $e) {
                                     $parsedDate = $answer;
                                 }
                             @endphp
-                            <div class="input-text">{{ $parsedDate }}</div>
+                            <div class="w-full border border-gray-300 rounded-md p-2">
+                                {{ $parsedDate }}
+                            </div>
                         @break
 
                         @case('3')
                             {{-- Single Choice --}}
-                            {{-- Single choice --}}
-                            <div class="input-text">{{ $answer }}</div>
+                            <div class="w-full border border-gray-300 rounded-md p-2">
+                                {{ $answer }}
+                            </div>
                         @break
 
                         @case('4')
-                            {{-- Checkbox --}}
+                            {{-- Multiple Choice --}}
                             @php
                                 $options = [];
 
                                 if (is_array($answer)) {
-                                    // Format sudah array of { option_text, selected }
                                     $options = $answer;
                                 } elseif (is_string($answer)) {
                                     $decoded = json_decode($answer, true);
                                     if (is_array($decoded) && isset($decoded[0]['option_text'])) {
                                         $options = $decoded;
                                     } else {
-                                        // Fallback ke string comma-separated
                                         $values = explode(',', $answer);
                                         $options = array_map(
-                                            fn($val) => [
-                                                'option_text' => trim($val),
-                                                'selected' => true,
-                                            ],
                                             fn($val) => ['option_text' => trim($val), 'selected' => true],
                                             $values,
                                         );
                                     }
                                 }
                             @endphp
-
-                            <div class="checkbox-group">
+                            <div class="space-y-1">
                                 @forelse ($options as $opt)
-                                    <label class="flex items-center gap-2 mb-2">
-                                        <input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }}>
-                                        <input type="checkbox" disabled {{ !empty($opt['selected']) ? 'checked' : '' }}>
-                                        {{ $opt['option_text'] ?? '-' }}
+                                    <label class="relative flex items-center gap-2">
+                                        <input type="checkbox"
+                                            class="custom-checkbox h-4 w-4 appearance-none border border-gray-300 rounded-sm checked:bg-[#0C8160] checked:border-[#0C8160] focus:ring-0 focus:outline-none disabled:opacity-100 disabled:cursor-default"
+                                            {{ !empty($opt['selected']) ? 'checked' : '' }} disabled>
+                                        <span class="text-gray-800">{{ $opt['option_text'] ?? '-' }}</span>
                                     </label>
                                 @empty
                                     <p class="text-red-500">Tidak ada jawaban.</p>
@@ -183,77 +182,70 @@
                         @break
 
                         @case('5')
-                            {{-- Yes / No --}}
-                            <div class="radio-group" style="display: flex; align-items: center; gap: 20px;">
-                                <label><input type="radio" {{ in_array($lowerAnswer, ['ya', 'yes']) ? 'checked' : '' }}
-                                        style="margin-right: 6px;"> Ya</label>
-                                <label><input type="radio" {{ in_array($lowerAnswer, ['tidak', 'no']) ? 'checked' : '' }}
-                                        style="margin-right: 6px;"> Tidak</label>
-                                <div class="radio-group flex items-center gap-6">
-                                    <label><input type="radio" disabled
-                                            {{ in_array($lowerAnswer, ['ya', 'yes']) ? 'checked' : '' }}>
-                                        Ya</label>
-                                    <label><input type="radio" disabled
-                                            {{ in_array($lowerAnswer, ['tidak', 'no']) ? 'checked' : '' }}> Tidak</label>
+                            {{-- Yes/No with Additional Question --}}
+                            @php $lowerAnswer = strtolower($answer); @endphp
+                            <div class="flex items-center gap-6">
+                                <label><input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya</label>
+                                <label><input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}>
+                                    Tidak</label>
+                            </div>
+
+                            @if ($lowerAnswer === 'yes')
+                                <p class="mt-2"><strong>Pertanyaan Tambahan:</strong>
+                                    {{ $item['question_additional'] ?? '-' }}</p>
+                                <p><strong>Jawaban:</strong> {{ $item['answer_additional'] ?? '-' }}</p>
+                            @else
+                                <p class="mt-2"><strong>Pertanyaan Tambahan (No):</strong>
+                                    {{ $item['question_additional_no'] ?? '-' }}</p>
+                                <p><strong>Jawaban:</strong> {{ $item['answer_additional_no'] ?? '-' }}</p>
+                            @endif
+                        @break
+
+                        @case('6')
+                            {{-- Question with Child --}}
+                            @if (is_array($answer))
+                                <ul class="ml-4 list-disc">
+                                    @foreach ($answer as $key => $value)
+                                        <li><strong>{{ $key }}</strong>:
+                                            {{ is_array($value) ? implode(', ', $value) : $value }}</li>
+                                    @endforeach
+                                </ul>
+                            @else
+                                <div class="w-full border border-gray-300 rounded-md p-2">{{ $answer }}</div>
+                            @endif
+                        @break
+
+                        @case('7')
+                            {{-- Yes/No with Nested Questionnaire --}}
+                            @php $lowerAnswer = strtolower($answer); @endphp
+                            <div class="flex items-center gap-6">
+                                <label><input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya</label>
+                                <label><input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}>
+                                    Tidak</label>
+                            </div>
+
+                            @if (!empty($item['nested']) && is_array($item['nested']))
+                                <div class="ml-6 mt-3 space-y-2">
+                                    @foreach ($item['nested'] as $nestedItem)
+                                        <div>
+                                            <p class="font-semibold">- {{ $nestedItem['question'] ?? '-' }}</p>
+                                            <div class="w-full border border-gray-300 rounded-md p-2">
+                                                {{ $nestedItem['answer'] ?? '-' }}</div>
+                                        </div>
+                                    @endforeach
                                 </div>
-                            @break
+                            @endif
+                        @break
 
-                            @case('6')
-                                {{-- Question with Child --}}
-                                {{-- Question with child --}}
-                                @if (is_array($answer))
-                                    <ul style="margin-left: 15px;">
-                                        <ul class="ml-4">
-                                            @foreach ($answer as $key => $value)
-                                                <li>
-                                                    <strong>{{ $key }}</strong>:
-                                                    {{ is_array($value) ? implode(', ', $value) : $value }}
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    @else
-                                        <div class="input-text">{{ $answer }}</div>
-                                @endif
-                            @break
+                        @default
+                            <div class="w-full border border-gray-300 rounded-md p-2">{{ $answer }}</div>
+                    @endswitch
 
-                            @case('7')
-                                {{-- Yes/No + Nested Questionnaire --}}
-                                <div class="radio-group" style="display: flex; align-items: center; gap: 20px;">
-                                    <label><input type="radio" {{ $lowerAnswer === 'yes' ? 'checked' : '' }}
-                                            style="margin-right: 6px;"> Ya</label>
-                                    <label><input type="radio" {{ $lowerAnswer === 'no' ? 'checked' : '' }}
-                                            style="margin-right: 6px;"> Tidak</label>
-                                    {{-- Yes/No with nested --}}
-                                    <div class="radio-group flex items-center gap-6">
-                                        <label><input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}>
-                                            Ya</label>
-                                        <label><input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}>
-                                            Tidak</label>
-                                    </div>
 
-                                    @if (isset($item['nested']) && is_array($item['nested']))
-                                        <div style="margin-left: 20px; margin-top: 10px;">
-                                            <div class="ml-6 mt-3">
-                                                @foreach ($item['nested'] as $nestedItem)
-                                                    <p style="margin: 8px 0 4px;">
-                                                        <strong>- {{ $nestedItem['question'] ?? '-' }}</strong>
-                                                    </p>
-                                                    <p class="mb-1"><strong>- {{ $nestedItem['question'] ?? '-' }}</strong>
-                                                    </p>
-                                                    <div class="input-text">{{ $nestedItem['answer'] ?? '-' }}</div>
-                                                @endforeach
-                                            </div>
-                                    @endif
-                                @break
-
-                                @default
-                                    <div class="input-text">{{ $answer }}</div>
-                            @endswitch
-                        </div>
+                </div>
         @endforeach
 
 
-        <!-- Declaration -->
         {{-- Declaration --}}
         <p class="mt-8 text-justify">
             Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami
@@ -265,70 +257,105 @@
             pernyataan dan jawaban yang saya sampaikan tidak benar dan
             tidak sesuai dengan kondisi yang sebenarnya.
         </p>
-        <div class="mt-2">
+        <div class="mt-8 mb-6">
             <input type="checkbox" checked class="mr-2"> Setuju
-            <input type="checkbox" checked disabled class="mr-2"> Setuju
         </div>
 
         {{-- Divider --}}
-        <div class="relative mt-6 mb-4">
-            <div class="w-full border-solid border-2 rounded-md border-[#17576E]" />
+        <div class="relative mb-8">
             <div class="w-full border-solid border-2 rounded-md border-[#17576E]"></div>
         </div>
+        <br>
 
         <!-- Additional Section -->
-        {{-- Section 2 --}}
-        <h2 class="text-primary font-bold mt-6 mb-2">Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis
-        </h2>
-        <p class="text-justify">
-            Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami
-            informasi dan manfaat asuransi ini serta telah menjawab dengan
-            lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di
-            atas, serta menyetujui bahwa Penanggung berhak untuk
-            membatalkan perjanjian asuransi ini sejak awal dan tidak wajib
-            membayar klaim manfaat asuransi dan ganti rugi apapun, apabila
-            pernyataan dan jawaban yang saya sampaikan tidak benar dan
-            tidak sesuai dengan kondisi yang sebenarnya.
-        </p>
+        <section class="mt-4">
+            <h2 class="text-primary font-bold mb-3">
+                Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis
+            </h2>
+
+            <div class="text-justify space-y-2 text-sm leading-relaxed">
+                <p>1. Apabila pembayaran Premi tidak diterima sampai dengan berakhirnya Masa Leluasa, dan</p>
+                <p>2. Polis sudah memiliki Nilai Tunai,</p>
+                <p>
+                    Maka Penanggung akan memberlakukan Pinjaman Premi Otomatis untuk menjaga Polis tetap aktif dengan
+                    ketentuan sebagai berikut:
+                </p>
+                <ul class="list-disc pl-6 space-y-1">
+                    <li>Hanya berlaku dengan jumlah tunggakan premi lebih kecil atau sama dengan 80% dari Nilai Tunai
+                        setelah dikurangi kewajiban lain;</li>
+                    <li>Selama berlakunya Pinjaman Premi Otomatis, Nilai Tunai yang terbentuk akan digunakan sebagai
+                        jaminan atas Pinjaman Premi Otomatis yang diberikan oleh Penanggung;</li>
+                    <li>Pinjaman Premi Otomatis ini akan dikenakan bunga yang besarnya akan ditetapkan sesuai dengan
+                        ketentuan Penanggung dari waktu ke waktu;</li>
+                    <li>Apabila selama berlakunya Pinjaman Premi Otomatis tersebut Nilai Tunai yang menjadi jaminan
+                        jumlahnya lebih kecil dari Premi tertunggak beserta beban bunga dan kewajiban lain (bila ada),
+                        maka Polis berakhir atau lapse sejak Tanggal Jatuh Tempo Premi terakhir yang tidak dibayar.
+                        Pemegang Polis dapat melakukan Pelunasan seluruh Premi yang tertunggak beserta beban bunga dan
+                        kewajiban lain (bila ada);</li>
+                    <li>Apabila Pemegang Polis mempunyai hak menerima Manfaat Asuransi, maka Penanggung akan membayarkan
+                        Manfaat Asuransi setelah dipotong dengan seluruh premi yang tertunggak beserta beban bunga dan
+                        kewajiban lain (bila ada);</li>
+                    <li>Apabila Pemegang Polis mengembalikan kepada Penanggung untuk memanfaatkan fasilitas Pinjaman
+                        Premi Otomatis, Pemegang Polis diwajibkan melunasi setiap dan seluruh premi yang tertunggak dan
+                        muncul dalam periode Pinjaman Premi Otomatis beserta beban bunga dan kewajiban lain (bila ada);
+                    </li>
+                    <li>Informasi saldo Nilai Tunai yang terbentuk dan data Pinjaman Premi Otomatis beserta beban bunga
+                        dan kewajiban lain (bila ada) dapat diakses melalui Dashboard yang disediakan Penanggung;</li>
+                    <li>Bapak/Ibu dapat membaca dan mempelajari lebih lanjut ketentuan Pinjaman Premi Otomatis ini di
+                        Ketentuan Polis dan juga di Ringkasan Informasi Produk dan Layanan yang kami kirimkan setelah
+                        Polis aktif.</li>
+                </ul>
+
+                <p class="mt-4">
+                    Saya dengan ini menyatakan sudah <strong>MEMBACA, MEMAHAMI dan MENYETUJUI</strong> ketentuan
+                    Pinjaman Premi Otomatis tersebut di atas.
+                </p>
+
+                <label class="flex items-center mt-2">
+                    <input type="checkbox" class="form-checkbox rounded border-gray-400" checked />
+                    <span class="ml-2">Setuju</span>
+                </label>
+            </div>
+        </section>
+
     </div>
 
     <!-- Footer -->
-    {{-- Footer --}}
-    {{-- <footer class="bg-gradient-to-r from-[#17576E] to-[#7CBDAD] text-white py-10 px-10 text-sm">
-        <div class="flex flex-col lg:flex-row justify-between items-start gap-10">
-            <!-- Left Section -->
-            <div class="w-full lg:w-1/2">
-                <h3 class="text-base font-light mb-2">Powered By :</h3>
-                <p class="text-xl font-semibold">PT. Asuransi Ciputra Indonesia</p>
-                <p class="text-sm mt-2 leading-relaxed">
+    <footer class="bg-gradient-to-r from-[#17576E] to-[#7CBDAD] text-white text-[12px] font-sans py-8 px-10">
+        <div class="w-full flex flex-wrap justify-between gap-y-6">
+
+            <!-- Left -->
+            <div class="w-full md:w-1/2 space-y-2">
+                <p class="text-[12px] font-light m-0">Powered By :</p>
+                <p class="text-[16px] font-semibold leading-snug">PT. Asuransi Ciputra Indonesia</p>
+                <p class="leading-relaxed">
                     DBS Bank Tower Lt. 14, Ciputra World I<br />
                     Jl. Prof. Dr. Satrio kav 3-5, Jakarta Selatan, DKI Jakarta 12940
                 </p>
-                <p class="text-sm mt-4 leading-relaxed">
+                <p class="pt-2">
                     PT. Asuransi Ciputra Indonesia berizin dan diawasi oleh Otoritas Jasa Keuangan
                 </p>
             </div>
 
-            <!-- Right Section -->
-            <div class="w-full lg:w-1/2 text-right">
-                <ul class="flex justify-end space-x-4 text-sm font-medium mb-4">
+            <!-- Right -->
+            <div class="w-full md:w-1/2 text-left md:text-right space-y-3">
+                <ul class="flex flex-wrap justify-start md:justify-end gap-3 font-medium">
                     <li class="hover:underline">BERANDA</li>
                     <li class="hover:underline">PELUANG</li>
                     <li class="hover:underline">PROGRAM</li>
                     <li class="hover:underline">TENTANG KAMI</li>
                     <li class="hover:underline">PRIVASI & KEBIJAKAN</li>
                 </ul>
-                <div class="text-sm leading-relaxed">
+                <div class="space-y-1 leading-relaxed text-[12px]">
                     <p><span class="font-light">Business Support :</span> 📞 0819 1150 0234</p>
-                    <p class="mt-2">
+                    <p>
                         Kontak Ciputra Life 📞 1500 239 | WhatsApp 📱 0817 0239 990 | ✉️ nasabah@ciputralife.com
                     </p>
-                    <p class="mt-4">© 2025 Ciputra Life. All Rights Reserved</p>
+                    <p class="pt-2 text-[11px]">© 2025 Ciputra Life. All Rights Reserved</p>
                 </div>
             </div>
         </div>
-    </footer> --}}
-
+    </footer>
 </body>
 
 </html>

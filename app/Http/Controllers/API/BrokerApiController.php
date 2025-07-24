@@ -6,14 +6,10 @@ use App\Helpers\LogHelper;
 use App\Helpers\ResponseFormatter;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BrokerCreateTemplateRequest;
-use App\Models\QuestionnaireAnswer;
-use App\Models\QuestionnaireInstance;
 use App\Services\BrokerQuestionnaireService;
-use App\Services\QuestionnaireAnswerService;
 use App\Services\QuestionnaireInstanceService;
 use Exception;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class BrokerApiController extends Controller
