@@ -85,14 +85,38 @@ class PDFGeneratorController extends Controller
         }
 
         // ✅ Generate PDF dengan Browsershot
+        // try {
+        //     Browsershot::html($html)
+        //         ->noSandbox() // penting di Windows
+        //         ->showBackground()
+        //         ->format('A4')
+        //         ->timeout(120) // Naikkan timeout jadi 60 detik
+        //         ->timeout(300) // Naikkan timeout jadi 60 detik
+        //         ->noSandbox()
+        //         ->save($fullPath);
+        // } catch (\Throwable $e) {
+        //     return response()->json([
+        //         'code' => 500,
+        //         'status' => 'error',
+        //         'message' => 'Gagal generate PDF: ' . $e->getMessage()
+        //     ], 500);
+        // }
+
         try {
             Browsershot::html($html)
-                ->noSandbox() // penting di Windows
+                ->noSandbox()
                 ->showBackground()
                 ->format('A4')
-                ->timeout(120) // Naikkan timeout jadi 60 detik
-                ->timeout(300) // Naikkan timeout jadi 60 detik
-                ->noSandbox()
+                ->timeout(300)
+                ->setOption('args', [
+                    '--no-sandbox',
+                    '--disable-setuid-sandbox',
+                    '--disable-dev-shm-usage',
+                    '--disable-gpu',
+                    '--disable-software-rasterizer',
+                    '--single-process',
+                    '--no-zygote',
+                ])
                 ->save($fullPath);
         } catch (\Throwable $e) {
             return response()->json([
@@ -101,6 +125,7 @@ class PDFGeneratorController extends Controller
                 'message' => 'Gagal generate PDF: ' . $e->getMessage()
             ], 500);
         }
+
 
         // ✅ Kembalikan respon sukses + base64 file
         return response()->json([
