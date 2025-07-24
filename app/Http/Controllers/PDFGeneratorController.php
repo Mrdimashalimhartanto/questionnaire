@@ -104,7 +104,7 @@ class PDFGeneratorController extends Controller
 
         try {
             Browsershot::html($html)
-                ->setChromePath(env('PATH_CHROMIUM', '')) // ⬅️ ini WAJIB
+                ->setChromePath(env('PATH_CHROMIUM'))
                 ->noSandbox()
                 ->showBackground()
                 ->format('A4')
@@ -119,6 +119,7 @@ class PDFGeneratorController extends Controller
                     '--no-zygote',
                 ])
                 ->save($fullPath);
+
         } catch (\Throwable $e) {
             return response()->json([
                 'code' => 500,
