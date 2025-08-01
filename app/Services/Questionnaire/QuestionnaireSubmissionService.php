@@ -3,9 +3,11 @@
 namespace App\Services\Questionnaire;
 
 use App\Helpers\QuestionnaireHelper;
+use App\Jobs\GeneratePdfJob;
 use App\Models\Questionnaire;
 use App\Models\QuestionnaireAnswer;
 use App\Models\QuestionnaireInstance;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class QuestionnaireSubmissionService
@@ -91,6 +93,10 @@ class QuestionnaireSubmissionService
 
         // Callback ke broker
         QuestionnaireHelper::sendCallbackToBroker($instance);
+
+        // Dispatch Job untuk generate PDF
+        $fileName = $qnr_id;
+        GeneratePdfJob::dispatch($qnr_id, $fileName);
 
         return $answer;
     }

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\QuestionnaireResource\Pages;
 
 use App\Filament\Resources\QuestionnaireResource;
 use App\Filament\Resources\QuestionnaireResource\Widgets\QuestionnaireStats;
+use App\Filament\Resources\QuestionnaireResource\Widgets\QuestionnaireStatsOverviewWidget;
 use App\Models\Questionnaire;
 use Filament\Actions;
 use Filament\Forms\Components\Tabs\Tab;
@@ -42,7 +43,7 @@ class ListQuestionnaires extends ListRecords
     protected function getHeaderWidgets(): array
     {
         return [
-            QuestionnaireStats::make()
+            QuestionnaireStatsOverviewWidget::make()
         ];
     }
 

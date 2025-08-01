@@ -94,12 +94,12 @@ class AdminPanelProvider extends PanelProvider
                     ->remember(600),
                 ChangePasswordPlugin::make(),
                 WhatsappWidgetPlugin::make(),
-                AutoLogoutPlugin::make()
-                    ->color(Color::Emerald)
-                    ->logoutAfter(Carbon::SECONDS_PER_MINUTE * 5)
-                    ->timeleftText('Oh no. Kicking you in...')
-                    ->timeleftText('')
-                ,
+                // AutoLogoutPlugin::make()
+                //     ->color(Color::Emerald)
+                //     ->logoutAfter(Carbon::SECONDS_PER_MINUTE * 5)
+                //     ->timeleftText('Oh no. Kicking you in...')
+                //     ->timeleftText('')
+                // ,
                 FilamentOopsPlugin::make()
                     ->addEnvironment('local', 'Development', '#008000'),
 
@@ -110,12 +110,6 @@ class AdminPanelProvider extends PanelProvider
             ])
             // plugin database notification
             ->databaseNotifications()
-            // ->renderHook(
-            //         // PanelsRenderHook::BODY_END,
-            //     PanelsRenderHook::FOOTER,
-            //     fn() => view('footer')
-
-            // )
         ;
     }
 }

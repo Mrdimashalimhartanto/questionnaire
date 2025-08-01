@@ -15,11 +15,14 @@
         "darkaonline/l5-swagger": "^9.0",
         "devonab/filament-easy-footer": "^1.1",
         "dotswan/filament-laravel-pulse": "^1.1",
+        "eightynine/filament-advanced-widgets": "^3.0",
         "filament/filament": "3.3",
         "filament/infolists": "3.3",
         "filament/notifications": "3.3",
         "filament/widgets": "3.3",
+        "google/cloud-vision": "^2.0",
         "hardikkhorasiya09/change-password": "^1.0",
+        "intervention/image": "^3.11",
         "jeffersongoncalves/filament-whatsapp-widget": "^1.2",
         "kenepa/multi-widget": "^2.0",
         "laravel/framework": "^12.0",
@@ -32,7 +35,8 @@
         "niladam/filament-auto-logout": "^1.0",
         "saasykit/filament-oops": "^1.0",
         "spatie/browsershot": "^5.0",
-        "swisnl/filament-backgrounds": "^1.1"
+        "swisnl/filament-backgrounds": "^1.1",
+        "thiagoalessio/tesseract_ocr": "^2.13"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

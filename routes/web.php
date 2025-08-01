@@ -54,7 +54,7 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
     // Decode jawaban
     $answers = json_decode($answer->answers_json, true);
 
-    return View::make('pdf.questionnaire', [
+    return View::make('pdf.testpdf', [
         'qnr_id' => $qnr_id,
         'questionnaire_name' => $instance->questionnaire->questionnaire_name ?? '-',
         'questionnaire_description' => $instance->questionnaire->questionnaire_description ?? '-',

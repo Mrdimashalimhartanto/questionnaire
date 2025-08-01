@@ -1,19 +1,17 @@
 <?php
 
-namespace App\Filament\Resources\QuestionnaireResource\Widgets;
+namespace App\Filament\Resources\BrokerResource\Widgets;
 
 use App\Models\Questionnaire;
 use App\Models\QuestionnaireAnswer;
 use App\Models\QuestionnaireInstance;
-use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
-class QuestionnaireStats extends BaseWidget
+class BrokerStatsOverview extends BaseWidget
 {
     protected function getStats(): array
     {
-
         $countQuestionniare = Questionnaire::count();
         $countQuestionnaireAnswer = QuestionnaireAnswer::count();
         $countQuestionnaireInstance = QuestionnaireInstance::count();

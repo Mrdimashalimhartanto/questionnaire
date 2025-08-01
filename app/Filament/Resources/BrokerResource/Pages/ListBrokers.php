@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\BrokerResource\Pages;
 
 use App\Filament\Resources\BrokerResource;
+use App\Filament\Resources\BrokerResource\Widgets\BrokerStatsOverview;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 
@@ -14,6 +15,13 @@ class ListBrokers extends ListRecords
     {
         return [
             Actions\CreateAction::make(),
+        ];
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            // BrokerStatsOverview::make()
         ];
     }
 }

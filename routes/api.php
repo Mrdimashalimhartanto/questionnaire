@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\BrokerApiController;
+use App\Http\Controllers\API\KtpOcrController;
 use App\Http\Controllers\BrokerController;
 use App\Http\Controllers\PDFGeneratorController;
 use App\Http\Controllers\QuestionnaireInstanceController;
@@ -23,6 +24,9 @@ Route::prefix('v1')->group(function () {
         Route::controller(PDFGeneratorController::class)->group(function () {
             Route::post('generator/pdf', 'generatePDF');
             Route::get('generator/pdf/download/{qnr_id}', 'downloadPDF');
+        });
+        Route::controller(KtpOcrController::class)->group(function () {
+            Route::post('ocr/ktp', 'upload');
         });
     });
 });

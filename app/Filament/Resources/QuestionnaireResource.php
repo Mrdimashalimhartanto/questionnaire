@@ -51,12 +51,12 @@ class QuestionnaireResource extends Resource
                                 ->label('Questionnaire Name')
                                 ->required()
                                 ->placeholder('Enter questionnaire name')
-                                ->maxLength(255),
+                                ->maxLength(1000),
                             TextInput::make('questionnaire_description')
                                 ->label('Questionnaire Description')
                                 ->required()
                                 ->placeholder('Enter questionnaire description')
-                                ->maxLength(500),
+                                ->maxLength(1000),
                         ]),
                     Step::make('Add Data Questions')
                         ->icon('heroicon-s-book-open')
@@ -72,7 +72,7 @@ class QuestionnaireResource extends Resource
                                                 ->label('Question')
                                                 ->required()
                                                 ->placeholder('Enter question text')
-                                                ->maxLength(255),
+                                                ->maxLength(1000),
 
                                             Select::make('question_type')
                                                 ->label('Question Type')
@@ -84,8 +84,6 @@ class QuestionnaireResource extends Resource
                                                     5 => 'Yes or No with other question',
                                                     6 => 'Question type with child question',
                                                     7 => 'Yes or No question with nested questionnaire',
-                                                    // 8 => 'Image Upload', 
-
                                                 ])
                                                 ->required()
                                                 ->reactive(),
@@ -115,7 +113,7 @@ class QuestionnaireResource extends Resource
                                                     TextInput::make('option_text')
                                                         ->label('Option')
                                                         ->required()
-                                                        ->maxLength(255),
+                                                        ->maxLength(1000),
                                                 ])
                                                 ->visible(fn($get) => $get('question_type') == 3)
                                                 ->minItems(2) // Minimal 2 pilihan untuk Single Choice
@@ -128,7 +126,7 @@ class QuestionnaireResource extends Resource
                                                     TextInput::make('option_text')
                                                         ->label('Option')
                                                         ->required()
-                                                        ->maxLength(255),
+                                                        ->maxLength(1000),
                                                 ])
                                                 ->visible(fn($get) => $get('question_type') == 4)
                                                 ->minItems(2) // Minimal 2 pilihan untuk Multiple Choice
@@ -151,7 +149,7 @@ class QuestionnaireResource extends Resource
                                             TextInput::make('question_additional')
                                                 ->placeholder('Add question additional')
                                                 ->required(fn($get) => $get('yes_or_no_with_other_question') === 'yes')
-                                                ->maxLength(255)
+                                                ->maxLength(1000)
                                                 ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'yes'),
 
                                             Select::make('question_additional_type')
@@ -168,7 +166,7 @@ class QuestionnaireResource extends Resource
                                             TextInput::make('question_additional_no')
                                                 ->placeholder('Add question additional (No)')
                                                 ->required(fn($get) => $get('yes_or_no_with_other_question') === 'no')
-                                                ->maxLength(255)
+                                                ->maxLength(1000)
                                                 ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'no'),
 
                                             Select::make('question_additional_type_no')
@@ -187,7 +185,7 @@ class QuestionnaireResource extends Resource
                                             TextInput::make('question_additional_type_with_child_question')
                                                 ->label('Additional Question')
                                                 ->placeholder('Add additional question')
-                                                ->maxLength(255)
+                                                ->maxLength(1000)
                                                 ->required()
                                                 ->visible(fn($get) => $get('question_type') == 6),
 
@@ -247,7 +245,17 @@ class QuestionnaireResource extends Resource
                                                         $get('questionnaire_id') !== null
                                                     ))
                                                 ->helperText('Template questionnaire tambahan akan ditampilkan jika jawaban Yes atau No dipilih.')
-                                        ])
+                                        ]),
+
+                                    FileUpload::make('ktp_document')
+                                        ->label('Upload KTP')
+                                        ->directory('ktp_uploads')
+                                        ->image()
+                                        ->preserveFilenames()
+                                        ->maxSize(2048)
+                                        ->acceptedFileTypes(['image/jpeg', 'image/png'])
+                                        ->visible(fn($get) => $get('question_type') == 8)
+                                        ->helperText('Upload foto KTP (JPEG/PNG, max 2MB)'),
                                 ])
                         ])
                         ->columns(2)
@@ -256,217 +264,7 @@ class QuestionnaireResource extends Resource
                     ->columnSpan('full')
                     ->columns(1)
                     ->skippable()
-                // Wizard
-                // TextInput::make('questionnaire_name')
-                //     ->label('Questionnaire Name')
-                //     ->required()
-                //     ->columnSpan('full')
-                //     ->placeholder('Questionnaire Name')
-                // ,
-                // TextInput::make('questionnaire_description')
-                //     ->label('Questionnaire Description')
-                //     ->required()
-                //     ->columnSpan('full')
-                //     ->placeholder('Questionnaire Description')
-                //     ->maxLength(500),
-                // Fieldset::make('questionnaire_json')
-                //     ->label('Questionnaire')
-                //     ->schema([
-                //         TextInput::make('question_desc')
-                //             ->label('Question')
-                //             ->required()
-                //             ->placeholder('Enter question text')
-                //             ->columnSpan('full'),
 
-                //         Select::make('question_type')
-                //             ->label('Question Type')
-                //             ->columnSpan('full')
-                //             ->options([
-                //                 1 => 'Simple Text',
-                //                 2 => 'Format Date',
-                //                 3 => 'Single Choice',
-                //                 4 => 'Multiple Choice',
-                //                 5 => 'Yes or No with other question',
-                //                 6 => 'Question type with child question',
-                //                 7 => 'Yes or No question with nested questionnaire',
-                //                 8 => 'Upload File',
-                //             ])
-                //             ->required()
-                //             ->reactive(),
-
-                //         // **Simple Text**
-                //         TextInput::make('simple_text')
-                //             ->placeholder('Simple text answer')
-                //             ->visible(fn($get) => $get('question_type') == 1)
-                //             ->rules(fn($get) => $get('question_type') == 1 ? ['string', 'max:255'] : ['nullable'])
-                //             ->disabled()
-                //             ->columnSpan('full')
-                //         ,
-                //         FileUpload::make('upload_image')
-                //             ->placeholder('Upload File')
-                //             ->visible(fn($get) => $get('question_type') == 8)
-                //             ->rules(fn($get) => $get('question_type') == 8 ? ['file'] : ['nullable'])
-                //             ->columnSpan('full')
-                //             ->disabled()
-                //         ,
-
-                //         // **Format Date**
-                //         DatePicker::make('format_date')
-                //             ->placeholder('yyyy-MM-dd')
-                //             ->visible(fn($get) => $get('question_type') == 2)
-                //             ->rules(fn($get) => $get('question_type') == 2 ? ['date'] : ['nullable'])
-                //             ->disabled()
-                //             ->columnSpan('full')
-                //         ,
-
-                //         // **Single Choice**
-                //         Repeater::make('single_choice_options')
-                //             ->label('Single Choice Options')
-                //             ->schema([
-                //                 TextInput::make('option_text')
-                //                     ->label('Option')
-                //                     ->required()
-                //                 ,
-                //             ])
-                //             ->visible(fn($get) => $get('question_type') == 3)
-                //             ->minItems(2) // Minimal 2 pilihan untuk Single Choice
-                //             ->columnSpan('full')
-                //             ->rules(fn($get) => $get('question_type') == 3 ? ['array', 'min:2'] : ['nullable']),
-
-                //         // **Multiple Choice**
-                //         Repeater::make('multiple_choice_options')
-                //             ->label('Multiple Choice Options')
-                //             ->schema([
-                //                 TextInput::make('option_text')
-                //                     ->label('Option')
-                //                     ->required()
-                //                 ,
-                //             ])
-                //             ->visible(fn($get) => $get('question_type') == 4)
-                //             ->minItems(2) // Minimal 2 pilihan untuk Multiple Choice
-                //             ->columnSpan('full')
-                //             ->rules(fn($get) => $get('question_type') == 4 ? ['array', 'min:2'] : ['nullable']),
-
-
-
-                //         // TODO: yes or no with other question perbarui logic buat logic untuk bagian ini, ketika milih yes atau no
-                //         Select::make('yes_or_no_with_other_question')
-                //             ->label('For Answer')
-                //             ->columnSpan('full')
-                //             ->options([
-                //                 'yes' => 'Yes',
-                //                 'no' => 'No'
-                //             ])
-                //             ->reactive()
-                //             ->visible(fn($get) => $get('question_type') == 5)
-                //             ->required(fn($get) => $get('question_type') == 5),
-
-                //         // Jika memilih "Yes"
-                //         TextInput::make('question_additional')
-                //             ->placeholder('Add question additional')
-                //             ->columnSpan('full')
-                //             ->required(fn($get) => $get('yes_or_no_with_other_question') === 'yes')
-                //             ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'yes'),
-
-                //         Select::make('question_additional_type')
-                //             ->label('Question Additional Type')
-                //             ->columnSpan('full')
-                //             ->placeholder('Question Additional Type')
-                //             ->options([
-                //                 'simple_text' => 'Simple Text',
-                //                 'format_date' => 'Format Date',
-                //                 'yes_or_no' => 'Yes Or No'
-                //             ])
-                //             ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'yes'),
-
-                //         // Jika memilih "No"
-                //         TextInput::make('question_additional_no')
-                //             ->placeholder('Add question additional (No)')
-                //             ->columnSpan('full')
-                //             ->required(fn($get) => $get('yes_or_no_with_other_question') === 'no')
-                //             ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'no'),
-
-                //         Select::make('question_additional_type_no')
-                //             ->label('Question Additional Type (No)')
-                //             ->columnSpan('full')
-                //             ->placeholder('Question Additional Type')
-                //             ->options([
-                //                 'simple_text' => 'Simple Text',
-                //                 'format_date' => 'Format Date',
-                //                 'yes_or_no' => 'Yes Or No'
-                //             ])
-                //             ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'no'),
-                //         // yes or no with other question perbarui logic
-
-                //         // TODO: pertanyaan no 6. Question type with child question JADI PR LANJUTKAN**
-                //         // Pertanyaan Tambahan (muncul jika question_type = 6)
-                //         TextInput::make('question_additional_type_with_child_question')
-                //             ->label('Additional Question')
-                //             ->placeholder('Add additional question')
-                //             ->required()
-                //             ->columnSpan('full')
-                //             ->visible(fn($get) => $get('question_type') == 6),
-
-                //         // Tipe Pertanyaan Tambahan (muncul jika question_type = 6)
-                //         Select::make('question_additional_type_with_child_question_options')
-                //             ->label('Question Additional Type')
-                //             ->placeholder('Select additional question type')
-                //             ->options([
-                //                 'simple_text' => 'Simple Text',
-                //                 'format_date' => 'Format Date',
-                //                 'yes_or_no' => 'Yes Or No',
-                //             ])
-                //             ->columnSpan('full')
-                //             ->required()
-                //             ->visible(fn($get) => $get('question_type') == 6),
-
-                //         /** TODO: pertanyaan no 7. Yes or no with nested Questionnaire 
-                //          * PILIH JAWABAN YES / OR BESERTA QUESTIONNAIRE YANG SUDAH ADA
-                //          */
-                //         Select::make('for_answer_with_nested_questionnaire')
-                //             ->label('For Answer')
-                //             ->options([
-                //                 'yes' => 'Yes',
-                //                 'no' => 'No',
-                //             ])
-                //             ->required(fn($get) => $get('question_type') == 7)
-                //             ->visible(fn($get) => $get('question_type') == 7)
-                //             ->reactive()
-                //             ->columnSpan('full')
-                //             ->afterStateUpdated(function ($state, callable $set, callable $get) {
-                //                 // Reset hanya kalau sebelumnya ada isi dan state berubah
-                //                 if ($get('questionnaire_id')) {
-                //                     $set('questionnaire_id', null);
-                //                 }
-                //             }),
-
-                //         Select::make('questionnaire_id')
-                //             ->label('Questionnaire')
-                //             ->columnSpan('full')
-                //             ->options(function (Get $get) {
-                //                 $options = Questionnaire::all()->pluck('questionnaire_name', 'questionnaire_id');
-
-                //                 // Tambahkan value yang sedang aktif kalau belum masuk opsi
-                //                 $selectedId = $get('questionnaire_id');
-                //                 if ($selectedId && !$options->has($selectedId)) {
-                //                     $selected = Questionnaire::find($selectedId);
-                //                     if ($selected) {
-                //                         $options->put($selected->id, $selected->questionnaire_name);
-                //                     }
-                //                 }
-
-                //                 return $options;
-                //             })
-                //             ->searchable()
-                //             ->required()
-                //             ->reactive()
-                //             ->visible(fn(Get $get) => $get('question_type') == 7 &&
-                //                 (
-                //                     in_array(strtolower($get('for_answer_with_nested_questionnaire')), ['yes', 'no']) ||
-                //                     $get('questionnaire_id') !== null
-                //                 ))
-                //             ->helperText('Template questionnaire tambahan akan ditampilkan jika jawaban Yes atau No dipilih.'),
-                //     ])
             ]);
     }
 
