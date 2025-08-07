@@ -92,7 +92,7 @@ class QuestionnaireSubmissionService
         $instance->save();
 
         // Callback ke broker
-        QuestionnaireHelper::sendCallbackToBroker($instance);
+        QuestionnaireHelper::sendCallbackToBroker($instance, $answer);
 
         // Dispatch Job untuk generate PDF
         $fileName = $qnr_id;

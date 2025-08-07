@@ -65,7 +65,7 @@ class QuestionnaireHelper
     /**
      * Kirim callback ke sistem eksternal (broker)
      */
-    public static function sendCallbackToBroker(QuestionnaireInstance $instance): void
+    public static function sendCallbackToBroker(QuestionnaireInstance $instance, ?QuestionnaireAnswer $answer = null): void
     {
         if (empty($instance->callback_url)) {
             Log::warning("⚠️ Callback URL kosong untuk QNR ID: " . $instance->qnr_id);
@@ -73,8 +73,18 @@ class QuestionnaireHelper
         }
 
         // Ambil jawaban dari table Questionnaire Answer
-        $answer = QuestionnaireAnswer::where('qnr_id', $instance->qnr_id)->first();
+        // $answer = QuestionnaireAnswer::where('qnr_id', $instance->qnr_id)->first();
+        $answer ??= QuestionnaireAnswer::where('qnr_id', $instance->qnr_id)->first();
         $decodeAnswers = $answer ? json_decode($answer->answers_json, true) : [];
+
+
+        // Debug log sebelum di kirim
+        Log::debug('📦 Callback payload (before send)', [
+            'qnr_id' => $instance->qnr_id,
+            'submitted_at' => optional($instance->answered_at)->toISOString(),
+            'answers_json_raw' => $answer->answers_json ?? null,
+            'answers_json_decoded' => $decodeAnswers,
+        ]);
 
         $payload = [
             'qnr_id' => $instance->qnr_id,
@@ -82,7 +92,7 @@ class QuestionnaireHelper
             'template_id' => $instance->template_id,
             'is_answered' => $instance->is_answered,
             'answers_json' => $decodeAnswers,
-            'submitted_at' => now()->toDateTimeString(),
+            'submitted_at' => optional($instance->answered_at)->toISOString() ?? now()->toISOString(),
         ];
 
         try {

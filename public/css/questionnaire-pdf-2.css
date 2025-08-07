@@ -1,0 +1,237 @@
+@page {
+    margin: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    color: #333;
+    margin: 0;
+    padding: 0;
+    background-color: #fff;
+    line-height: 1.5;
+    position: relative;
+}
+
+.page-full {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    padding: 0 40px;
+    color: #fff;
+}
+
+.container {
+    padding: 40px;
+}
+
+.banner {
+    position: relative;
+    background-color: #fff;
+    margin-bottom: 20px;
+}
+
+.banner-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+}
+
+.banner svg {
+    height: 100px;
+    width: 100%;
+}
+
+.banner-content {
+    position: relative;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.question-title {
+    color: #0c8160;
+    font-weight: bold;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+.box {
+    border: 1px solid #ccc;
+    padding: 8px;
+    border-radius: 4px;
+    margin-top: 5px;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.checkbox-label input[type="checkbox"] {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border: 1px solid #333;
+    position: relative;
+}
+
+.checkbox-label input[type="checkbox"]:checked::before {
+    content: "✔";
+    position: absolute;
+    top: -2px;
+    left: 2px;
+    font-size: 12px;
+    color: #fff;
+    background-color: #0c8160;
+}
+
+.radio-label {
+    display: inline-block;
+    margin-right: 20px;
+    font-size: 12px;
+}
+
+.radio-label input[type="radio"] {
+    margin-right: 6px;
+}
+
+.divider {
+    border-top: 2px solid #17576e;
+    margin: 20px 0;
+}
+
+.footer-container {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: auto;
+    z-index: 10;
+}
+
+.footer-container img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: contain;
+}
+
+.footer-image-page2,
+.footer-image-main {
+    width: 100%;
+    display: block;
+    margin: 0 auto;
+}
+
+.footer-image-page2 {
+    margin-bottom: 8px;
+    /* Jarak antar gambar */
+}
+
+.footer-wrapper {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 100;
+}
+
+.footer-wrapper img {
+    width: 100%;
+    display: block;
+    margin: 0;
+    padding: 0;
+}
+
+/* Custom styles */
+img.full-width {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 0;
+    padding: 0;
+}
+
+.banner-wrapper {
+    padding: 20px 60px 0 60px;
+}
+
+.image-and-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    line-height: 1;
+}
+
+.image-and-text img {
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.image-and-text p {
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 1;
+    display: inline-block;
+}
+
+.no-page-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    padding-bottom: 120px;
+}
+
+.declaration {
+    margin-top: 24px;
+    margin-bottom: 20px;
+    max-width: 700px;
+    margin-left: auto;
+    margin-right: auto;
+    page-break-inside: avoid;
+}
+
+.declaration-text {
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: justify;
+    margin: 0 0 10px 0;
+    padding: 0;
+}
+
+/* .image-and-text {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+} */
+
+.approve-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.agree-text {
+    font-size: 12px;
+    margin: 0;
+    padding: 0;
+}

@@ -32,7 +32,6 @@
         "laravel/tinker": "^2.10.1",
         "livewire/livewire": "^3.0",
         "marcelweidum/filament-expiration-notice": "^1.0",
-        "niladam/filament-auto-logout": "^1.0",
         "saasykit/filament-oops": "^1.0",
         "spatie/browsershot": "^5.0",
         "swisnl/filament-backgrounds": "^1.1",

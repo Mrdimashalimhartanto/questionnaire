@@ -1,405 +1,200 @@
+<!DOCTYPE html>
 <html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <title>PDF Questionnaire</title>
-    <style>
-        @page {
-            margin: 0;
-        }
-
-        body {
-            font-family: Arial, sans-serif;
-            font-size: 12px;
-            color: #333;
-            margin: 0;
-            padding: 0;
-            position: relative;
-        }
-
-        img.full-width {
-            width: 100%;
-            height: auto;
-            display: block;
-            margin: 0;
-            padding: 0;
-        }
-
-        .banner-wrapper {
-            padding: 20px 60px 0 60px;
-        }
-
-        .info-section {
-            padding: 20px 60px 0 60px;
-        }
-
-        .info-title {
-            color: #0C8160;
-            font-weight: bold;
-            margin-bottom: 8px;
-            font-size: 12px;
-        }
-
-        .info-list {
-            margin: 0;
-            padding-left: 20px;
-            font-size: 12px;
-            color: #000;
-        }
-
-        .section {
-            padding: 20px 60px 120px;
-            /* kasih padding bawah agar tidak tabrakan dengan footer */
-        }
-
-        .section h2 {
-            color: #0C8160;
-            font-size: 12px;
-            font-weight: bold;
-            border-bottom: 1px solid #0C8160;
-            padding-bottom: 5px;
-            margin-bottom: 10px;
-        }
-
-        .checkbox-label {
-            display: flex;
-            align-items: center;
-            margin: 4px 0;
-        }
-
-        .checkbox-label span {
-            font-family: DejaVu Sans, sans-serif;
-            margin-right: 8px;
-        }
-
-        .declaration {
-            margin-top: 30px;
-            text-align: justify;
-        }
-
-        ol.custom-ordered {
-            list-style-position: outside;
-            margin: 0 0 12px 24px;
-            /* tambah indentasi kiri */
-            padding: 0;
-            font-size: 12px;
-            line-height: 1.6;
-            text-align: justify;
-        }
-
-        ol.custom-ordered>li {
-            margin-bottom: 6px;
-            padding-left: 4px;
-        }
-
-        ol.lower-alpha {
-            list-style-type: lower-alpha;
-            margin-top: 8px;
-            padding-left: 20px;
-        }
-
-        ol.lower-alpha>li {
-            margin-bottom: 6px;
-            text-align: justify;
-        }
-
-        .page-break {
-            page-break-after: always;
-        }
-
-        .footer-container {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            width: 100%;
-            height: 100px;
-            /* kamu bisa sesuaikan */
-        }
-
-        .footer-container img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-
-        .footer-space {
-            height: 100px;
-        }
-
-        .no-page-break {
-            page-break-inside: avoid;
-            break-inside: avoid;
-        }
-
-        .question-block {
-            margin-bottom: 24px;
-            padding-bottom: 12px;
-        }
-
-        .question-title {
-            font-weight: normal;
-            color: #000;
-            margin-bottom: 6px;
-            font-size: 12px;
-        }
-
-        .checkbox-label {
-            font-size: 12px;
-            margin-top: 6px;
-        }
-
-        .checkbox-label span {
-            font-family: DejaVu Sans, sans-serif;
-            margin-right: 8px;
-        }
-
-        .additional-info {
-            margin-top: 8px;
-            margin-left: 16px;
-            padding-left: 12px;
-            border-left: 2px solid #0C8160;
-            font-size: 12px;
-        }
-
-        .ktp-image {
-            margin-top: 8px;
-            border: 1px solid #ccc;
-            padding: 4px;
-            display: inline-block;
-        }
-
-        .ktp-image img {
-            width: 200px;
-            height: auto;
-            display: block;
-        }
-
-        /* styling terbaru */
-        .box {
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            padding: 8px 12px;
-            font-size: 12px;
-            margin-top: 6px;
-        }
-
-        .radio-option {
-            display: flex;
-            align-items: center;
-            font-size: 12px;
-            margin-right: 12px;
-        }
-
-        .radio-circle {
-            display: inline-block;
-            width: 14px;
-            height: 14px;
-            border: 1px solid #333;
-            border-radius: 50%;
-            margin-right: 6px;
-            position: relative;
-        }
-
-        .radio-dot {
-            width: 8px;
-            height: 8px;
-            background-color: #333;
-            border-radius: 50%;
-            position: absolute;
-            top: 2px;
-            left: 2px;
-        }
-
-        .checkbox-option {
-            display: flex;
-            align-items: center;
-            font-size: 12px;
-            margin-right: 12px;
-        }
-
-        .checkbox-box {
-            display: inline-block;
-            width: 14px;
-            height: 14px;
-            border: 1px solid #333;
-            margin-right: 6px;
-            text-align: center;
-            line-height: 12px;
-            font-size: 10px;
-            font-weight: bold;
-        }
-
-        .checkbox-checkmark {
-            display: inline-block;
-            font-size: 10px;
-            line-height: 14px;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ public_path('css/questionnaire-pdf-2.css') }}">
 </head>
 
 <body>
-
-    <!-- Hero Image -->
-    <img class="full-width" src="{{ public_path('assets/images/banner_questionnaire.png') }}" alt="Hero Banner">
-
-    <!-- Title Banner -->
-    <div class="banner-wrapper">
-        <img class="full-width" src="{{ public_path('assets/images/banner_title_questionnaire.png') }}" alt="Title Banner">
+    {{-- Hero --}}
+    <div class="page-full">
+        <img class="full-width" src="{{ public_path('assets/images/banner_questionnaire.png') }}" alt="Hero Banner">
     </div>
 
-    <!-- Main Content -->
-    <div class="section">
+    {{-- title banner --}}
+    <div class="banner-wrapper">
+        <img class="full-width" src="{{ public_path('assets/images/banner_title_questionnaire.png') }}"
+            alt="Title Banner">
+    </div>
 
-        <!-- Penjelasan awal -->
-        <p style="color: #0C8160; font-weight: bold; margin: 0 0 4px 0; line-height: 1.4;">
-            Program yang Anda ambil membutuhkan tambahan kelengkapan informasi berikut ini untuk dapat diproses lebih
-            lanjut:
-        </p>
-        <ol style="margin: 0; padding-left: 20px; line-height: 1.5;">
+    <div class="container">
+
+        {{-- Banner --}}
+        <p class="question-title">Program yang Anda ambil membutuhkan tambahan informasi berikut:</p>
+        <ol>
             <li>Konfirmasi Data Kesehatan</li>
-            <li>Persetujuan terkait Pinjaman Premi Otomatis</li>
+            <li>Persetujuan Pinjaman Premi Otomatis</li>
         </ol>
 
-        <!-- Judul proses 1 -->
-        <div style="margin-top: 24px; margin-bottom: 8px; border-top: 2px solid #0C8160;"></div>
-        <p style="color: #0C8160; font-weight: bold; font-size: 13px;">
-            Proses 1 : Questionnaire Asuransi Ciputra Indonesia
-        </p>
+        <div class="divider"></div>
 
-        <!-- Loop semua jawaban -->
-        @if (isset($answers) && is_array($answers))
-            @foreach ($answers as $index => $item)
+        <h2 class="question-title">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
+
+        {{-- Questions Loop --}}
+        @foreach ($answers as $index => $item)
+            <div style="margin-bottom: 20px;">
+                <p><strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}</p>
+
                 @php
                     $type = $item['type'] ?? null;
-                    $question = $item['question'] ?? '-';
-                    $answer = $item['answer'] ?? null;
+                    $answer = $item['answer'] ?? '';
+                    $lowerAnswer = strtolower(is_string($answer) ? $answer : '');
                 @endphp
 
-                <div class="question-block">
-                    <div class="question-title">{{ $index + 1 }}. {{ $question }}</div>
+                @switch($type)
+                    @case('1')
+                        <div class="box">{{ $answer }}</div>
+                    @break
 
-                    @switch($type)
-                        {{-- Simple Text --}}
-                        @case(1)
-                            <div class="box">
-                                {{ $answer }}
+                    @case('2')
+                        @php
+                            try {
+                                $formatted = \Carbon\Carbon::parse($answer)->format('d/m/Y');
+                            } catch (\Exception $e) {
+                                $formatted = $answer;
+                            }
+                        @endphp
+                        <div class="box">{{ $formatted }}</div>
+                    @break
+
+                    @case('3')
+                        {{-- Single Choice as Radio --}}
+                        @php
+                            $options = isset($item['options'])
+                                ? (is_array($item['options'])
+                                    ? $item['options']
+                                    : explode(',', $item['options']))
+                                : [];
+
+                            $current = strtolower(trim($answer));
+                        @endphp
+
+                        @if (count($options))
+                            @foreach ($options as $opt)
+                                @php
+                                    $optText = is_array($opt)
+                                        ? strtolower(trim($opt['option_text'] ?? ''))
+                                        : strtolower(trim($opt));
+                                @endphp
+                                <label class="radio-label">
+                                    <input type="radio" disabled {{ $optText === $current ? 'checked' : '' }}>
+                                    {{ is_array($opt) ? $opt['option_text'] ?? '-' : $opt }}
+                                </label><br>
+                            @endforeach
+                        @else
+                            <label class="radio-label">
+                                <input type="radio" disabled {{ $current === 'ya' ? 'checked' : '' }}> Ya
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" disabled {{ $current === 'tidak' ? 'checked' : '' }}> Tidak
+                            </label>
+                        @endif
+                    @break
+
+                    @case('4')
+                        @php
+                            $opts = [];
+                            if (is_array($answer)) {
+                                $opts = $answer;
+                            } elseif (is_string($answer)) {
+                                $decoded = json_decode($answer, true);
+                                if (is_array($decoded) && isset($decoded[0]['option_text'])) {
+                                    $opts = $decoded;
+                                } else {
+                                    $opts = explode(',', $answer);
+                                    $opts = array_map(
+                                        fn($val) => ['option_text' => trim($val), 'selected' => true],
+                                        $opts,
+                                    );
+                                }
+                            }
+                        @endphp
+                        @foreach ($opts as $opt)
+                            <label class="checkbox-label">
+                                <input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }} disabled>
+                                <span>{{ $opt['option_text'] ?? '-' }}</span>
+                            </label><br>
+                        @endforeach
+                    @break
+
+                    @case('5')
+                        <label class="radio-label">
+                            <input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak
+                        </label>
+                        @if ($lowerAnswer === 'yes')
+                            <p><strong>Pertanyaan Tambahan:</strong> {{ $item['question_additional'] ?? '-' }}</p>
+                            <p><strong>Jawaban:</strong> {{ $item['answer_additional'] ?? '-' }}</p>
+                        @else
+                            <p><strong>Pertanyaan Tambahan (No):</strong> {{ $item['question_additional_no'] ?? '-' }}</p>
+                            <p><strong>Jawaban:</strong> {{ $item['answer_additional_no'] ?? '-' }}</p>
+                        @endif
+                    @break
+
+                    @case('6')
+                        @if (is_array($answer))
+                            <ul>
+                                @foreach ($answer as $k => $v)
+                                    <li><strong>{{ $k }}:</strong> {{ is_array($v) ? implode(', ', $v) : $v }}</li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <div class="box">{{ $answer }}</div>
+                        @endif
+                    @break
+
+                    @case('7')
+                        <label class="radio-label">
+                            <input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak
+                        </label>
+                        @if (!empty($item['nested']) && is_array($item['nested']))
+                            <div style="margin-left: 20px;">
+                                @foreach ($item['nested'] as $nested)
+                                    <p><strong>- {{ $nested['question'] ?? '-' }}</strong></p>
+                                    <div class="box">{{ $nested['answer'] ?? '-' }}</div>
+                                @endforeach
                             </div>
-                        @break
+                        @endif
+                    @break
 
-                        {{-- Format Date --}}
-                        @case(2)
-                            <div class="box">
-                                {{ !empty($answer) ? \Carbon\Carbon::parse($answer)->translatedFormat('d F Y') : '-' }}
-                            </div>
-                        @break
+                    @default
+                        <div class="box">{{ $answer }}</div>
+                @endswitch
+            </div>
+        @endforeach
 
-                        {{-- Single Choice --}}
-                        @case(3)
-                            <div class="box">
-                                {{ $answer }}
-                            </div>
-                        @break
-
-                        {{-- Multiple Choice --}}
-                        @case(4)
-                            @if (is_array($answer))
-                                <ul class="choice-list" style="margin-top: 6px; padding-left: 18px;">
-                                    @foreach ($answer as $opt)
-                                        @if (!empty($opt['selected']) && $opt['selected'] === true)
-                                            <li>{{ $opt['option_text'] ?? '-' }}</li>
-                                        @endif
-                                    @endforeach
-                                </ul>
-                            @endif
-                        @break
-
-                        {{-- Yes/No with Additional Question --}}
-                        @case(5)
-                            <div class="box">
-                                Jawaban: <strong>{{ $answer['yes_no'] ?? '-' }}</strong>
-                                @if (!empty($answer['other_question']))
-                                    <div class="additional-info">
-                                        <strong>Penjelasan:</strong> {{ $answer['other_question'] }}
-                                    </div>
-                                @endif
-                            </div>
-                        @break
-
-                        {{-- Question with Child --}}
-                        @case(6)
-                            <div class="box">
-                                Jawaban Utama: <strong>{{ $answer['main'] ?? '-' }}</strong>
-                                @if (!empty($answer['child']))
-                                    <div class="additional-info">
-                                        <p><strong>Pertanyaan Tambahan:</strong></p>
-                                        <ul style="margin-top: 6px; padding-left: 18px;">
-                                            @foreach ($answer['child'] as $child)
-                                                <li>{{ $child }}</li>
-                                            @endforeach
-                                        </ul>
-                                    </div>
-                                @endif
-                            </div>
-                        @break
-
-                        {{-- Nested Questionnaire --}}
-                        @case(7)
-                            <div class="box">
-                                Jawaban: <strong>{{ $answer['yes_no'] ?? '-' }}</strong>
-                                @if (!empty($answer['nested']))
-                                    <div class="additional-info">
-                                        @foreach ($answer['nested'] as $nested)
-                                            <p><strong>{{ $nested['question'] ?? '-' }}</strong></p>
-                                            <div class="box">
-                                                {{ is_array($nested['answer']) ? implode(', ', $nested['answer']) : $nested['answer'] }}
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                        @break
-
-                        {{-- KTP Upload --}}
-                        @case(8)
-                            <div class="box">
-                                <p>Dokumen KTP:</p>
-                                <div class="ktp-image">
-                                    <img src="{{ public_path('storage/ktp_uploads/' . $answer) }}" alt="KTP">
-                                </div>
-                            </div>
-                        @break
-
-                        {{-- Default case --}}
-
-                        @default
-                            <div class="box">Tidak ada jawaban.</div>
-                    @endswitch
-                </div>
-            @endforeach
-        @endif
+        {{-- Pernyataan 1 --}}
+        <div class="declaration">
+            <p class="declaration-text">
+                Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
+                asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di
+                atas, serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan
+                tidak wajib membayar klaim manfaat asuransi dan ganti rugi apapun, apabila pernyataan dan jawaban yang
+                saya sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
+            </p>
+            <div class="image-and-text">
+                <img src="{{ public_path('assets/images/check-approve.png') }}" alt="logo approve"
+                    class="approve-icon">
+                <p class="agree-text"><b>Setuju</b></p>
+            </div>
+        </div>
 
 
-        <!-- Blok pernyataan dan Proses 2 (Gabung, dan hindari page break) -->
+        {{-- Ciputra Life --}}
+        <div class="footer-container">
+            <img src="{{ public_path('assets/images/footer-image-page-1.png') }}" alt="Footer image" width="50%">
+        </div>
+
+        {{-- Declaration --}}
         <div class="no-page-break">
             <!-- Pernyataan -->
-            <div class="declaration">
-                <p>
-                    Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
-                    asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di
-                    atas,
-                    serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan
-                    tidak
-                    wajib membayar klaim manfaat asuransi dan ganti rugi apapun, apabila pernyataan dan jawaban yang
-                    saya
-                    sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
-                </p>
-                <div class="checkbox-label">
-                    <span>☑</span> Setuju
-                </div>
-            </div>
-
             <!-- Proses 2 -->
             <div style="margin-top: 24px; margin-bottom: 8px; border-top: 2px solid #0C8160;"></div>
             <p style="color: #0C8160; font-weight: bold; font-size: 13px;">
@@ -441,17 +236,19 @@
                     aktif.</li>
             </ol>
 
-            <div class="checkbox-label" style="margin-top: 10px;">
-                <span>☑</span> Setuju
+            <div class="image-and-text">
+                <img src="{{ public_path('assets/images/check-approve.png') }}" alt="logo approve" width="20px">
+                <p><b>Setuju</b></p>
             </div>
         </div>
-    </div>
 
-    <!-- Footer -->
-    <div class="footer-container">
-        <img src="{{ public_path('assets/images/footer_questionnaire.png') }}" alt="Footer">
-    </div>
-
+        {{-- Footer --}}
+        <div class="footer-wrapper">
+            <img src="{{ public_path('assets/images/footer-image-page-2.png') }}" alt="Footer Page 2"
+                class="footer-image-page2">
+            {{-- <img src="{{ public_path('assets/images/footer_questionnaire.png') }}" alt="Footer Questionnaire"
+                class="footer-image-main"> --}}
+        </div>
 </body>
 
 </html>
