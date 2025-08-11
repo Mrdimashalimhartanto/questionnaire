@@ -9,6 +9,7 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -38,7 +39,9 @@ class QuestionnaireAnswerResource extends Resource
     {
         return $table
             ->columns([
-                //
+                TextColumn::make('qnr_id'),
+                TextColumn::make('questionnaire_id'),
+                TextColumn::make('answers_json'),
             ])
             ->filters([
                 //

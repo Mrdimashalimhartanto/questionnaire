@@ -194,7 +194,7 @@ body {
 
 /* (Opsional) wrapper tiap pertanyaan agar spacing konsisten */
 .q-item {
-    padding-bottom: 18pt !important;
+    padding-bottom: 8pt !important;
 }
 .q-item:last-child {
     padding-bottom: 0 !important;
@@ -203,7 +203,7 @@ body {
 /* Pastikan paragraf pertanyaan tidak nambah margin tak terduga */
 .q-item .q-text {
     margin: 0 !important;
-    line-height: 1.45;
+    line-height: 1.2;
     font-size: 10.5pt;
 }
 
@@ -287,8 +287,8 @@ img.full-width {
 }
 
 .image-and-text img {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     object-fit: contain;
     display: inline-block;
     vertical-align: middle;
@@ -325,13 +325,6 @@ img.full-width {
     margin: 0 0 10px 0;
     padding: 0;
 }
-
-/* .image-and-text {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-} */
 
 .approve-icon {
     width: 14px;
@@ -429,12 +422,6 @@ ul {
 .declaration-text {
     margin: 0;
     text-align: justify;
-}
-.image-and-text {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 8px;
 }
 .approve-icon {
     width: 20px;

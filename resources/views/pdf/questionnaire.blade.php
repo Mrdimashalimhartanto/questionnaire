@@ -10,7 +10,7 @@
 <body>
     {{-- Hero --}}
     <div class="page-full">
-        <img class="full-width" src="{{ public_path('assets/images/banner_questionnaire.png') }}" alt="Hero Banner">
+        <img class="full-width" src="{{ public_path('assets/images/banner-questionnaire.png') }}" alt="Hero Banner">
     </div>
 
     {{-- title banner --}}
@@ -193,6 +193,7 @@
                     saya
                     sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
                 </p>
+                <br>
                 <div class="image-and-text">
                     <img src="{{ public_path('assets/images/check-approve.png') }}" alt="logo approve"
                         class="approve-icon">
@@ -260,7 +261,6 @@
                         Polis
                         aktif.</li>
                 </ol>
-
                 <div class="image-and-text">
                     <img src="{{ public_path('assets/images/check-approve.png') }}" alt="logo approve" width="20">
                     <p><b>Setuju</b></p>
