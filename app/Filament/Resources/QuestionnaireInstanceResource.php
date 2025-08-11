@@ -17,9 +17,9 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 class QuestionnaireInstanceResource extends Resource
 {
     protected static ?string $model = QuestionnaireInstance::class;
-
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
     protected static ?string $navigationGroup = 'Questionnaire';
+    protected static ?int $navigationSort = 10;
 
     public static function getNavigationBadge(): ?string
     {
@@ -44,7 +44,6 @@ class QuestionnaireInstanceResource extends Resource
                 TextColumn::make('broker_id'),
                 TextColumn::make('questionnaire_name'),
                 TextColumn::make('questionnaire_description'),
-                // TextColumn::make('questionnaire_json'),
                 TextColumn::make('is_answered'),
             ])
             ->filters([
@@ -76,3 +75,5 @@ class QuestionnaireInstanceResource extends Resource
         ];
     }
 }
+/* The line `// return static::getModel()::count();` is a commented-out line of code in the
+`getNavigationBadge` method of the `QuestionnaireInstanceResource` class. */

@@ -29,12 +29,14 @@ class BrokerPanelProvider extends PanelProvider
             ->id('broker')
             ->path('broker')
             ->colors([
-                'primary' => Color::Blue,
+                'primary' => Color::Slate,
             ])
             ->login()
             ->registration()
             ->profile()
-            ->brandName('Broker')
+            ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('20rem')
+            ->brandName('Dashboard Broker')
             ->discoverResources(in: app_path('Filament/Broker/Resources'), for: 'App\\Filament\\Broker\\Resources')
             ->discoverPages(in: app_path('Filament/Broker/Pages'), for: 'App\\Filament\\Broker\\Pages')
             ->pages([

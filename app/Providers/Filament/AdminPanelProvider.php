@@ -3,20 +3,17 @@
 namespace App\Providers\Filament;
 
 use App\Http\Middleware\OnlySuperAdmin;
-use Carbon\Carbon;
 use Devonab\FilamentEasyFooter\EasyFooterPlugin;
 use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\MenuItem;
 use Filament\Navigation\NavigationGroup;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\View\PanelsRenderHook;
 use Filament\Widgets;
 use Hardikkhorasiya09\ChangePassword\ChangePasswordPlugin;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -26,11 +23,9 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use JeffersonGoncalves\Filament\WhatsappWidget\WhatsappWidgetPlugin;
-use Niladam\FilamentAutoLogout\AutoLogoutPlugin;
-use Saasykit\FilamentOops\FilamentOops;
 use Saasykit\FilamentOops\FilamentOopsPlugin;
-use Sabberworm\CSS\Settings;
+use ShuvroRoy\FilamentSpatieLaravelHealth\FilamentSpatieLaravelHealthPlugin;
+use ShuvroRoy\FilamentSpatieLaravelHealth\Pages\HealthCheckResults;
 use Swis\Filament\Backgrounds\FilamentBackgroundsPlugin;
 
 class AdminPanelProvider extends PanelProvider
@@ -93,22 +88,15 @@ class AdminPanelProvider extends PanelProvider
                 FilamentBackgroundsPlugin::make()
                     ->remember(600),
                 ChangePasswordPlugin::make(),
-                WhatsappWidgetPlugin::make(),
-                // AutoLogoutPlugin::make()
-                //     ->color(Color::Emerald)
-                //     ->logoutAfter(Carbon::SECONDS_PER_MINUTE * 5)
-                //     ->timeleftText('Oh no. Kicking you in...')
-                //     ->timeleftText('')
-                // ,
                 FilamentOopsPlugin::make()
                     ->addEnvironment('local', 'Development', '#008000'),
+                FilamentSpatieLaravelHealthPlugin::make()->usingPage(HealthCheckResults::class),
 
 
             ])
             ->authMiddleware([
                 Authenticate::class,
             ])
-            // plugin database notification
             ->databaseNotifications()
         ;
     }

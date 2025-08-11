@@ -1,15 +1,51 @@
 @page {
+    size: A4;
     margin: 0;
+}
+
+/* Skala tipografi & spasing untuk PDF */
+:root {
+    /* Typography */
+    --fs-body: 10.5pt; /* teks utama */
+    --fs-small: 10pt; /* teks kecil/pelengkap */
+    --fs-title: 10pt; /* judul seksi hijau */
+    --lh-body: 1.45; /* line-height untuk cetak */
+
+    /* Spacing umum */
+    --gap-q: 14pt; /* jarak antar pertanyaan */
+    --gap-in: 6pt; /* jarak dalam satu blok */
+
+    /* Layout kolom */
+    --pad-left: 28pt; /* ~38px */
+    --pad-right: 28pt;
+    --content-max: 540pt; /* ~720px (7.5 in) */
+
+    /* Footer (tinggi gambar) */
+    --footer1-h: 88pt; /* ~118px */
+    --footer2-h: 88pt;
+
+    /* Radio custom css */
+    --radio-size: 11pt; /* diameter lingkaran */
+    --radio-dot-inset: 2pt; /* tebal titik tengah dari tepi */
+    --radio-gap: 20pt; /* jarak icon ↔ teks */
+    --radio-group-gap: 60pt; /* jarak antar opsi "Ya" ↔ "Tidak" */
+    --answers-mt: 8pt; /* jarak atas dari teks pertanyaan → opsi */
+    --answers-mb: 16pt; /* jarak bawah antar-pertanyaan */
+
+    --radio-choice-gap: 24pt; /* jarak antar pilihan: "Ya" ↔ "Tidak" */
+    --radio-icon-text-gap: 6pt; /* jarak icon ↔ teks label */
+    --answers-pt: 8pt; /* jarak dari paragraf → opsi (atas) */
+    --answers-pb: 16pt; /* jarak ke pertanyaan berikutnya (bawah) */
 }
 
 body {
     font-family: Arial, sans-serif;
-    font-size: 12px;
+    font-size: var(--fs-body);
     color: #333;
     margin: 0;
     padding: 0;
     background-color: #fff;
-    line-height: 1.5;
+    line-height: var(--lh-body);
     position: relative;
 }
 
@@ -98,14 +134,77 @@ body {
     background-color: #0c8160;
 }
 
-.radio-label {
-    display: inline-block;
-    margin-right: 20px;
-    font-size: 12px;
+/* ===== Radio group spacing yang stabil di DOMPDF ===== */
+.q-answers {
+    display: flex;
+    flex-wrap: nowrap; /* pastikan Ya & Tidak 1 baris */
+    align-items: center;
+
+    /* Napas terhadap teks pertanyaan & item berikutnya */
+    padding-top: var(--answers-pt) !important;
+    padding-bottom: var(--answers-pb) !important;
+
+    /* Jika di viewer/web ingin pakai gap silakan, tapi DOMPDF fallback ke margin-right */
+    column-gap: var(--radio-choice-gap);
 }
 
-.radio-label input[type="radio"] {
-    margin-right: 6px;
+/* Item pilihan */
+.radio-label {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1.3;
+    font-size: var(--fs-body);
+    padding: 2pt 0; /* napas vertikal di tiap opsi */
+
+    /* Fallback DOMPDF: jarak antar pilihan */
+    margin-right: var(--radio-choice-gap) !important;
+}
+.q-answers > .radio-label:last-child {
+    margin-right: 0 !important; /* jangan ada jarak di opsi terakhir */
+}
+
+/* Lingkaran radio (bukan input native) */
+.radio {
+    width: var(--radio-size);
+    height: var(--radio-size);
+    border: 1pt solid #444;
+    border-radius: 50%;
+    display: inline-block;
+    position: relative;
+    flex-shrink: 0;
+    background: #fff;
+    /* jarak icon ↔ teks */
+    margin-right: var(--radio-icon-text-gap);
+}
+
+/* Titik tengah saat terpilih */
+.radio.is-checked::after {
+    content: "";
+    position: absolute;
+    inset: 2pt;
+    background: #222;
+    border-radius: 50%;
+}
+
+/* Teks label */
+.radio-text {
+    display: inline-block;
+    line-height: 1.3;
+}
+
+/* (Opsional) wrapper tiap pertanyaan agar spacing konsisten */
+.q-item {
+    padding-bottom: 18pt !important;
+}
+.q-item:last-child {
+    padding-bottom: 0 !important;
+}
+
+/* Pastikan paragraf pertanyaan tidak nambah margin tak terduga */
+.q-item .q-text {
+    margin: 0 !important;
+    line-height: 1.45;
+    font-size: 10.5pt;
 }
 
 .divider {
@@ -167,7 +266,16 @@ img.full-width {
 }
 
 .banner-wrapper {
-    padding: 20px 60px 0 60px;
+    max-width: 90%;
+    margin: 0 auto;
+    padding-top: 15pt;
+    /* padding-bottom: 10pt; jarak ke teks setelahnya */
+}
+
+.banner-wrapper img.full-width {
+    display: block; /* hilangkan spasi bawah gambar */
+    width: 100% !important; /* isi lebar wrapper */
+    height: auto !important;
 }
 
 .image-and-text {
@@ -211,7 +319,7 @@ img.full-width {
 }
 
 .declaration-text {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.6;
     text-align: justify;
     margin: 0 0 10px 0;
@@ -234,4 +342,113 @@ img.full-width {
     font-size: 12px;
     margin: 0;
     padding: 0;
+}
+
+/* 1 halaman = 1 wrapper */
+.page {
+    position: relative;
+    padding: 40px var(--pad-right) 0 var(--pad-left); /* top, right, bottom, left */
+    box-sizing: border-box;
+    page-break-after: always;
+}
+.page:last-child {
+    page-break-after: auto;
+}
+
+/* Sisakan ruang sesuai tinggi footer masing-masing halaman */
+.page-1 {
+    padding-bottom: calc(var(--footer1-h) + 10pt);
+}
+.page-2 {
+    padding-bottom: calc(var(--footer2-h) + 10pt);
+}
+
+/* Footer absolute per halaman */
+.footer-abs,
+.footer-abs-2 {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 70px; /* sebelumnya 118px → diperkecil */
+    max-height: 70px; /* jaga supaya nggak lebih besar */
+    z-index: 2;
+}
+
+.footer-abs-2 {
+    height: 70px;
+    max-height: 70px;
+}
+
+.footer-abs img,
+.footer-abs-2 img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain; /* biar skalanya pas, tidak terpotong */
+    object-position: center bottom;
+}
+
+/* Utility & komponen */
+.container {
+    width: 100%;
+    max-width: var(--content-max);
+    margin: 0 auto; /* center kolom */
+    padding: 0; /* HINDARI padding dobel (sudah ada di .page) */
+}
+
+.divider {
+    height: 1px;
+    background: #e5e5e5;
+    margin: 16px 0;
+}
+.question-title {
+    font-size: 14px;
+    font-weight: bold;
+    margin: 6px 0 8px;
+    color: #0c8160;
+}
+
+/* rapihkan indent list supaya tidak terlalu ke kanan */
+ol,
+ul {
+    margin: 6px 0;
+    padding-left: 18px;
+}
+
+.box {
+    border: 1px solid #ddd;
+    padding: 8px 10px;
+    border-radius: 4px;
+    margin-top: 6px;
+}
+
+.declaration {
+    margin-top: 18px;
+}
+.declaration-text {
+    margin: 0;
+    text-align: justify;
+}
+.image-and-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+.approve-icon {
+    width: 20px;
+    height: 20px;
+}
+
+.custom-ordered {
+    margin: 6px 0 6px 18px;
+}
+.lower-alpha {
+    list-style: lower-alpha;
+    margin: 6px 0 6px 22px;
+}
+
+.no-page-break {
+    page-break-inside: avoid;
 }

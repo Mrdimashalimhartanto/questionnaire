@@ -11,6 +11,7 @@ use Filament\Widgets\TableWidget as BaseWidget;
 
 class QuestionnaireWidget extends BaseWidget
 {
+    protected int|string|array $columnSpan = 'full';
     protected static ?int $sort = 5;
     public function table(Table $table): Table
     {

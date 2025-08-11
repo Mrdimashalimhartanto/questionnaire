@@ -19,236 +19,262 @@
             alt="Title Banner">
     </div>
 
-    <div class="container">
+    <!-- ================= PAGE 1 ================= -->
+    <div class="page page-1">
+        <div class="container">
 
-        {{-- Banner --}}
-        <p class="question-title">Program yang Anda ambil membutuhkan tambahan informasi berikut:</p>
-        <ol>
-            <li>Konfirmasi Data Kesehatan</li>
-            <li>Persetujuan Pinjaman Premi Otomatis</li>
-        </ol>
+            {{-- Banner --}}
+            <p class="question-title">Program yang Anda ambil membutuhkan tambahan informasi berikut:</p>
+            <ol>
+                <li>Konfirmasi Data Kesehatan</li>
+                <li>Persetujuan Pinjaman Premi Otomatis</li>
+            </ol>
 
-        <div class="divider"></div>
+            <div class="divider"></div>
 
-        <h2 class="question-title">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
+            <h2 class="question-title">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
 
-        {{-- Questions Loop --}}
-        @foreach ($answers as $index => $item)
-            <div style="margin-bottom: 20px;">
-                <p><strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}</p>
+            {{-- Questions Loop --}}
+            @foreach ($answers as $index => $item)
+                <div style="margin-bottom: 20px;">
+                    <p><strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}</p>
 
-                @php
-                    $type = $item['type'] ?? null;
-                    $answer = $item['answer'] ?? '';
-                    $lowerAnswer = strtolower(is_string($answer) ? $answer : '');
-                @endphp
+                    @php
+                        $type = $item['type'] ?? null;
+                        $answer = $item['answer'] ?? '';
+                        $lowerAnswer = strtolower(is_string($answer) ? $answer : '');
+                    @endphp
 
-                @switch($type)
-                    @case('1')
-                        <div class="box">{{ $answer }}</div>
-                    @break
+                    @switch($type)
+                        @case('1')
+                            <div class="box">{{ $answer }}</div>
+                        @break
 
-                    @case('2')
-                        @php
-                            try {
-                                $formatted = \Carbon\Carbon::parse($answer)->format('d/m/Y');
-                            } catch (\Exception $e) {
-                                $formatted = $answer;
-                            }
-                        @endphp
-                        <div class="box">{{ $formatted }}</div>
-                    @break
+                        @case('2')
+                            @php
+                                try {
+                                    $formatted = \Carbon\Carbon::parse($answer)->format('d/m/Y');
+                                } catch (\Exception $e) {
+                                    $formatted = $answer;
+                                }
+                            @endphp
+                            <div class="box">{{ $formatted }}</div>
+                        @break
 
-                    @case('3')
-                        {{-- Single Choice as Radio --}}
-                        @php
-                            $options = isset($item['options'])
-                                ? (is_array($item['options'])
-                                    ? $item['options']
-                                    : explode(',', $item['options']))
-                                : [];
+                        @case('3')
+                            @php
+                                $options = isset($item['options'])
+                                    ? (is_array($item['options'])
+                                        ? $item['options']
+                                        : explode(',', $item['options']))
+                                    : [];
+                                $current = strtolower(trim($answer));
+                            @endphp
 
-                            $current = strtolower(trim($answer));
-                        @endphp
+                            <div class="q-answers">
+                                @if (count($options))
+                                    @foreach ($options as $opt)
+                                        @php
+                                            $optText = is_array($opt)
+                                                ? strtolower(trim($opt['option_text'] ?? ''))
+                                                : strtolower(trim($opt));
+                                            $label = is_array($opt) ? $opt['option_text'] ?? '-' : $opt;
+                                            $checked = $optText === $current;
+                                        @endphp
+                                        <span class="radio-label">
+                                            <span class="radio {{ $checked ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                            <span class="radio-text">{{ $label }}</span>
+                                        </span>
+                                    @endforeach
+                                @else
+                                    @php
+                                        $checkedYa = $current === 'ya';
+                                        $checkedTidak = $current === 'tidak';
+                                    @endphp
+                                    <span class="radio-label">
+                                        <span class="radio {{ $checkedYa ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                        <span class="radio-text">Ya</span>
+                                    </span>
+                                    <span class="radio-label">
+                                        <span class="radio {{ $checkedTidak ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                        <span class="radio-text">Tidak</span>
+                                    </span>
+                                @endif
+                            </div>
+                        @break
 
-                        @if (count($options))
-                            @foreach ($options as $opt)
-                                @php
-                                    $optText = is_array($opt)
-                                        ? strtolower(trim($opt['option_text'] ?? ''))
-                                        : strtolower(trim($opt));
-                                @endphp
-                                <label class="radio-label">
-                                    <input type="radio" disabled {{ $optText === $current ? 'checked' : '' }}>
-                                    {{ is_array($opt) ? $opt['option_text'] ?? '-' : $opt }}
+                        @case('4')
+                            @php
+                                $opts = [];
+                                if (is_array($answer)) {
+                                    $opts = $answer;
+                                } elseif (is_string($answer)) {
+                                    $decoded = json_decode($answer, true);
+                                    if (is_array($decoded) && isset($decoded[0]['option_text'])) {
+                                        $opts = $decoded;
+                                    } else {
+                                        $opts = explode(',', $answer);
+                                        $opts = array_map(
+                                            fn($val) => ['option_text' => trim($val), 'selected' => true],
+                                            $opts,
+                                        );
+                                    }
+                                }
+                            @endphp
+                            @foreach ($opts as $opt)
+                                <label class="checkbox-label">
+                                    <input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }} disabled>
+                                    <span>{{ $opt['option_text'] ?? '-' }}</span>
                                 </label><br>
                             @endforeach
-                        @else
+                        @break
+
+                        @case('5')
                             <label class="radio-label">
-                                <input type="radio" disabled {{ $current === 'ya' ? 'checked' : '' }}> Ya
+                                <input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya
                             </label>
                             <label class="radio-label">
-                                <input type="radio" disabled {{ $current === 'tidak' ? 'checked' : '' }}> Tidak
+                                <input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak
                             </label>
-                        @endif
-                    @break
+                            @if ($lowerAnswer === 'yes')
+                                <p><strong>Pertanyaan Tambahan:</strong> {{ $item['question_additional'] ?? '-' }}</p>
+                                <p><strong>Jawaban:</strong> {{ $item['answer_additional'] ?? '-' }}</p>
+                            @else
+                                <p><strong>Pertanyaan Tambahan (No):</strong> {{ $item['question_additional_no'] ?? '-' }}</p>
+                                <p><strong>Jawaban:</strong> {{ $item['answer_additional_no'] ?? '-' }}</p>
+                            @endif
+                        @break
 
-                    @case('4')
-                        @php
-                            $opts = [];
-                            if (is_array($answer)) {
-                                $opts = $answer;
-                            } elseif (is_string($answer)) {
-                                $decoded = json_decode($answer, true);
-                                if (is_array($decoded) && isset($decoded[0]['option_text'])) {
-                                    $opts = $decoded;
-                                } else {
-                                    $opts = explode(',', $answer);
-                                    $opts = array_map(
-                                        fn($val) => ['option_text' => trim($val), 'selected' => true],
-                                        $opts,
-                                    );
-                                }
-                            }
-                        @endphp
-                        @foreach ($opts as $opt)
-                            <label class="checkbox-label">
-                                <input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }} disabled>
-                                <span>{{ $opt['option_text'] ?? '-' }}</span>
-                            </label><br>
-                        @endforeach
-                    @break
+                        @case('6')
+                            @if (is_array($answer))
+                                <ul>
+                                    @foreach ($answer as $k => $v)
+                                        <li><strong>{{ $k }}:</strong> {{ is_array($v) ? implode(', ', $v) : $v }}
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @else
+                                <div class="box">{{ $answer }}</div>
+                            @endif
+                        @break
 
-                    @case('5')
-                        <label class="radio-label">
-                            <input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya
-                        </label>
-                        <label class="radio-label">
-                            <input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak
-                        </label>
-                        @if ($lowerAnswer === 'yes')
-                            <p><strong>Pertanyaan Tambahan:</strong> {{ $item['question_additional'] ?? '-' }}</p>
-                            <p><strong>Jawaban:</strong> {{ $item['answer_additional'] ?? '-' }}</p>
-                        @else
-                            <p><strong>Pertanyaan Tambahan (No):</strong> {{ $item['question_additional_no'] ?? '-' }}</p>
-                            <p><strong>Jawaban:</strong> {{ $item['answer_additional_no'] ?? '-' }}</p>
-                        @endif
-                    @break
+                        @case('7')
+                            <label class="radio-label">
+                                <input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak
+                            </label>
+                            @if (!empty($item['nested']) && is_array($item['nested']))
+                                <div style="margin-left: 20px;">
+                                    @foreach ($item['nested'] as $nested)
+                                        <p><strong>- {{ $nested['question'] ?? '-' }}</strong></p>
+                                        <div class="box">{{ $nested['answer'] ?? '-' }}</div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        @break
 
-                    @case('6')
-                        @if (is_array($answer))
-                            <ul>
-                                @foreach ($answer as $k => $v)
-                                    <li><strong>{{ $k }}:</strong> {{ is_array($v) ? implode(', ', $v) : $v }}</li>
-                                @endforeach
-                            </ul>
-                        @else
+                        @default
                             <div class="box">{{ $answer }}</div>
-                        @endif
-                    @break
+                    @endswitch
+                </div>
+            @endforeach
 
-                    @case('7')
-                        <label class="radio-label">
-                            <input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya
-                        </label>
-                        <label class="radio-label">
-                            <input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak
-                        </label>
-                        @if (!empty($item['nested']) && is_array($item['nested']))
-                            <div style="margin-left: 20px;">
-                                @foreach ($item['nested'] as $nested)
-                                    <p><strong>- {{ $nested['question'] ?? '-' }}</strong></p>
-                                    <div class="box">{{ $nested['answer'] ?? '-' }}</div>
-                                @endforeach
-                            </div>
-                        @endif
-                    @break
-
-                    @default
-                        <div class="box">{{ $answer }}</div>
-                @endswitch
+            {{-- Pernyataan 1 --}}
+            <div class="declaration">
+                <p class="declaration-text">
+                    Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
+                    asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di
+                    atas,
+                    serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan
+                    tidak
+                    wajib membayar klaim manfaat asuransi dan ganti rugi apapun, apabila pernyataan dan jawaban yang
+                    saya
+                    sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
+                </p>
+                <div class="image-and-text">
+                    <img src="{{ public_path('assets/images/check-approve.png') }}" alt="logo approve"
+                        class="approve-icon">
+                    <p class="agree-text"><b>Setuju</b></p>
+                </div>
             </div>
-        @endforeach
 
-        {{-- Pernyataan 1 --}}
-        <div class="declaration">
-            <p class="declaration-text">
-                Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
-                asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di
-                atas, serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan
-                tidak wajib membayar klaim manfaat asuransi dan ganti rugi apapun, apabila pernyataan dan jawaban yang
-                saya sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
-            </p>
-            <div class="image-and-text">
-                <img src="{{ public_path('assets/images/check-approve.png') }}" alt="logo approve"
-                    class="approve-icon">
-                <p class="agree-text"><b>Setuju</b></p>
+        </div>
+
+        {{-- FOOTER khusus PAGE 1 (absolute, tidak ketiban) --}}
+        <div class="footer-abs">
+            <img src="{{ public_path('assets/images/footer-image-page-1.png') }}" alt="Footer image">
+        </div>
+    </div>
+
+    <!-- ================= PAGE 2 ================= -->
+    <div class="page page-2">
+        <div class="container">
+
+            {{-- Declaration / Proses 2 --}}
+            <div class="no-page-break">
+                <div style="margin-top: 24px; margin-bottom: 8px; border-top: 2px solid #0C8160;"></div>
+                <p style="color: #0C8160; font-weight: bold; font-size: 13px;">
+                    Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis
+                </p>
+
+                <ol class="custom-ordered">
+                    <li>Apabila pembayaran Premi tidak diterima sampai dengan berakhirnya Masa Leluasa, dan</li>
+                    <li>Polis sudah memiliki Nilai Tunai,</li>
+                </ol>
+
+                <p style="margin-top: 10px;">
+                    Maka Penanggung akan memberlakukan Pinjaman Premi Otomatis untuk menjaga Polis tetap aktif dengan
+                    ketentuan sebagai berikut:
+                </p>
+
+                <ol class="lower-alpha">
+                    <li>Hanya berlaku dengan jumlah tunggakan premi lebih kecil atau sama dengan 80% dari Nilai Tunai
+                        setelah dikurangi kewajiban lain;</li>
+                    <li>Selama berlakunya Pinjaman Premi Otomatis, Nilai Tunai yang terbentuk akan digunakan sebagai
+                        jaminan
+                        atas Pinjaman Premi Otomatis yang diberikan oleh Penanggung;</li>
+                    <li>Pinjaman Premi Otomatis ini akan dikenakan bunga yang besarnya akan ditetapkan sesuai dengan
+                        ketentuan Penanggung dari waktu ke waktu;</li>
+                    <li>Apabila selama berlakunya Pinjaman Premi Otomatis tersebut Nilai Tunai yang menjadi jaminan
+                        jumlahnya lebih kecil dari Premi tertunggak beserta beban bunga dan kewajiban lain (bila ada),
+                        maka
+                        Polis otomatis berakhir atau lapse sejak Tanggal Jatuh Tempo Premi terakhir yang tidak dibayar.
+                        Pemegang Polis dapat melakukan Pemulihan Polis dengan melunasi seluruh Premi yang tertunggak
+                        beserta
+                        beban bunga dan kewajiban lain (bila ada);</li>
+                    <li>Apabila Pemegang Polis mempunyai hak menerima Manfaat Asuransi, maka Penanggung akan membayarkan
+                        Manfaat Asuransi setelah dipotong dengan seluruh premi yang tertunggak beserta beban bunga dan
+                        kewajiban lain (bila ada);</li>
+                    <li>Apabila Pemegang Polis mengembalikan kepada Penanggung untuk memanfaatkan fasilitas Pinjaman
+                        Premi
+                        Otomatis, Pemegang Polis diwajibkan melunasi setiap dan seluruh premi yang tertunggak yang
+                        muncul
+                        dalam periode Pinjaman Premi Otomatis beserta beban bunga dan kewajiban lain (bila ada);</li>
+                    <li>Informasi saldo Nilai Tunai yang terbentuk dan data Pinjaman Premi Otomatis beserta beban bunga
+                        dan
+                        kewajiban lain (bila ada) dapat diakses melalui Dashboard yang disediakan Penanggung;</li>
+                    <li>Bapak/Ibu dapat membaca dan mempelajari lebih lanjut ketentuan Pinjaman Premi Otomatis ini di
+                        Ketentuan Polis dan juga di Ringkasan Informasi Produk dan Layanan yang kami kirimkan setelah
+                        Polis
+                        aktif.</li>
+                </ol>
+
+                <div class="image-and-text">
+                    <img src="{{ public_path('assets/images/check-approve.png') }}" alt="logo approve" width="20">
+                    <p><b>Setuju</b></p>
+                </div>
             </div>
+
         </div>
 
-
-        {{-- Ciputra Life --}}
-        <div class="footer-container">
-            <img src="{{ public_path('assets/images/footer-image-page-1.png') }}" alt="Footer image" width="50%">
+        {{-- FOOTER khusus PAGE 2 --}}
+        <div class="footer-abs-2">
+            <img src="{{ public_path('assets/images/footer-image-page-2.png') }}" alt="Footer Page 2">
         </div>
+    </div>
 
-        {{-- Declaration --}}
-        <div class="no-page-break">
-            <!-- Pernyataan -->
-            <!-- Proses 2 -->
-            <div style="margin-top: 24px; margin-bottom: 8px; border-top: 2px solid #0C8160;"></div>
-            <p style="color: #0C8160; font-weight: bold; font-size: 13px;">
-                Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis
-            </p>
-
-            <ol class="custom-ordered">
-                <li>Apabila pembayaran Premi tidak diterima sampai dengan berakhirnya Masa Leluasa, dan</li>
-                <li>Polis sudah memiliki Nilai Tunai,</li>
-            </ol>
-
-            <p style="margin-top: 10px;">
-                Maka Penanggung akan memberlakukan Pinjaman Premi Otomatis untuk menjaga Polis tetap aktif dengan
-                ketentuan sebagai berikut:
-            </p>
-
-            <ol class="lower-alpha">
-                <li>Hanya berlaku dengan jumlah tunggakan premi lebih kecil atau sama dengan 80% dari Nilai Tunai
-                    setelah dikurangi kewajiban lain;</li>
-                <li>Selama berlakunya Pinjaman Premi Otomatis, Nilai Tunai yang terbentuk akan digunakan sebagai jaminan
-                    atas Pinjaman Premi Otomatis yang diberikan oleh Penanggung;</li>
-                <li>Pinjaman Premi Otomatis ini akan dikenakan bunga yang besarnya akan ditetapkan sesuai dengan
-                    ketentuan Penanggung dari waktu ke waktu;</li>
-                <li>Apabila selama berlakunya Pinjaman Premi Otomatis tersebut Nilai Tunai yang menjadi jaminan
-                    jumlahnya lebih kecil dari Premi tertunggak beserta beban bunga dan kewajiban lain (bila ada), maka
-                    Polis otomatis berakhir atau lapse sejak Tanggal Jatuh Tempo Premi terakhir yang tidak dibayar.
-                    Pemegang Polis dapat melakukan Pemulihan Polis dengan melunasi seluruh Premi yang tertunggak beserta
-                    beban bunga dan kewajiban lain (bila ada);</li>
-                <li>Apabila Pemegang Polis mempunyai hak menerima Manfaat Asuransi, maka Penanggung akan membayarkan
-                    Manfaat Asuransi setelah dipotong dengan seluruh premi yang tertunggak beserta beban bunga dan
-                    kewajiban lain (bila ada);</li>
-                <li>Apabila Pemegang Polis mengembalikan kepada Penanggung untuk memanfaatkan fasilitas Pinjaman Premi
-                    Otomatis, Pemegang Polis diwajibkan melunasi setiap dan seluruh premi yang tertunggak yang muncul
-                    dalam periode Pinjaman Premi Otomatis beserta beban bunga dan kewajiban lain (bila ada);</li>
-                <li>Informasi saldo Nilai Tunai yang terbentuk dan data Pinjaman Premi Otomatis beserta beban bunga dan
-                    kewajiban lain (bila ada) dapat diakses melalui Dashboard yang disediakan Penanggung;</li>
-                <li>Bapak/Ibu dapat membaca dan mempelajari lebih lanjut ketentuan Pinjaman Premi Otomatis ini di
-                    Ketentuan Polis dan juga di Ringkasan Informasi Produk dan Layanan yang kami kirimkan setelah Polis
-                    aktif.</li>
-            </ol>
-
-            <div class="image-and-text">
-                <img src="{{ public_path('assets/images/check-approve.png') }}" alt="logo approve" width="20px">
-                <p><b>Setuju</b></p>
-            </div>
-        </div>
-
-        {{-- Footer --}}
-        <div class="footer-wrapper">
-            <img src="{{ public_path('assets/images/footer-image-page-2.png') }}" alt="Footer Page 2"
-                class="footer-image-page2">
-            {{-- <img src="{{ public_path('assets/images/footer_questionnaire.png') }}" alt="Footer Questionnaire"
-                class="footer-image-main"> --}}
-        </div>
 </body>
 
 </html>

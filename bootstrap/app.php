@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\VerifyCallbackSecret;
 use Illuminate\Foundation\Application;
 use App\Http\Middleware\AuthenticateBroker;
 use App\Http\Middleware\CorsMiddleware;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'broker.auth' => AuthenticateBroker::class,
+            'callback.secret' => VerifyCallbackSecret::class
         ]);
 
         // ✅ Tambahkan CORS Middleware di sini

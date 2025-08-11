@@ -17,7 +17,7 @@ class QuestionnaireAnswerResource extends Resource
 {
     protected static ?string $model = QuestionnaireAnswer::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-c-document-check';
 
     protected static ?string $navigationGroup = 'Questionnaire';
 

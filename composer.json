@@ -23,7 +23,6 @@
         "google/cloud-vision": "^2.0",
         "hardikkhorasiya09/change-password": "^1.0",
         "intervention/image": "^3.11",
-        "jeffersongoncalves/filament-whatsapp-widget": "^1.2",
         "kenepa/multi-widget": "^2.0",
         "laravel/framework": "^12.0",
         "laravel/jetstream": "^5.3",
@@ -31,8 +30,8 @@
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.10.1",
         "livewire/livewire": "^3.0",
-        "marcelweidum/filament-expiration-notice": "^1.0",
         "saasykit/filament-oops": "^1.0",
+        "shuvroroy/filament-spatie-laravel-health": "^2.3",
         "spatie/browsershot": "^5.0",
         "swisnl/filament-backgrounds": "^1.1",
         "thiagoalessio/tesseract_ocr": "^2.13"

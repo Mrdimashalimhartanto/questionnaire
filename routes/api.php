@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\BrokerApiController;
+use App\Http\Controllers\Api\CallbackController;
 use App\Http\Controllers\API\KtpOcrController;
 use App\Http\Controllers\BrokerController;
 use App\Http\Controllers\PDFGeneratorController;
@@ -40,3 +41,16 @@ Route::middleware([AuthenticateBroker::class])
             Route::get('broker/questionnaire-broker', 'listByBroker');
         });
     });
+
+// Route Callback 
+Route::prefix('v1')->group(function () {
+    // Endpoint callback untuk menerima hasil pengisian questionnaire
+    Route::post('/callbacks', [CallbackController::class, 'store'])
+        ->middleware('callback.secret');
+
+    // Endpoint untuk lihat semua callback (opsional, bisa diakses frontend)
+    Route::get('/callbacks', [CallbackController::class, 'index']);
+    Route::get('/callbacks/{id}', [CallbackController::class, 'show']);
+    Route::get('/callbacks/by-qnr/{qnr_id}', [CallbackController::class, 'showByQnr']);
+
+});

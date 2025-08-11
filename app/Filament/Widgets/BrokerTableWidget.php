@@ -9,6 +9,7 @@ use Filament\Widgets\TableWidget as BaseWidget;
 
 class BrokerTableWidget extends BaseWidget
 {
+    protected int|string|array $columnSpan = 'full';
     protected static ?string $heading = 'Broker';
     protected static ?int $sort = 5;
 

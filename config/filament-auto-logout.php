@@ -23,7 +23,7 @@ return [
      *
      * This sets the seconds BEFORE sending out the notification.
      */
-    'warn_before_in_seconds' => env('FILAMENT_AUTO_LOGOUT_WARN_BEFORE_IN_SECONDS', 30),
+    // 'warn_before_in_seconds' => env('FILAMENT_AUTO_LOGOUT_WARN_BEFORE_IN_SECONDS', 30),
 
     /**
      * The plugin comes with a small time left box which will display the time left

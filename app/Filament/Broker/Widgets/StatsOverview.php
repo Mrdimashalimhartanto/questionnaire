@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Filament\Broker\Widgets;
+
+use App\Models\QuestionnaireInstance;
+use Filament\Widgets\StatsOverviewWidget as BaseWidget;
+use Filament\Widgets\StatsOverviewWidget\Stat;
+
+class StatsOverview extends BaseWidget
+{
+    protected static ?int $sort = 1;
+    protected function getStats(): array
+    {
+
+        $countQuestionnaire = QuestionnaireInstance::where('status', 'answered')->count();
+        $countQuestionnairePending = QuestionnaireInstance::where('status', 'pending')->count();
+
+        return [
+            Stat::make('Answered', $countQuestionnaire)
+                ->description('Questionnaire Answered')
+                ->descriptionIcon('heroicon-o-chevron-up', 'before')
+                ->descriptionColor('success')
+                ->color('success'),
+            Stat::make('Pending', $countQuestionnairePending)
+                ->description('Questionnaire Pending')
+                ->descriptionIcon('heroicon-m-arrow-trending-down')
+                ->color('danger'),
+            Stat::make('Average time on page', '3:12')
+                ->description('3% increase')
+                ->descriptionIcon('heroicon-m-arrow-trending-up')
+                ->color('success'),
+        ];
+    }
+}
