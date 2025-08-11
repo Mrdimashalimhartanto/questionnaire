@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'broker.auth' => AuthenticateBroker::class,
-            'callback.secret' => VerifyCallbackSecret::class
+            // 'callback.secret' => VerifyCallbackSecret::class
         ]);
 
         // ✅ Tambahkan CORS Middleware di sini

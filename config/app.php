@@ -126,5 +126,5 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
-    'callback_secret' => env('CALLBACK_SECRET'),
+    // 'callback_secret' => env('CALLBACK_SECRET'),
 ];

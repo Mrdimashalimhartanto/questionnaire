@@ -43,14 +43,14 @@ Route::middleware([AuthenticateBroker::class])
     });
 
 // Route Callback 
-// Route::prefix('v1')->group(function () {
-//     // Endpoint callback untuk menerima hasil pengisian questionnaire
-//     Route::post('/callbacks', [CallbackController::class, 'store'])
-//         ->middleware('callback.secret');
+Route::prefix('v1')->group(function () {
+    // Endpoint callback untuk menerima hasil pengisian questionnaire
+    Route::post('/callbacks', [CallbackController::class, 'store'])
+        ->middleware('callback.secret');
 
-//     // Endpoint untuk lihat semua callback (opsional, bisa diakses frontend)
-//     Route::get('/callbacks', [CallbackController::class, 'index']);
-//     Route::get('/callbacks/{id}', [CallbackController::class, 'show']);
-//     Route::get('/callbacks/by-qnr/{qnr_id}', [CallbackController::class, 'showByQnr']);
+    // Endpoint untuk lihat semua callback (opsional, bisa diakses frontend)
+    Route::get('/callbacks', [CallbackController::class, 'index']);
+    Route::get('/callbacks/{id}', [CallbackController::class, 'show']);
+    Route::get('/callbacks/by-qnr/{qnr_id}', [CallbackController::class, 'showByQnr']);
 
-// });
+});
