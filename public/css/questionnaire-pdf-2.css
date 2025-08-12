@@ -357,6 +357,27 @@ img.full-width {
 }
 
 /* Footer absolute per halaman */
+
+.footer-page-1,
+.footer-page-2 {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 90pt; /* ≈ 31.8 mm; match dengan padding-bottom */
+    z-index: 999;
+    pointer-events: none; /* aman di renderer */
+}
+
+.footer-page-1 img,
+.footer-page-2 img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain; /* skala proporsional, tidak terpotong */
+    object-position: center bottom;
+}
+
 .footer-abs,
 .footer-abs-2 {
     position: absolute;
@@ -439,3 +460,5 @@ ul {
 .no-page-break {
     page-break-inside: avoid;
 }
+
+

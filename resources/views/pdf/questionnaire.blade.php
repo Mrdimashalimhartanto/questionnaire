@@ -104,7 +104,7 @@
                         @break
 
                         @case('4')
-                            @php
+                        @php
                                 $opts = [];
                                 if (is_array($answer)) {
                                     $opts = $answer;
@@ -205,7 +205,7 @@
 
         {{-- FOOTER khusus PAGE 1 (absolute, tidak ketiban) --}}
         <div class="footer-abs">
-            <img src="{{ public_path('assets/images/footer-image-page-1.png') }}" alt="Footer image">
+            <img src="{{ public_path('assets/images/footer-image-page-1.png') }}" alt="Footer Page 1">
         </div>
     </div>
 

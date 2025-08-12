@@ -278,3 +278,153 @@
 </body>
 
 </html>
+
+
+
+
+{{-- foreach --}}
+@foreach ($answers as $index => $item)
+                <div style="margin-bottom: 20px;">
+                    <p><strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}</p>
+
+                    @php
+                        $type = $item['type'] ?? null;
+                        $answer = $item['answer'] ?? '';
+                        $lowerAnswer = strtolower(is_string($answer) ? $answer : '');
+                    @endphp
+
+                    @switch($type)
+                        @case('1')
+                            <div class="box">{{ $answer }}</div>
+                        @break
+
+                        @case('2')
+                            @php
+                                try {
+                                    $formatted = \Carbon\Carbon::parse($answer)->format('d/m/Y');
+                                } catch (\Exception $e) {
+                                    $formatted = $answer;
+                                }
+                            @endphp
+                            <div class="box">{{ $formatted }}</div>
+                        @break
+
+                        @case('3')
+                            @php
+                                $options = isset($item['options'])
+                                    ? (is_array($item['options'])
+                                        ? $item['options']
+                                        : explode(',', $item['options']))
+                                    : [];
+                                $current = strtolower(trim($answer));
+                            @endphp
+
+                            <div class="q-answers">
+                                @if (count($options))
+                                    @foreach ($options as $opt)
+                                        @php
+                                            $optText = is_array($opt)
+                                                ? strtolower(trim($opt['option_text'] ?? ''))
+                                                : strtolower(trim($opt));
+                                            $label = is_array($opt) ? $opt['option_text'] ?? '-' : $opt;
+                                            $checked = $optText === $current;
+                                        @endphp
+                                        <span class="radio-label">
+                                            <span class="radio {{ $checked ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                            <span class="radio-text">{{ $label }}</span>
+                                        </span>
+                                    @endforeach
+                                @else
+                                    @php
+                                        $checkedYa = $current === 'ya';
+                                        $checkedTidak = $current === 'tidak';
+                                    @endphp
+                                    <span class="radio-label">
+                                        <span class="radio {{ $checkedYa ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                        <span class="radio-text">Ya</span>
+                                    </span>
+                                    <span class="radio-label">
+                                        <span class="radio {{ $checkedTidak ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                        <span class="radio-text">Tidak</span>
+                                    </span>
+                                @endif
+                            </div>
+                        @break
+
+                        @case('4')
+                        @php
+                                $opts = [];
+                                if (is_array($answer)) {
+                                    $opts = $answer;
+                                } elseif (is_string($answer)) {
+                                    $decoded = json_decode($answer, true);
+                                    if (is_array($decoded) && isset($decoded[0]['option_text'])) {
+                                        $opts = $decoded;
+                                    } else {
+                                        $opts = explode(',', $answer);
+                                        $opts = array_map(
+                                            fn($val) => ['option_text' => trim($val), 'selected' => true],
+                                            $opts,
+                                        );
+                                    }
+                                }
+                            @endphp
+                            @foreach ($opts as $opt)
+                                <label class="checkbox-label">
+                                    <input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }} disabled>
+                                    <span>{{ $opt['option_text'] ?? '-' }}</span>
+                                </label><br>
+                            @endforeach
+                        @break
+
+                        @case('5')
+                            <label class="radio-label">
+                                <input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak
+                            </label>
+                            @if ($lowerAnswer === 'yes')
+                                <p><strong>Pertanyaan Tambahan:</strong> {{ $item['question_additional'] ?? '-' }}</p>
+                                <p><strong>Jawaban:</strong> {{ $item['answer_additional'] ?? '-' }}</p>
+                            @else
+                                <p><strong>Pertanyaan Tambahan (No):</strong> {{ $item['question_additional_no'] ?? '-' }}</p>
+                                <p><strong>Jawaban:</strong> {{ $item['answer_additional_no'] ?? '-' }}</p>
+                            @endif
+                        @break
+
+                        @case('6')
+                            @if (is_array($answer))
+                                <ul>
+                                    @foreach ($answer as $k => $v)
+                                        <li><strong>{{ $k }}:</strong> {{ is_array($v) ? implode(', ', $v) : $v }}
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @else
+                                <div class="box">{{ $answer }}</div>
+                            @endif
+                        @break
+
+                        @case('7')
+                            <label class="radio-label">
+                                <input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak
+                            </label>
+                            @if (!empty($item['nested']) && is_array($item['nested']))
+                                <div style="margin-left: 20px;">
+                                    @foreach ($item['nested'] as $nested)
+                                        <p><strong>- {{ $nested['question'] ?? '-' }}</strong></p>
+                                        <div class="box">{{ $nested['answer'] ?? '-' }}</div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        @break
+
+                        @default
+                            <div class="box">{{ $answer }}</div>
+                    @endswitch
+                </div>
+            @endforeach
