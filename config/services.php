@@ -43,4 +43,17 @@ return [
         'token' => env('ULTRAMSG_TOKEN'),
     ],
 
+    // Service untuk kirim email como
+
+    'como' => [
+        'base_url' => env('COMO_BASE_URL'),
+        'send_email_path' => env('COMO_SEND_EMAIL_PATH', '/api/v1/send/email_2'),
+        'api_key' => env('COMO_API_KEY'),
+        'from_email' => env('COMO_FROM_EMAIL'),
+        'template_name' => env('COMO_TEMPLATE_NAME'),
+        'template_ver' => env('COMO_TEMPLATE_VER', 1),
+        'subject_default' => env('COMO_SUBJECT_DEFAULT', 'Pengisian Questionnaire'),
+        'company_name' => env('COMO_COMPANY_NAME', 'Asuransi Ciputra Indonesia'),
+    ],
+
 ];

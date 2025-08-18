@@ -3,6 +3,7 @@
 use App\Http\Middleware\VerifyCallbackSecret;
 use Illuminate\Foundation\Application;
 use App\Http\Middleware\AuthenticateBroker;
+use App\Http\Middleware\BrokerApiKey;
 use App\Http\Middleware\CorsMiddleware;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'broker.auth' => AuthenticateBroker::class,
+            'broker.api' => BrokerApiKey::class,
             // 'callback.secret' => VerifyCallbackSecret::class
         ]);
 

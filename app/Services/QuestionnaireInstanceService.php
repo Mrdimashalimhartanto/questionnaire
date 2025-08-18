@@ -8,6 +8,7 @@ use App\Models\QuestionnaireInstance;
 use App\Helpers\MaskHelper;
 use App\Helpers\QuestionnaireHelper;
 use App\Helpers\LogHelper;
+use App\Services\Como\ComoEmailClient;
 use Exception;
 use Illuminate\Support\Facades\Log;
 
@@ -44,7 +45,7 @@ class QuestionnaireInstanceService
             'questionnaire_json' => $template->questionnaire_json,
             'callback_url' => $data['callback_url'] ?? null,
             'redirect_url' => $data['redirect_url'] ?? null,
-            'phone_number' => $data['phone_number'],
+            'phone_number' => null,
             'is_answered' => false,
             'expired_at' => now()->addDays($expiredInDays),
         ]);
@@ -71,25 +72,78 @@ class QuestionnaireInstanceService
             'redirect_url' => $data['redirect_url'] ?? null,
         ]);
 
-        // Send WhatsApp
+        /**
+         * =========================
+         * Kirim EMAIL via COMO
+         * =========================
+         * Expect input baru: $data['email_to'] (sudah divalidasi di FormRequest).
+         * Header Authorization: apikey <token> di-handle oleh ComoEmailClient.
+         * Body params mengikuti template COMO kamu (sudah diset di service).
+         */
+
+        $notification = [
+            'channel' => 'email_como',
+            'sent' => false,
+            'to' => $data['email_to'] ?? null,
+            'activity_id' => null,
+            'stat_code' => null,
+            'remark' => null,
+        ];
+
         try {
-            $whatsappResponse = QuestionnaireHelper::sendWhatsAppLink(
-                phoneNumber: $data['phone_number'],
-                link: $accessUrl,
-                name: $template->questionnaire_name
+            /** @var ComoEmailClient $como */
+            $como = app(ComoEmailClient::class);
+
+            $sendRes = $como->sendQuestionnaireEmail(
+                toEmail: $data['email_to'],
+                questionnaireUrl: $accessUrl,
+                subject: 'Pengisian Questionnaire' // opsional
             );
 
-            Log::info('✅ WhatsApp berhasil dikirim via UltraMsg', [
-                'phone' => $data['phone_number'],
-                'link' => $accessUrl,
-                'response' => $whatsappResponse
+            // susun info untuk dikembalikan ke controller
+            $notification = [
+                'channel' => 'email_como',
+                'sent' => (bool) ($sendRes['ok'] ?? true),
+                'to' => $data['email_to'],
+                'activity_id' => $sendRes['activityId'] ?? null,
+                'stat_code' => $sendRes['statCode'] ?? '00',
+                'remark' => $sendRes['remark'] ?? 'OK',
+            ];
+
+            // simpan jejak (jika kolom tersedia)
+            try {
+                $instance->update([
+                    'send_channel' => 'email_como',
+                    'send_meta' => [
+                        'email_to' => $data['email_to'],
+                        'como_activity_id' => $sendRes['activityId'] ?? null,
+                        'stat_code' => $sendRes['statCode'] ?? null,
+                        'remark' => $sendRes['remark'] ?? null,
+                    ],
+                ]);
+            } catch (\Throwable $ignore) {
+                Log::warning('send_channel/send_meta tidak tersimpan (kolom mungkin tidak ada).', [
+                    'instance_id' => $instance->id,
+                    'error' => $ignore->getMessage(),
+                ]);
+            }
+
+            Log::info('✅ Email questionnaire terkirim via COMO', [
+                'email_to' => $data['email_to'],
+                'questionnaire' => $template->questionnaire_name,
+                'url' => $accessUrl,
+                'como_activity_id' => $sendRes['activityId'] ?? null,
+                'stat_code' => $sendRes['statCode'] ?? null,
+                'remark' => $sendRes['remark'] ?? null,
             ]);
-        } catch (\Throwable $waEx) {
-            Log::error('❌ Gagal kirim WhatsApp via UltraMsg', [
-                'phone' => $data['phone_number'],
-                'link' => $accessUrl,
-                'error' => $waEx->getMessage()
+        } catch (\Throwable $ex) {
+            // Jangan gagalkan pembuatan instance hanya karena email gagal.
+            Log::error('❌ Gagal kirim email via COMO', [
+                'email_to' => $data['email_to'] ?? null,
+                'url' => $accessUrl,
+                'error' => $ex->getMessage(),
             ]);
+            $notification['remark'] = $ex->getMessage();
         }
 
         return [
@@ -102,6 +156,42 @@ class QuestionnaireInstanceService
             'callback_url' => $data['callback_url'] ?? null,
             'redirect_url' => $data['redirect_url'] ?? null,
             'expired_at' => $instance->expired_at->toDateTimeString(),
+
+            // >>>>> blok baru supaya terlihat di response API
+            'notification' => $notification,
         ];
+
+        // Send WhatsApp
+        // try {
+        //     $whatsappResponse = QuestionnaireHelper::sendWhatsAppLink(
+        //         phoneNumber: $data['phone_number'],
+        //         link: $accessUrl,
+        //         name: $template->questionnaire_name
+        //     );
+
+        //     Log::info('✅ WhatsApp berhasil dikirim via UltraMsg', [
+        //         'phone' => $data['phone_number'],
+        //         'link' => $accessUrl,
+        //         'response' => $whatsappResponse
+        //     ]);
+        // } catch (\Throwable $waEx) {
+        //     Log::error('❌ Gagal kirim WhatsApp via UltraMsg', [
+        //         'phone' => $data['phone_number'],
+        //         'link' => $accessUrl,
+        //         'error' => $waEx->getMessage()
+        //     ]);
+        // }
+
+        // return [
+        //     'id' => $instance->id,
+        //     'external_id' => $data['external_id'],
+        //     'qnr_id' => $instance->qnr_id,
+        //     'broker_id' => $broker->id,
+        //     'question_template_code' => $template->questionnaire_id,
+        //     'questionnaire_url' => $accessUrl,
+        //     'callback_url' => $data['callback_url'] ?? null,
+        //     'redirect_url' => $data['redirect_url'] ?? null,
+        //     'expired_at' => $instance->expired_at->toDateTimeString(),
+        // ];
     }
 }

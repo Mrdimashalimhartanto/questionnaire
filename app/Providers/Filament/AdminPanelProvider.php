@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Http\Middleware\OnlySuperAdmin;
+use Awcodes\FilamentStickyHeader\StickyHeaderPlugin;
 use Devonab\FilamentEasyFooter\EasyFooterPlugin;
 use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;

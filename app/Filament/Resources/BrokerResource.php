@@ -39,6 +39,17 @@ class BrokerResource extends Resource
             ->schema([
                 TextInput::make('broker_name')
                     ->required(),
+                TextInput::make('email')
+                    ->email()
+                    ->required(),
+                TextInput::make('password')
+                    ->password()
+                    ->required(),
+                Select::make('roles')
+                    ->relationship('roles', 'name')
+                    ->multiple()
+                    ->preload()
+                    ->searchable()
             ]);
     }
 
@@ -53,6 +64,7 @@ class BrokerResource extends Resource
                         'primary' => 'primary'
                     ])
                     ->searchable(),
+                TextColumn::make('email')->searchable(),
                 TextColumn::make('api_key')
                     ->badge()
                     ->colors([

@@ -1,0 +1,27 @@
+# Laravel folders not needed in Docker context
+node_modules
+vendor
+public/storage
+storage/*.key
+storage/logs
+storage/framework/cache
+storage/framework/sessions
+storage/framework/views
+
+# Git & env files
+.git  
+.gitignore
+.env
+.env.*
+*.env
+
+# Docker compose files not needed in context
+docker-compose.override.yml
+docker-compose.dev.yml
+docker-compose.test.yml
+
+# IDE / OS specific
+.idea
+.vscode
+.DS_Store
+Thumbs.db

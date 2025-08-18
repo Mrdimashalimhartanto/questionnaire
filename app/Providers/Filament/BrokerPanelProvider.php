@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Broker\Pages\Auth\BrokerRegisterPage;
 use App\Models\Broker;
 use Devonab\FilamentEasyFooter\EasyFooterPlugin;
 use Filament\Http\Middleware\Authenticate;
@@ -31,14 +32,15 @@ class BrokerPanelProvider extends PanelProvider
             ->id('broker')
             ->path('broker')
             ->colors([
-                'primary' => Color::Slate,
+                'primary' => Color::Green,
             ])
             ->login()
-            ->registration()
+            ->brandName('Ciputra Life - Broker')
+            ->registration(BrokerRegisterPage::class)
             ->profile()
+            ->authGuard('broker')
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('20rem')
-            ->brandName('Dashboard Broker')
             ->discoverResources(in: app_path('Filament/Broker/Resources'), for: 'App\\Filament\\Broker\\Resources')
             ->discoverPages(in: app_path('Filament/Broker/Pages'), for: 'App\\Filament\\Broker\\Pages')
             ->pages([
@@ -71,7 +73,7 @@ class BrokerPanelProvider extends PanelProvider
                 Authenticate::class,
             ])
             ->plugins([
-                \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
+                // \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
                 FilamentBackgroundsPlugin::make()
                     ->remember(600),
                 EasyFooterPlugin::make()
@@ -80,6 +82,7 @@ class BrokerPanelProvider extends PanelProvider
                     ->withSentence('FACINSURANCE - ASURANSI CIPUTRA INDONESIA')
                     ->withSentence(new HtmlString('<img src="https://static.cdnlogo.com/logos/l/23/laravel.svg" style="margin-right:.5rem;" alt="Laravel Logo" width="20" height="20"> FACINSURANCE - ASURANSI CIPUTRA INDONESIA')),
             ])
+            ->databaseNotifications()
         ;
     }
 }

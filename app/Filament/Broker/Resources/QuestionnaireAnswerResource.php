@@ -4,27 +4,27 @@ namespace App\Filament\Broker\Resources;
 
 use App\Filament\Broker\Resources\QuestionnaireAnswerResource\Pages;
 use App\Filament\Broker\Resources\QuestionnaireAnswerResource\RelationManagers;
+use App\Models\Broker;
 use App\Models\QuestionnaireAnswer;
+use Filament\Facades\Filament;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Auth;
 
 class QuestionnaireAnswerResource extends Resource
 {
     protected static ?string $model = QuestionnaireAnswer::class;
 
-    protected static ?string $navigationIcon = 'heroicon-c-document-check';
-
-    protected static ?string $navigationGroup = 'Questionnaire';
+    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function getNavigationBadge(): ?string
     {
-        return static::getModel()::count();
+        return (string) static::getEloquentQuery()->count();
     }
 
     public static function form(Form $form): Form
@@ -39,9 +39,7 @@ class QuestionnaireAnswerResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('qnr_id'),
-                TextColumn::make('questionnaire_id'),
-                TextColumn::make('answers_json'),
+                //
             ])
             ->filters([
                 //
@@ -61,6 +59,23 @@ class QuestionnaireAnswerResource extends Resource
         return [
             //
         ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+
+        $user = Filament::auth()->user();
+        if ($user instanceof Broker) {
+            $query->whereHas('instance', fn(Builder $q) => $q->where('broker_id', $user->id));
+        }
+
+        return $query;
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return true;
     }
 
     public static function getPages(): array

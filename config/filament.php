@@ -1,5 +1,8 @@
 <?php
 
+use App\Providers\Filament\AdminPanelProvider;
+use App\Providers\Filament\BrokerPanelProvider;
+
 return [
 
     /*
@@ -85,5 +88,10 @@ return [
     */
 
     'livewire_loading_delay' => 'default',
+
+    'panels' => [
+        App\Providers\Filament\AdminPanelProvider::class,
+        App\Providers\Filament\BrokerPanelProvider::class, // ✅ WAJIB ADA
+    ],
 
 ];

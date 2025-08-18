@@ -20,4 +20,9 @@ class QuestionnaireAnswer extends Model
     {
         return $this->belongsTo(Questionnaire::class, 'questionnaire_id', 'questionnaire_id');
     }
+
+    public function instance()
+    {
+        return $this->belongsTo(QuestionnaireInstance::class, 'qnr_id', 'qnr_id');
+    }
 }
