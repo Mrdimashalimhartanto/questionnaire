@@ -36,7 +36,7 @@ class BrokerPanelProvider extends PanelProvider
             ])
             ->login()
             ->brandName('Ciputra Life - Broker')
-            ->registration(BrokerRegisterPage::class)
+            // ->registration(BrokerRegisterPage::class)
             ->profile()
             ->authGuard('broker')
             ->sidebarCollapsibleOnDesktop()

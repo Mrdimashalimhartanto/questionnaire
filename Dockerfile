@@ -1,61 +1,69 @@
 FROM php:8.2-fpm
 
-# -------- Base setup --------
+# Arguments
 ARG user=www
 ARG uid=1000
+
 WORKDIR /var/www
+
+# ✅ Pastikan kita pakai user root untuk install apt packages
 USER root
 
-# System deps + PHP extensions
+# Install dependencies
 RUN apt-get update && apt-get install -y \
-  libzip-dev unzip zip \
-  libicu-dev libpng-dev libjpeg-dev libfreetype6-dev \
-  libjpeg62-turbo-dev libmariadb-dev \
+  libzip-dev \
+  unzip zip \
+  libicu-dev \
+  libpng-dev \
+  libjpeg-dev \
+  libfreetype6-dev \
+  libjpeg62-turbo-dev \
+  libmariadb-dev \
   git curl \
   && docker-php-ext-configure zip \
-  && docker-php-ext-install zip intl pdo_mysql \
-  && docker-php-ext-configure gd --with-freetype --with-jpeg \
-  && docker-php-ext-install -j$(nproc) gd \
-  && docker-php-ext-install gettext \
+  && docker-php-ext-install zip intl pdo_mysql gd \
   && rm -rf /var/lib/apt/lists/*
+# RUN apt-get update && apt-get install -y \
+#     libicu-dev \
+#     libmariadb-dev \
+#     unzip zip \
+#     zlib1g-dev \
+#     libzip-dev \  
+#     libpng-dev \
+#     libjpeg-dev \
+#     libfreetype6-dev \
+#     libjpeg62-turbo-dev \
+#     git curl \
+#     && rm -rf /var/lib/apt/lists/*
 
-# Composer
+# Install PHP extensions
+RUN docker-php-ext-install gettext intl pdo_mysql
+
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+  && docker-php-ext-install -j$(nproc) gd
+
+# Copy Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# Non-root user
+# Tambah user non-root
+RUN groupadd -g ${uid} ${user} \
+  && useradd -u ${uid} -ms /bin/bash -g ${user} ${user} \
+  && mkdir -p /home/${user}/.composer \
+  && chown -R ${user}:${user} /home/${user}
+
+# Jangan buat group baru kalau sudah ada
 RUN getent group ${user} || groupadd -g ${uid} ${user} && \
   id -u ${user} || useradd -u ${uid} -ms /bin/bash -g ${user} ${user} && \
-  mkdir -p /home/${user}/.composer && chown -R ${user}:${user} /home/${user}
+  mkdir -p /home/${user}/.composer && \
+  chown -R ${user}:${user} /home/${user}
 
-# -------- App code --------
-# Salin seluruh project (agar artisan & config tersedia sebelum composer install)
-COPY . .
 
-# Pastikan folder cache/logs ada (mencegah "Please provide a valid cache path")
-RUN mkdir -p storage/framework/views \
-  && mkdir -p storage/framework/cache \
-  && mkdir -p storage/logs \
-  && mkdir -p bootstrap/cache \
-  && chown -R ${user}:${user} storage bootstrap
-
-# Jika .env tidak ada, buat .env minimal (tanpa bergantung .env.example)
-# Penting: sertakan APP_KEY= kosong agar artisan key:generate bisa jalan
-RUN bash -lc '\
-  if [ ! -f ".env" ]; then \
-  echo "Membuat .env minimal..."; \
-  printf "APP_NAME=Laravel\nAPP_ENV=local\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\nLOG_CHANNEL=stack\n" > .env; \
-  fi'
-
-# Install dependencies (akan memanggil script composer, aman karena artisan & storage siap)
-RUN composer install --no-interaction --prefer-dist --optimize-autoloader
-
-# Generate APP_KEY (sekarang .env sudah ada & punya APP_KEY= kosong)
-RUN php artisan key:generate --force
-
-# Ownership final
+# Copy project files
+COPY . /var/www
 RUN chown -R ${user}:${user} /var/www
 
-# -------- Runtime --------
+# Ganti ke user non-root setelah semua beres
 USER ${user}
-EXPOSE 8000
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+
+EXPOSE 9000
+CMD ["php-fpm"]

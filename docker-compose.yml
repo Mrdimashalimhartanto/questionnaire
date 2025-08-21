@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
     webserver:
         image: nginx:latest
@@ -32,7 +30,6 @@ services:
             - ./php/local.ini:/usr/local/etc/php/conf.d/local.ini
         depends_on:
             - mariadb
-            - como
         networks:
             - laravel_docker_network
 
@@ -50,25 +47,6 @@ services:
             - dbdata:/var/lib/mysql
         networks:
             - laravel_docker_network
-
-    como:
-        build:
-            context: . # ⬅️ Build dari root project
-            dockerfile: Dockerfile # ⬅️ Gunakan Dockerfile utama (seperti screenshot kamu)
-        container_name: como_docker
-        restart: unless-stopped
-        tty: true
-        ports:
-            - "3500:8000" # ⬅️ Karena php-fpm expose port 9000
-        networks:
-            - laravel_docker_network
-        environment:
-            COMO_API_KEY: tJGpIgVrRAwgC79zDUDtnKUtzOqRYGAR
-            COMO_TEMPLATE_NAME: facinsurance_questionnaire
-            COMO_TEMPLATE_VER: 1
-            COMO_FROM_EMAIL: "No Reply<noreply@ciputralife.com>"
-            COMO_SUBJECT_DEFAULT: "Pengisian Questionnaire"
-            COMO_COMPANY_NAME: "Asuransi Ciputra Indonesia"
 
 networks:
     laravel_docker_network:
