@@ -13,6 +13,8 @@ services:
             - php
         networks:
             - laravel_docker_network
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
 
     php:
         build:
@@ -32,6 +34,8 @@ services:
             - mariadb
         networks:
             - laravel_docker_network
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
 
     mariadb:
         image: mariadb:10.6
