@@ -77,4 +77,9 @@ class QuestionnaireInstance extends Model
         );
     }
 
+    public function brokerQuestionnaire()
+    {
+        // Relasi simpel by qnr_id
+        return $this->hasOne(BrokerQuestionnaire::class, 'qnr_id', 'qnr_id');
+    }
 }

@@ -4,9 +4,20 @@ namespace App\Filament\Broker\Resources;
 
 use App\Filament\Broker\Resources\QuestionnaireInstanceResource\Pages;
 use App\Filament\Broker\Resources\QuestionnaireInstanceResource\RelationManagers;
+use App\Models\Questionnaire;
 use App\Models\QuestionnaireInstance;
+use App\Services\BrokerQuestionnaireApiCaller;
 use Filament\Forms;
+use Filament\Forms\Components\Grid;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
+use Filament\Forms\Set;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
@@ -21,7 +32,6 @@ class QuestionnaireInstanceResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
-
     public static function getNavigationBadge(): ?string
     {
         return (string) static::getEloquentQuery()->count();
@@ -29,27 +39,135 @@ class QuestionnaireInstanceResource extends Resource
 
     public static function form(Form $form): Form
     {
-        return $form
-            ->schema([
-                //
-            ]);
+        return $form->schema([
+            Hidden::make('broker_id')
+                ->default(fn() => Auth::guard('broker')->id())
+                ->required(),
+
+            Hidden::make('questionnaire_json')
+                ->dehydrateStateUsing(fn($state) => $state)
+                ->required(),
+
+            Section::make('Create Questionnaire Broker')
+                ->schema([
+                    Grid::make(2)->schema([
+                        TextInput::make('external_id')
+                            ->label('External ID')
+                            ->default(fn() => 'EXT-' . now()->format('YmdHis'))
+                            ->required()
+                            ->maxLength(100),
+
+                        TextInput::make('questionnaire_name')
+                            ->label('Questionnaire Name')
+                            ->required()
+                            ->maxLength(400),
+
+                        Textarea::make('questionnaire_description')
+                            ->label('Questionnaire Description')
+                            ->required()
+                            ->maxLength(400)
+                            ->columnSpanFull(),
+
+                        Select::make('template_id')
+                            ->label('Template (template_id)')
+                            ->options(fn() => Questionnaire::query()
+                                ->orderBy('questionnaire_id')
+                                ->pluck('questionnaire_name', 'questionnaire_id')
+                                ->toArray())
+                            ->searchable()
+                            ->preload()
+                            ->required()
+                            ->live()
+                            ->afterStateUpdated(function ($state, Set $set) {
+                                $tpl = Questionnaire::where('questionnaire_id', $state)->first();
+                                $set('questionnaire_name', $tpl?->questionnaire_name);
+                                $set('questionnaire_description', $tpl?->questionnaire_description);
+                                if ($tpl?->questionnaire_json) {
+                                    $decoded = is_array($tpl->questionnaire_json)
+                                        ? $tpl->questionnaire_json
+                                        : json_decode((string) $tpl->questionnaire_json, true);
+                                    $set('questionnaire_json', $decoded ?: null);
+                                } else {
+                                    $set('questionnaire_json', null);
+                                }
+                            }),
+
+                        TextInput::make('callback_url')
+                            ->label('Callback URL')
+                            ->default('https://backend-facinsurance.test/api/v1/callbacks')
+                            ->rule('url')
+                            ->required()
+                            ->columnSpanFull(),
+
+                        TextInput::make('redirect_url')
+                            ->label('Redirect URL')
+                            ->default('https://www.ciputralife.com/')
+                            ->rule('url')
+                            ->required()
+                            ->columnSpanFull(),
+
+                        TextInput::make('expired_in_days')
+                            ->numeric()
+                            ->rule('integer')
+                            ->minValue(1)
+                            ->default(2)
+                            ->required(),
+
+                        TextInput::make('email_to')
+                            ->email()
+                            ->required()
+                            ->default(fn() => config('mail.to.address') ?: env('COMO_DEFAULT_TO', 'dimas.hartanto@ciputralife.com'))
+                            ->placeholder('nama@domain.com')
+                            ->columnSpanFull(),
+
+                        Toggle::make('send_email')
+                            ->label('Kirim email berisi link questionnaire')
+                            ->default(true),
+                    ]),
+
+                    Grid::make(2)->schema([
+                        TextInput::make('api_key')
+                            ->label('API Key (aktif)')
+                            ->default(fn() => Auth::guard('broker')->user()?->api_key)
+                            ->disabled()
+                            ->dehydrated(false),
+
+                        TextInput::make('secret_key')
+                            ->label('Secret Key (aktif)')
+                            ->default(fn() => Auth::guard('broker')->user()?->secret_key)
+                            ->disabled()
+                            ->dehydrated(false),
+                    ]),
+                ]),
+        ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(function (Builder $query) {
+                $brokerId = Auth::guard('broker')->id();
+
+                $query->where('broker_id', $brokerId)
+                    ->with([
+                        'brokerQuestionnaire' => fn($q) => $q->where('broker_id', $brokerId),
+                    ]);
+            })
             ->columns([
-                TextColumn::make('broker_id')->searchable()->label('Broker ID'),
-                TextColumn::make('qnr_id')->searchable()->label('QNR ID'),
-                TextColumn::make('template_id'),
-                TextColumn::make('external_id'),
-                TextColumn::make('broker_id'),
-                TextColumn::make('questionnaire_name'),
-                TextColumn::make('questionnaire_description'),
-                TextColumn::make('is_answered'),
-            ])
-            ->filters([
-                //
+                TextColumn::make('broker_id')->label('Broker id'),
+                TextColumn::make('qnr_id')->label('QNR ID')->searchable(),
+
+                // ambil URL dari relasi broker_questionnaires
+                TextColumn::make('brokerQuestionnaire.questionnaire_url')
+                    ->label('URL')
+                    ->url(fn($record) => $record->brokerQuestionnaire?->questionnaire_url, true) // <- pakai $record
+                    ->copyable()
+                    ->placeholder('-'),
+
+                TextColumn::make('template_id')->label('Template id'),
+                TextColumn::make('external_id')->label('External id'),
+                TextColumn::make('questionnaire_name')->label('Questionnaire name'),
+                TextColumn::make('is_answered')->label('Is answered'),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

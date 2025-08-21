@@ -56,4 +56,11 @@ return [
         'company_name' => env('COMO_COMPANY_NAME', 'Asuransi Ciputra Indonesia'),
     ],
 
+    'broker_api' => [
+        'create_questionnaire_url' => env('BROKER_API_CREATE_QUESTIONNAIRE_URL', ''),
+    ],
+    'frontend' => [
+        'url' => env('FRONTEND_URL', ''), // buat normalisasi URL relatif
+    ],
+
 ];

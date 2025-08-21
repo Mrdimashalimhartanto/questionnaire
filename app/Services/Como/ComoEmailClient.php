@@ -77,7 +77,7 @@ class ComoEmailClient
     ];
 
     // --- call COMO
-    $resp = Http::retry(2, 300)               // retry ringan
+    $resp = Http::retry(1, 300)               // retry ringan
       ->timeout(20)
       ->withHeaders([
         'Authorization' => 'apikey ' . $this->apiKey,   // penting: "apikey " (lowercase + spasi)

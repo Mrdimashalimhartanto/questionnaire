@@ -72,6 +72,7 @@ class BrokerPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ])
+            ->databaseNotifications()
             ->plugins([
                 // \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
                 FilamentBackgroundsPlugin::make()
@@ -82,7 +83,6 @@ class BrokerPanelProvider extends PanelProvider
                     ->withSentence('FACINSURANCE - ASURANSI CIPUTRA INDONESIA')
                     ->withSentence(new HtmlString('<img src="https://static.cdnlogo.com/logos/l/23/laravel.svg" style="margin-right:.5rem;" alt="Laravel Logo" width="20" height="20"> FACINSURANCE - ASURANSI CIPUTRA INDONESIA')),
             ])
-            ->databaseNotifications()
         ;
     }
 }
