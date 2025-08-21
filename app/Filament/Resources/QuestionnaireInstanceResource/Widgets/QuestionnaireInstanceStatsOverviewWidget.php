@@ -4,8 +4,10 @@ namespace App\Filament\Resources\QuestionnaireInstanceResource\Widgets;
 
 use App\Models\Broker;
 use App\Models\QuestionnaireInstance;
-use EightyNine\FilamentAdvancedWidget\AdvancedStatsOverviewWidget as BaseWidget;
-use EightyNine\FilamentAdvancedWidget\AdvancedStatsOverviewWidget\Stat;
+use Filament\Widgets\StatsOverviewWidget as BaseWidget;
+use Filament\Widgets\StatsOverviewWidget\Stat;
+
+// use Filament\Widgets\StatsOverviewWidget\Card;
 
 class QuestionnaireInstanceStatsOverviewWidget extends BaseWidget
 {
