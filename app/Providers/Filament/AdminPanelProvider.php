@@ -93,6 +93,8 @@ class AdminPanelProvider extends PanelProvider
                     ->addEnvironment('local', 'Development', '#008000'),
                 FilamentSpatieLaravelHealthPlugin::make()->usingPage(HealthCheckResults::class),
 
+                // Testing
+
 
             ])
             ->authMiddleware([
