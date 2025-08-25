@@ -1,60 +1,73 @@
-services:
-    webserver:
-        image: nginx:latest
-        container_name: webserver_docker
-        restart: unless-stopped
-        tty: true
-        ports:
-            - "1011:80"
-        volumes:
-            - ./:/var/www/html
-            - ./nginx/conf.d:/etc/nginx/conf.d
-        depends_on:
-            - php
-        networks:
-            - laravel_docker_network
-        extra_hosts:
-            - "host.docker.internal:host-gateway"
+version: "3.8"
 
+services:
+    # PHP Service - ini adalah jantung aplikasi Laravel kita
     php:
         build:
             context: .
-            dockerfile: Dockerfile
-        container_name: php_docker
+            dockerfile: docker/php/Dockerfile
+        container_name: laravel_php
         restart: unless-stopped
-        tty: true
-        environment:
-            SERVICE_NAME: php
-            SERVICE_TAGS: dev
         working_dir: /var/www/html
+
         volumes:
             - ./:/var/www/html
-            - ./php/local.ini:/usr/local/etc/php/conf.d/local.ini
+            - ./docker/php/php.ini:/usr/local/etc/php/conf.d/99-custom.ini
+
+        networks:
+            - laravel_network
+
         depends_on:
-            - mariadb
-        networks:
-            - laravel_docker_network
-        extra_hosts:
-            - "host.docker.internal:host-gateway"
+            - mysql
 
-    mariadb:
-        image: mariadb:10.6
-        container_name: mariadb_docker
+    # Nginx Service - web server dan reverse proxy
+    nginx:
+        image: nginx:alpine
+        container_name: laravel_nginx
         restart: unless-stopped
-        tty: true
-        ports:
-            - "3307:3306" # Cocokkan dengan .env: DB_PORT=3307
-        environment:
-            MYSQL_ROOT_PASSWORD: Admin@123456!
-            MYSQL_DATABASE: backend_facinsurance
-        volumes:
-            - dbdata:/var/lib/mysql
-        networks:
-            - laravel_docker_network
 
+        ports:
+            - "8080:80"
+
+        volumes:
+            - ./:/var/www/html
+            - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+
+        networks:
+            - laravel_network
+
+        depends_on:
+            - php
+
+    # MySQL Service - database server
+    mysql:
+        image: mysql:8.0
+        container_name: laravel_mysql
+        restart: unless-stopped
+
+        environment:
+            MYSQL_DATABASE: laravel_db
+            MYSQL_ROOT_PASSWORD: root_password
+            MYSQL_USER: laravel_user
+            MYSQL_PASSWORD: laravel_password
+
+        ports:
+            - "3306:3306"
+
+        volumes:
+            - mysql_data:/var/lib/mysql
+
+        networks:
+            - laravel_network
+
+        command: --default-authentication-plugin=mysql_native_password
+
+# Networks definition
 networks:
-    laravel_docker_network:
+    laravel_network:
         driver: bridge
 
+# Volumes definition
 volumes:
-    dbdata:
+    mysql_data:
+        driver: local
