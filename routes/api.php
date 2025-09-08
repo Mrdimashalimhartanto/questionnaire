@@ -1,9 +1,9 @@
 <?php
 
 use App\Http\Controllers\API\BrokerApiController;
+use App\Http\Controllers\API\BrokerController;
 use App\Http\Controllers\Api\CallbackController;
 use App\Http\Controllers\API\KtpOcrController;
-use App\Http\Controllers\BrokerController;
 use App\Http\Controllers\PDFGeneratorController;
 use App\Http\Controllers\QuestionnaireInstanceController;
 use App\Http\Middleware\AuthenticateBroker;
@@ -18,7 +18,7 @@ Route::prefix('v1')->group(function () {
             Route::get('status-questionnaire/status/{qnr_id}', 'getStatus');
         });
         Route::controller(BrokerController::class)->group(function () {
-            Route::post('broker/register', 'create');
+            Route::post('broker/register', 'registerBroker');
             Route::get('broker/list', 'list');
             Route::post('broker/login', 'login');
         });

@@ -120,4 +120,9 @@ class Broker extends Authenticatable implements FilamentUser, HasName, HasAvatar
     {
         return Attribute::get(fn() => $this->getFilamentName());
     }
+
+    public function broker()
+    {
+        return $this->belongsTo(Broker::class);
+    }
 }

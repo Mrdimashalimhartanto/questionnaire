@@ -40,6 +40,10 @@ Route::get('/debug/aes', function () {
 });
 
 
+// Route::any('{any}', function () {
+//     return view('front.index');
+// })->where('any', '^(?!api).*$');   // ← ini kuncinya!
+
 Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
     // Ambil data dari database
     $instance = QuestionnaireInstance::with('questionnaire')->where('qnr_id', $qnr_id)->first();
