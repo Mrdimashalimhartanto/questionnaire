@@ -13,6 +13,7 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
 
 class BrokerApiController extends Controller
 {
@@ -27,7 +28,20 @@ class BrokerApiController extends Controller
                 'status' => 'success',
                 'data' => $data,
             ], 201);
-        } catch (Exception $e) {
+
+        } catch (ValidationException $e) {
+            // kalau validasi gagal → balas 422
+            return response()->json([
+                'meta' => [
+                    'code' => 422,
+                    'status' => 'fail',
+                    'message' => 'Validasi gagal',
+                ],
+                'errors' => $e->errors(),
+            ], 422);
+
+        } catch (\Throwable $e) {
+            // semua error lain → log + balas 500
             LogHelper::logQuestionnaireChange(
                 questionnaireIdOrCode: null,
                 action: 'create_from_template_error',
@@ -80,106 +94,4 @@ class BrokerApiController extends Controller
             message: 'Daftar questionnaire milik broker berhasil diambil'
         );
     }
-
-    /**
-     * POST /api/v1/broker/register
-     * Body: broker_name, email, password
-     * - Tanpa password_confirmation
-     * - Validasi email unik
-     */
-    public function registerBroker(Request $request, BrokerService $brokerService)
-    {
-        // Validasi request (email unik)
-        $validated = $request->validate([
-            'broker_name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email:rfc,dns', 'max:191', 'unique:brokers,email'],
-            'password' => ['required', 'string', 'min:8'],
-        ], [
-            'email.unique' => 'Email sudah terdaftar. Gunakan email lain.',
-        ]);
-
-        try {
-            // Normalisasi sederhana
-            $payload = [
-                'broker_name' => trim($validated['broker_name']),
-                'email' => strtolower(trim($validated['email'])),
-                'password' => $validated['password'],
-            ];
-
-            // Delegasikan ke service lo (generate broker_id, api_key, secret_key, hash password, dsb)
-            $broker = $brokerService->create($payload);
-
-            // Response sukses (201)
-            return response()->json([
-                'meta' => [
-                    'code' => 201,
-                    'status' => 'success',
-                    'message' => 'Broker berhasil didaftarkan',
-                ],
-                'data' => [
-                    'id' => $broker->id,
-                    'broker_id' => $broker->broker_id,
-                    'broker_name' => $broker->broker_name,
-                    'email' => $broker->email,
-                    'api_key' => $broker->api_key,
-                    'secret_key' => $broker->secret_key,
-                ],
-            ], 201);
-
-        } catch (QueryException $e) {
-            // Guard untuk race condition duplicate key di level DB
-            if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
-                return response()->json([
-                    'meta' => [
-                        'code' => 422,
-                        'status' => 'fail',
-                        'message' => 'Email sudah terdaftar.',
-                    ],
-                    'errors' => [
-                        'email' => ['The email has already been taken.'],
-                    ],
-                ], 422);
-            }
-
-            // Log + response error umum
-            LogHelper::logQuestionnaireChange(
-                questionnaireIdOrCode: null,
-                action: 'broker_register_error',
-                oldData: null,
-                newData: ['error' => $e->getMessage()]
-            );
-            Log::error('BROKER_REGISTER_FAILED', [
-                'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            return response()->json([
-                'meta' => [
-                    'code' => 500,
-                    'status' => 'error',
-                    'message' => 'Terjadi kesalahan saat mendaftarkan broker.',
-                ],
-            ], 500);
-        } catch (Exception $e) {
-            LogHelper::logQuestionnaireChange(
-                questionnaireIdOrCode: null,
-                action: 'broker_register_error',
-                oldData: null,
-                newData: ['error' => $e->getMessage()]
-            );
-            Log::error('BROKER_REGISTER_FAILED', [
-                'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            return response()->json([
-                'meta' => [
-                    'code' => 500,
-                    'status' => 'error',
-                    'message' => $e->getMessage(),
-                ],
-            ], 500);
-        }
-    }
-
 }

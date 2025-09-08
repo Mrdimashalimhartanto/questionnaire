@@ -11,17 +11,33 @@ use App\Helpers\LogHelper;
 use App\Services\Como\ComoEmailClient;
 use Exception;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class QuestionnaireInstanceService
 {
+    /** Maksimum hari kadaluwarsa yang diizinkan */
+    private const MAX_EXPIRED_DAYS = 365;
+
     public function createFromTemplate(array $data, $broker)
     {
+        // =========================
+        // 1) Validasi defensif expired_in_days
+        // =========================
+        $days = $this->validateExpiredDays($data);
+
+        // =========================
+        // 2) Ambil template
+        // =========================
         $template = Questionnaire::where('questionnaire_id', $data['template_id'])->firstOrFail();
 
+        // =========================
+        // 3) Cek external_id per broker
+        // =========================
         $existingInstances = QuestionnaireInstance::where('external_id', $data['external_id'])->get();
 
         $alreadyAnswered = $existingInstances->contains(function ($instance) use ($broker) {
-            return ($instance->broker_id === null || $instance->broker_id == $broker->id)
+            return ($instance->broker_id === null || (int) $instance->broker_id === (int) $broker->id)
                 && $instance->is_answered === true;
         });
 
@@ -29,13 +45,17 @@ class QuestionnaireInstanceService
             throw new Exception("External ID ini sudah digunakan dan questionnaire-nya sudah dijawab.");
         }
 
-        $hasDuplicate = $existingInstances->contains(fn($instance) => ($instance->broker_id === null || $instance->broker_id == $broker->id));
+        $hasDuplicate = $existingInstances->contains(
+            fn($instance) => ($instance->broker_id === null || (int) $instance->broker_id === (int) $broker->id)
+        );
 
         if ($hasDuplicate) {
             throw new Exception("External ID sudah pernah digunakan untuk pembuatan questionnaire.");
         }
 
-        $expiredInDays = $data['expired_in_days'] ?? 7;
+        // =========================
+        // 4) Create instance (pakai $days yang sudah tervalidasi)
+        // =========================
         $instance = QuestionnaireInstance::create([
             'template_id' => $template->questionnaire_id,
             'external_id' => $data['external_id'],
@@ -47,21 +67,26 @@ class QuestionnaireInstanceService
             'redirect_url' => $data['redirect_url'] ?? null,
             'phone_number' => null,
             'is_answered' => false,
-            'expired_at' => now()->addDays($expiredInDays),
+            'expired_at' => now()->addDays($days),
         ]);
 
         if (empty($instance->qnr_id)) {
             throw new Exception("QNR ID kosong setelah create instance.");
         }
 
+        // =========================
+        // 5) Build URL akses
+        // =========================
         $maskedQnrId = MaskHelper::encodeQnrId($instance->qnr_id);
         $frontendUrl = env('FRONTEND_URL');
         if (empty($frontendUrl)) {
             throw new Exception("FRONTEND_URL tidak ditemukan di .env");
         }
-
         $accessUrl = "{$frontendUrl}/questionnaire/{$maskedQnrId}";
 
+        // =========================
+        // 6) Catat ke BrokerQuestionnaire
+        // =========================
         BrokerQuestionnaire::create([
             'qnr_id' => $instance->qnr_id,
             'broker_id' => $broker->id,
@@ -72,15 +97,9 @@ class QuestionnaireInstanceService
             'redirect_url' => $data['redirect_url'] ?? null,
         ]);
 
-        /**
-         * =========================
-         * Kirim EMAIL via COMO
-         * =========================
-         * Expect input baru: $data['email_to'] (sudah divalidasi di FormRequest).
-         * Header Authorization: apikey <token> di-handle oleh ComoEmailClient.
-         * Body params mengikuti template COMO kamu (sudah diset di service).
-         */
-
+        // =========================
+        // 7) Kirim EMAIL via COMO (best-effort)
+        // =========================
         $notification = [
             'channel' => 'email_como',
             'sent' => false,
@@ -97,10 +116,9 @@ class QuestionnaireInstanceService
             $sendRes = $como->sendQuestionnaireEmail(
                 toEmail: $data['email_to'],
                 questionnaireUrl: $accessUrl,
-                subject: 'Pengisian Questionnaire' // opsional
+                subject: 'Pengisian Questionnaire'
             );
 
-            // susun info untuk dikembalikan ke controller
             $notification = [
                 'channel' => 'email_como',
                 'sent' => (bool) ($sendRes['ok'] ?? true),
@@ -110,7 +128,6 @@ class QuestionnaireInstanceService
                 'remark' => $sendRes['remark'] ?? 'OK',
             ];
 
-            // simpan jejak (jika kolom tersedia)
             try {
                 $instance->update([
                     'send_channel' => 'email_como',
@@ -122,7 +139,7 @@ class QuestionnaireInstanceService
                     ],
                 ]);
             } catch (\Throwable $ignore) {
-                Log::warning('send_channel/send_meta tidak tersimpan (kolom mungkin tidak ada).', [
+                Log::warning('send_channel/send_meta tidak tersimpan.', [
                     'instance_id' => $instance->id,
                     'error' => $ignore->getMessage(),
                 ]);
@@ -137,7 +154,6 @@ class QuestionnaireInstanceService
                 'remark' => $sendRes['remark'] ?? null,
             ]);
         } catch (\Throwable $ex) {
-            // Jangan gagalkan pembuatan instance hanya karena email gagal.
             Log::error('❌ Gagal kirim email via COMO', [
                 'email_to' => $data['email_to'] ?? null,
                 'url' => $accessUrl,
@@ -156,42 +172,54 @@ class QuestionnaireInstanceService
             'callback_url' => $data['callback_url'] ?? null,
             'redirect_url' => $data['redirect_url'] ?? null,
             'expired_at' => $instance->expired_at->toDateTimeString(),
-
-            // >>>>> blok baru supaya terlihat di response API
             'notification' => $notification,
         ];
+    }
 
-        // Send WhatsApp
-        // try {
-        //     $whatsappResponse = QuestionnaireHelper::sendWhatsAppLink(
-        //         phoneNumber: $data['phone_number'],
-        //         link: $accessUrl,
-        //         name: $template->questionnaire_name
-        //     );
+    /**
+     * Validasi defensif untuk expired_in_days.
+     * Aturan:
+     * - wajib diisi (bukan null / string kosong)
+     * - harus numeric integer
+     * - minimal 1
+     * - maksimal MAX_EXPIRED_DAYS
+     *
+     * @return int $days
+     * @throws ValidationException
+     */
+    private function validateExpiredDays(array $data): int
+    {
+        $raw = $data['expired_in_days'] ?? null;
 
-        //     Log::info('✅ WhatsApp berhasil dikirim via UltraMsg', [
-        //         'phone' => $data['phone_number'],
-        //         'link' => $accessUrl,
-        //         'response' => $whatsappResponse
-        //     ]);
-        // } catch (\Throwable $waEx) {
-        //     Log::error('❌ Gagal kirim WhatsApp via UltraMsg', [
-        //         'phone' => $data['phone_number'],
-        //         'link' => $accessUrl,
-        //         'error' => $waEx->getMessage()
-        //     ]);
-        // }
+        // kosong / "" → invalid (wajib)
+        if ($raw === null || $raw === '') {
+            throw ValidationException::withMessages([
+                'expired_in_days' => ['Masa berlaku (hari) wajib diisi.'],
+            ]);
+        }
 
-        // return [
-        //     'id' => $instance->id,
-        //     'external_id' => $data['external_id'],
-        //     'qnr_id' => $instance->qnr_id,
-        //     'broker_id' => $broker->id,
-        //     'question_template_code' => $template->questionnaire_id,
-        //     'questionnaire_url' => $accessUrl,
-        //     'callback_url' => $data['callback_url'] ?? null,
-        //     'redirect_url' => $data['redirect_url'] ?? null,
-        //     'expired_at' => $instance->expired_at->toDateTimeString(),
-        // ];
+        // non-numeric → invalid
+        if (!is_numeric($raw)) {
+            throw ValidationException::withMessages([
+                'expired_in_days' => ['Masa berlaku (hari) harus berupa angka bulat.'],
+            ]);
+        }
+
+        // cast integer
+        $days = (int) $raw;
+
+        if ($days < 1) {
+            throw ValidationException::withMessages([
+                'expired_in_days' => ['Masa berlaku (hari) minimal 1 (tidak boleh 0).'],
+            ]);
+        }
+
+        if ($days > self::MAX_EXPIRED_DAYS) {
+            throw ValidationException::withMessages([
+                'expired_in_days' => ["Masa berlaku (hari) maksimal " . self::MAX_EXPIRED_DAYS . " hari."],
+            ]);
+        }
+
+        return $days;
     }
 }
