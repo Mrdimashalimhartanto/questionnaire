@@ -135,49 +135,103 @@ class QuestionnaireResource extends Resource
 
 
                                             // TODO: yes or no with other question perbarui logic buat logic untuk bagian ini, ketika milih yes atau no
+                                            // (opsional) kalau masih mau simpan preferensi default, boleh tetap ada:
                                             Select::make('yes_or_no_with_other_question')
-                                                ->label('For Answer')
+                                                ->label('For Answer (optional)')
+                                                ->helperText('Opsional: set default cabang yang akan ditampilkan saat preview/user memilih.')
                                                 ->options([
                                                     'yes' => 'Yes',
-                                                    'no' => 'No'
+                                                    'no' => 'No',
                                                 ])
-                                                ->reactive()
-                                                ->visible(fn($get) => $get('question_type') == 5)
-                                                ->required(fn($get) => $get('question_type') == 5),
+                                                ->native(false)
+                                                ->visible(fn($get) => (int) $get('question_type') === 5)
+                                                ->nullable(),   // tidak wajib
 
-                                            // Jika memilih "Yes"
-                                            TextInput::make('question_additional')
-                                                ->placeholder('Add question additional')
-                                                ->required(fn($get) => $get('yes_or_no_with_other_question') === 'yes')
-                                                ->maxLength(1000)
-                                                ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'yes'),
+                                            // === BLOK "YES" SELALU MUNCUL KETIKA question_type == 5 ===
+                                            Section::make('If Answer = Yes')
+                                                ->visible(fn($get) => (int) $get('question_type') === 5)
+                                                ->schema([
+                                                    TextInput::make('question_additional')
+                                                        ->label('Question additional (Yes)')
+                                                        ->placeholder('Add question additional for "Yes"')
+                                                        ->maxLength(1000)
+                                                        ->nullable(), // biar nggak wajib; boleh kosong kalau tidak perlu
+                                                    Select::make('question_additional_type')
+                                                        ->label('Question Additional Type (Yes)')
+                                                        ->placeholder('Question Additional Type')
+                                                        ->options([
+                                                            'simple_text' => 'Simple Text',
+                                                            'format_date' => 'Format Date',
+                                                            'yes_or_no' => 'Yes Or No',
+                                                        ])
+                                                        ->native(false)
+                                                        ->nullable(),
+                                                ])->columns(1),
 
-                                            Select::make('question_additional_type')
-                                                ->label('Question Additional Type')
-                                                ->placeholder('Question Additional Type')
-                                                ->options([
-                                                    'simple_text' => 'Simple Text',
-                                                    'format_date' => 'Format Date',
-                                                    'yes_or_no' => 'Yes Or No'
-                                                ])
-                                                ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'yes'),
+                                            // === BLOK "NO" SELALU MUNCUL KETIKA question_type == 5 ===
+                                            Section::make('If Answer = No')
+                                                ->visible(fn($get) => (int) $get('question_type') === 5)
+                                                ->schema([
+                                                    TextInput::make('question_additional_no')
+                                                        ->label('Question additional (No)')
+                                                        ->placeholder('Add question additional for "No"')
+                                                        ->maxLength(1000)
+                                                        ->nullable(),
+                                                    Select::make('question_additional_type_no')
+                                                        ->label('Question Additional Type (No)')
+                                                        ->placeholder('Question Additional Type')
+                                                        ->options([
+                                                            'simple_text' => 'Simple Text',
+                                                            'format_date' => 'Format Date',
+                                                            'yes_or_no' => 'Yes Or No',
+                                                        ])
+                                                        ->native(false)
+                                                        ->nullable(),
+                                                ])->columns(1),
 
-                                            // Jika memilih "No"
-                                            TextInput::make('question_additional_no')
-                                                ->placeholder('Add question additional (No)')
-                                                ->required(fn($get) => $get('yes_or_no_with_other_question') === 'no')
-                                                ->maxLength(1000)
-                                                ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'no'),
+                                            // Select::make('yes_or_no_with_other_question')
+                                            //     ->label('For Answer')
+                                            //     ->options([
+                                            //         'yes' => 'Yes',
+                                            //         'no' => 'No'
+                                            //     ])
+                                            //     ->reactive()
+                                            //     ->visible(fn($get) => $get('question_type') == 5)
+                                            //     ->required(fn($get) => $get('question_type') == 5),
 
-                                            Select::make('question_additional_type_no')
-                                                ->label('Question Additional Type (No)')
-                                                ->placeholder('Question Additional Type')
-                                                ->options([
-                                                    'simple_text' => 'Simple Text',
-                                                    'format_date' => 'Format Date',
-                                                    'yes_or_no' => 'Yes Or No'
-                                                ])
-                                                ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'no'),
+                                            // // Jika memilih "Yes"
+                                            // TextInput::make('question_additional')
+                                            //     ->placeholder('Add question additional')
+                                            //     ->required(fn($get) => $get('yes_or_no_with_other_question') === 'yes')
+                                            //     ->maxLength(1000)
+                                            //     ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'yes'),
+
+                                            // Select::make('question_additional_type')
+                                            //     ->label('Question Additional Type')
+                                            //     ->placeholder('Question Additional Type')
+                                            //     ->options([
+                                            //         'simple_text' => 'Simple Text',
+                                            //         'format_date' => 'Format Date',
+                                            //         'yes_or_no' => 'Yes Or No'
+                                            //     ])
+                                            //     ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'yes'),
+
+                                            // // Jika memilih "No"
+                                            // TextInput::make('question_additional_no')
+                                            //     ->placeholder('Add question additional (No)')
+                                            //     ->required(fn($get) => $get('yes_or_no_with_other_question') === 'no')
+                                            //     ->maxLength(1000)
+                                            //     ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'no'),
+
+                                            // Select::make('question_additional_type_no')
+                                            //     ->label('Question Additional Type (No)')
+                                            //     ->placeholder('Question Additional Type')
+                                            //     ->options([
+                                            //         'simple_text' => 'Simple Text',
+                                            //         'format_date' => 'Format Date',
+                                            //         'yes_or_no' => 'Yes Or No'
+                                            //     ])
+                                            //     ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'no'),
                                             // yes or no with other question perbarui logic
 
                                             // TODO: pertanyaan no 6. Question type with child question JADI PR LANJUTKAN**
