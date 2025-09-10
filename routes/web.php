@@ -65,3 +65,7 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
         'answers' => $answers,
     ]);
 });
+
+
+// Route web kendala jaringan
+Route::get('/health', fn () => response()->json(['ok' => true]));

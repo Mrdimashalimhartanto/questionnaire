@@ -12,671 +12,25 @@
         },
         "version": "1.0.0"
     },
+    "servers": [
+        {
+            "url": "http://backend-facinsurance.test",
+            "description": "Local"
+        },
+        {
+            "url": "https://api.facinsurance.example",
+            "description": "Production"
+        }
+    ],
     "paths": {
-        "/api/v1/broker/create-template": {
+        "/api/v1/broker/register": {
             "post": {
                 "tags": [
-                    "Broker"
+                    "Brokers"
                 ],
-                "summary": "Create Questionnaire Instance from Template (by Broker)",
-                "description": "Digunakan oleh broker untuk membuat instance questionnaire berdasarkan template tertentu. Validasi akan mengecek apakah external_id sudah digunakan sebelumnya dan apakah questionnaire sudah pernah dijawab.",
-                "operationId": "eb7420bc9d3eacef5f466898263b7895",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "external_id",
-                                    "template_id"
-                                ],
-                                "properties": {
-                                    "external_id": {
-                                        "type": "string",
-                                        "example": "EXT-20250522-0001"
-                                    },
-                                    "template_id": {
-                                        "type": "string",
-                                        "example": "QTC-00005"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "Questionnaire instance berhasil dibuat",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 201
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "success"
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "id": {
-                                                    "type": "integer",
-                                                    "example": 21
-                                                },
-                                                "eksternal_id": {
-                                                    "type": "string",
-                                                    "example": "EXT-20250522-0001"
-                                                },
-                                                "qnr_id": {
-                                                    "type": "string",
-                                                    "example": "QNR-00021"
-                                                },
-                                                "broker_id": {
-                                                    "type": "integer",
-                                                    "example": 1
-                                                },
-                                                "question_template_code": {
-                                                    "type": "string",
-                                                    "example": "QTC-00005"
-                                                },
-                                                "questionnaire_url": {
-                                                    "type": "string",
-                                                    "example": "https://frontend-app.com/questionnaire/eW9vMTIzNDU="
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "409": {
-                        "description": "External ID sudah digunakan sebelumnya atau questionnaire telah dijawab",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 409
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "error"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "External ID ini sudah digunakan dan questionnaire-nya sudah dijawab."
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Server error saat membuat instance",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 500
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "error"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Failed to create instance"
-                                        },
-                                        "error": {
-                                            "type": "string",
-                                            "example": "FRONTEND_URL tidak ditemukan di .env"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "ApiKeyAuth": [],
-                        "SecretKeyAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/broker/all-templates": {
-            "get": {
-                "tags": [
-                    "Broker"
-                ],
-                "summary": "Get All Questionnaire Templates by Broker",
-                "description": "Mengambil semua template questionnaire yang dibuat oleh broker, lengkap dengan status apakah sudah dijawab atau belum.",
-                "operationId": "ce3870607f6ca77725c8dfcbfb2c01f8",
-                "responses": {
-                    "200": {
-                        "description": "Daftar template berhasil diambil",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 200
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "success"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "All broker questionnaire templates retrieved"
-                                        },
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "properties": {
-                                                    "qnr_id": {
-                                                        "type": "string",
-                                                        "example": "QNR-00001"
-                                                    },
-                                                    "question_template_code": {
-                                                        "type": "string",
-                                                        "example": "QTC-00001"
-                                                    },
-                                                    "external_id": {
-                                                        "type": "string",
-                                                        "example": "EXT-123456"
-                                                    },
-                                                    "questionnaire_url": {
-                                                        "type": "string",
-                                                        "example": "https://frontend.app/questionnaire/QNR-00001"
-                                                    },
-                                                    "status_template": {
-                                                        "type": "string",
-                                                        "example": "answered"
-                                                    },
-                                                    "created_at": {
-                                                        "type": "string",
-                                                        "format": "date-time",
-                                                        "example": "2025-05-21 10:00:00"
-                                                    },
-                                                    "updated_at": {
-                                                        "type": "string",
-                                                        "format": "date-time",
-                                                        "example": "2025-05-21 10:05:00"
-                                                    }
-                                                },
-                                                "type": "object"
-                                            }
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized (API Key tidak valid)",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 401
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "unauthorized"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "API Key and Secret Key are invalid"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "ApiKeyAuth": []
-                    },
-                    {
-                        "SecretKeyAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/broker/status-template-questionnaire/{qnr_id}": {
-            "get": {
-                "tags": [
-                    "Broker"
-                ],
-                "summary": "Cek Status Template Questionnaire",
-                "description": "Cek apakah sebuah template questionnaire (instance) sudah dijawab oleh user dan dimiliki oleh broker yang sesuai berdasarkan X-Api-Key dan X-Secret-Key.",
-                "operationId": "160c0e6cb086d4c20e8c0e6212ac57f0",
-                "parameters": [
-                    {
-                        "name": "qnr_id",
-                        "in": "path",
-                        "description": "ID instance questionnaire (QNR ID) yang ingin dicek statusnya",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "example": "QNR-00001"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Status template berhasil ditemukan",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 200
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "success"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Questionnaire instance found"
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "qnr_id": {
-                                                    "type": "string",
-                                                    "example": "QNR-00001"
-                                                },
-                                                "question_template_code": {
-                                                    "type": "string",
-                                                    "example": "QTC-00001"
-                                                },
-                                                "external_id": {
-                                                    "type": "string",
-                                                    "example": "EXT-123456"
-                                                },
-                                                "questionnaire_url": {
-                                                    "type": "string",
-                                                    "example": "https://frontend.app/questionnaire/QNR-00001"
-                                                },
-                                                "broker_id": {
-                                                    "type": "integer",
-                                                    "example": 1
-                                                },
-                                                "status_template": {
-                                                    "type": "string",
-                                                    "example": "used"
-                                                },
-                                                "is_answered": {
-                                                    "type": "string",
-                                                    "example": "answered"
-                                                },
-                                                "created_at": {
-                                                    "type": "string",
-                                                    "format": "date-time",
-                                                    "example": "2025-05-21 10:00:00"
-                                                },
-                                                "updated_at": {
-                                                    "type": "string",
-                                                    "format": "date-time",
-                                                    "example": "2025-05-21 10:05:00"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "QNR tidak ditemukan atau tidak dimiliki oleh broker",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 404
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "error"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "QNR not found or not owned by this broker"
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "qnr_id": {
-                                                    "type": "string",
-                                                    "example": "QNR-00099"
-                                                },
-                                                "broker_id": {
-                                                    "type": "integer",
-                                                    "example": 1
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized (invalid X-Api-Key or X-Secret-Key)",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 401
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "unauthorized"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "API Key and Secret Key are invalid"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "ApiKeyAuth": []
-                    },
-                    {
-                        "SecretKeyAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/broker/list-questionnaire-by-broker": {
-            "get": {
-                "tags": [
-                    "Broker"
-                ],
-                "summary": "List Questionnaire by Broker",
-                "description": "Menampilkan semua instance questionnaire milik broker berdasarkan X-Api-Key dan X-Secret-Key.",
-                "operationId": "555bb7032d038cab0cd73fc42d8b2601",
-                "responses": {
-                    "200": {
-                        "description": "Berhasil mengambil daftar questionnaire broker. Jika data kosong, berarti broker belum memiliki questionnaire.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 200
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "success"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Daftar questionnaire milik broker berhasil diambil"
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "broker_id": {
-                                                    "type": "integer",
-                                                    "example": 1
-                                                },
-                                                "broker_name": {
-                                                    "type": "string",
-                                                    "example": "PT Broker Hebat"
-                                                },
-                                                "questionnaires": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "properties": {
-                                                            "qnr_id": {
-                                                                "type": "string",
-                                                                "example": "QNR-00001"
-                                                            },
-                                                            "questionnaire_name": {
-                                                                "type": "string",
-                                                                "example": "Survey Kesehatan"
-                                                            },
-                                                            "questionnaire_description": {
-                                                                "type": "string",
-                                                                "example": "Formulir data kesehatan awal peserta"
-                                                            },
-                                                            "questionnaire_json": {
-                                                                "type": "object",
-                                                                "example": {
-                                                                    "question": "Apakah Anda merokok?"
-                                                                }
-                                                            },
-                                                            "created_at": {
-                                                                "type": "string",
-                                                                "example": "2025-05-21 10:00:00"
-                                                            }
-                                                        },
-                                                        "type": "object"
-                                                    }
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized - API Key tidak valid",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 401
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "unauthorized"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "API Key and Secret Key are invalid"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "ApiKeyAuth": []
-                    },
-                    {
-                        "SecretKeyAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/broker/questionnaire-answers/{qnr_id}": {
-            "get": {
-                "tags": [
-                    "Broker"
-                ],
-                "summary": "Get Questionnaire Answers by QNR ID",
-                "description": "Mengambil semua jawaban dari questionnaire berdasarkan QNR ID yang valid.",
-                "operationId": "8246b14eecebafc626f4ecd67b871392",
-                "parameters": [
-                    {
-                        "name": "qnr_id",
-                        "in": "path",
-                        "description": "ID instance questionnaire (QNR ID) yang ingin diambil jawabannya",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "example": "QNR-00001"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Jawaban berhasil diambil",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 200
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "success"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Jawaban questionnaire berhasil diambil"
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "qnr_id": {
-                                                    "type": "string",
-                                                    "example": "QNR-00001"
-                                                },
-                                                "answers": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "properties": {
-                                                            "qnr_id": {
-                                                                "type": "string",
-                                                                "example": "QNR-00001"
-                                                            },
-                                                            "questionnaire_id": {
-                                                                "type": "string",
-                                                                "example": "QTC-00001"
-                                                            },
-                                                            "answers_json": {
-                                                                "type": "object",
-                                                                "example": {
-                                                                    "question_1": "ya",
-                                                                    "question_2": "tidak"
-                                                                }
-                                                            }
-                                                        },
-                                                        "type": "object"
-                                                    }
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "QNR ID tidak ditemukan",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 404
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "error"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "QNR ID tidak ditemukan."
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized - API Key tidak valid",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "code": {
-                                            "type": "integer",
-                                            "example": 401
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "unauthorized"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "API Key and Secret Key are invalid"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "ApiKeyAuth": []
-                    },
-                    {
-                        "SecretKeyAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/broker/create-broker": {
-            "post": {
-                "tags": [
-                    "Broker"
-                ],
-                "summary": "Register broker baru",
-                "description": "Endpoint untuk mendaftarkan broker baru menggunakan Basic Auth.",
-                "operationId": "15ab43105306ed04ef0d016cf8f7b8d3",
+                "summary": "Register Broker Baru",
+                "description": "Mendaftarkan broker baru. Jika berhasil mengembalikan broker_id, api_key, dan secret_key.",
+                "operationId": "fccb4b3ae26a76ccd2da587118933933",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -690,17 +44,17 @@
                                 "properties": {
                                     "broker_name": {
                                         "type": "string",
-                                        "example": "PT Broker Indonesia"
+                                        "example": "PT Contoh Broker"
                                     },
                                     "email": {
                                         "type": "string",
                                         "format": "email",
-                                        "example": "testing@testing.com"
+                                        "example": "broker@example.com"
                                     },
                                     "password": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "StrongPass123"
+                                        "example": "S3cureP@ss!"
                                     }
                                 },
                                 "type": "object"
@@ -709,33 +63,123 @@
                     }
                 },
                 "responses": {
-                    "200": {
+                    "201": {
                         "description": "Broker berhasil dibuat",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "properties": {
-                                        "status": {
-                                            "type": "string",
-                                            "example": "success"
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Broker berhasil dibuat"
+                                        "meta": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "integer",
+                                                    "example": 201
+                                                },
+                                                "status": {
+                                                    "type": "string",
+                                                    "example": "success"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "example": "Broker berhasil didaftarkan"
+                                                }
+                                            },
+                                            "type": "object"
                                         },
                                         "data": {
                                             "properties": {
                                                 "id": {
                                                     "type": "integer",
-                                                    "example": 1
+                                                    "example": 12
+                                                },
+                                                "broker_id": {
+                                                    "type": "string",
+                                                    "example": "BRK-00012"
                                                 },
                                                 "broker_name": {
                                                     "type": "string",
-                                                    "example": "PT Broker Indonesia"
+                                                    "example": "PT Contoh Broker"
                                                 },
                                                 "email": {
                                                     "type": "string",
-                                                    "example": "testing@testing.com"
+                                                    "example": "broker@example.com"
+                                                },
+                                                "api_key": {
+                                                    "type": "string",
+                                                    "example": "ab12cd34ef56..."
+                                                },
+                                                "secret_key": {
+                                                    "type": "string",
+                                                    "example": "d3f4a6b7c8e9..."
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal (misalnya email sudah dipakai)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "meta": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "integer",
+                                                    "example": 422
+                                                },
+                                                "status": {
+                                                    "type": "string",
+                                                    "example": "fail"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "example": "Validasi gagal"
+                                                }
+                                            },
+                                            "type": "object"
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "example": {
+                                                "email": [
+                                                    "Email sudah terdaftar."
+                                                ],
+                                                "broker_name": [
+                                                    "broker_name, email, dan password wajib diisi."
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "meta": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "integer",
+                                                    "example": 500
+                                                },
+                                                "status": {
+                                                    "type": "string",
+                                                    "example": "error"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "example": "Terjadi kesalahan saat mendaftarkan broker."
                                                 }
                                             },
                                             "type": "object"
@@ -749,7 +193,13 @@
                 },
                 "security": [
                     {
-                        "basicAuth": []
+                        "BasicAuth": []
+                    },
+                    {
+                        "XApiKey": []
+                    },
+                    {
+                        "XSecretKey": []
                     }
                 ]
             }
@@ -757,14 +207,109 @@
         "/api/v1/broker/list": {
             "get": {
                 "tags": [
-                    "Broker"
+                    "Brokers"
                 ],
-                "summary": "Ambil semua broker",
-                "description": "Endpoint untuk mengambil semua data broker. Memerlukan Basic Auth.",
-                "operationId": "1f60ad3a802afe8cacf716607ceb4de3",
+                "summary": "List Brokers",
+                "description": "Mengembalikan daftar broker tanpa api_key/secret_key.",
+                "operationId": "bade21cf331eaab89b52830ed08e6b2b",
                 "responses": {
                     "200": {
-                        "description": "List broker",
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "properties": {
+                                            "id": {
+                                                "type": "integer",
+                                                "example": 12
+                                            },
+                                            "broker_id": {
+                                                "type": "string",
+                                                "example": "BRK-00012"
+                                            },
+                                            "broker_name": {
+                                                "type": "string",
+                                                "example": "PT Contoh Broker"
+                                            },
+                                            "email": {
+                                                "type": "string",
+                                                "example": "broker@example.com"
+                                            },
+                                            "created_at": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "example": "2025-09-09T12:34:56+07:00"
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "XApiKey": []
+                    },
+                    {
+                        "XSecretKey": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/questionnaire-instances/{qnr_id}/answers": {
+            "post": {
+                "tags": [
+                    "Questionnaire Instances"
+                ],
+                "summary": "Submit partial answers for a questionnaire instance",
+                "description": "Menyimpan jawaban parsial untuk suatu instance (opsional jika dipakai oleh frontend internal).",
+                "operationId": "d1406c363b0cf8d1f1eb48aa1490ec17",
+                "parameters": [
+                    {
+                        "name": "qnr_id",
+                        "in": "path",
+                        "description": "QNR ID instance questionnaire",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "QNR-20240909-00001"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "answers"
+                                ],
+                                "properties": {
+                                    "answers": {
+                                        "type": "object",
+                                        "example": {
+                                            "q_1": "Ya",
+                                            "q_2": "Tidak",
+                                            "q_3": "2024-09-01"
+                                        },
+                                        "additionalProperties": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -773,25 +318,37 @@
                                             "type": "string",
                                             "example": "success"
                                         },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Berhasil menyimpan jawaban"
+                                        },
                                         "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "properties": {
-                                                    "id": {
-                                                        "type": "integer",
-                                                        "example": 1
-                                                    },
-                                                    "broker_name": {
-                                                        "type": "string",
-                                                        "example": "PT Broker Indonesia"
-                                                    },
-                                                    "email": {
-                                                        "type": "string",
-                                                        "example": "testing@testing.com"
-                                                    }
-                                                },
-                                                "type": "object"
-                                            }
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "The given data was invalid."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": true
                                         }
                                     },
                                     "type": "object"
@@ -802,25 +359,644 @@
                 },
                 "security": [
                     {
-                        "basicAuth": []
+                        "BasicAuth": []
+                    },
+                    {
+                        "XApiKey": []
+                    },
+                    {
+                        "XSecretKey": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/create-answers": {
+            "post": {
+                "tags": [
+                    "Questionnaire Instances"
+                ],
+                "summary": "Submit questionnaire answers (final)",
+                "description": "Simpan jawaban final, kirim callback bila configured, dan kembalikan data jawaban.",
+                "operationId": "75678b9033ddd36d48a837668ee7f074",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "qnr_id",
+                                    "answers_json"
+                                ],
+                                "properties": {
+                                    "qnr_id": {
+                                        "type": "string",
+                                        "example": "QNR-20240909-00001"
+                                    },
+                                    "answers_json": {
+                                        "type": "object",
+                                        "example": {
+                                            "q_1": "Ya",
+                                            "q_2": "Tidak",
+                                            "alamat": {
+                                                "jalan": "Jln. Mawar No.1"
+                                            }
+                                        },
+                                        "additionalProperties": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Jawaban berhasil disimpan"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Validasi gagal"
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Something went wrong"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "XApiKey": []
+                    },
+                    {
+                        "XSecretKey": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/questionnaire-instances/{qnr_id}": {
+            "get": {
+                "tags": [
+                    "Questionnaire Instances"
+                ],
+                "summary": "Get Questionnaire Instance by QNR ID",
+                "description": "Ambil instance questionnaire berdasarkan QNR ID.",
+                "operationId": "cb4870acd19c8f29f67d62c20d560873",
+                "parameters": [
+                    {
+                        "name": "qnr_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "QNR-20240909-00001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Instance loaded"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Instance tidak ditemukan."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Something went wrong"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "XApiKey": []
+                    },
+                    {
+                        "XSecretKey": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/cancel-questionnaire/cancel/{qnr_id}": {
+            "post": {
+                "tags": [
+                    "Questionnaire Instances"
+                ],
+                "summary": "Cancel questionnaire instance",
+                "description": "Batalkan questionnaire instance atau update cancel reason jika sudah answered.",
+                "operationId": "7faf44401714a300ab270a392f0bc8a5",
+                "parameters": [
+                    {
+                        "name": "qnr_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "QNR-20240909-00001"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "cancel_reason"
+                                ],
+                                "properties": {
+                                    "cancel_reason": {
+                                        "type": "string",
+                                        "example": "User requested cancel"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Questionnaire cancelled successfully."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Questionnaire not found."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Something went wrong"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "XApiKey": []
+                    },
+                    {
+                        "XSecretKey": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/status-questionnaire/status/{qnr_id}": {
+            "get": {
+                "tags": [
+                    "Questionnaire Instances"
+                ],
+                "summary": "Get current status of a questionnaire instance",
+                "description": "Ambil status terbaru untuk sebuah QNR.",
+                "operationId": "44fb77879c94d3f08433cbdb7215bbff",
+                "parameters": [
+                    {
+                        "name": "qnr_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "QNR-20240909-00001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "status_poin": {
+                                            "type": "string",
+                                            "example": "answered"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Questionnaire not found."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Something went wrong"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "XApiKey": []
+                    },
+                    {
+                        "XSecretKey": []
                     }
                 ]
             }
         }
     },
     "components": {
+        "schemas": {
+            "Meta": {
+                "properties": {
+                    "code": {
+                        "description": "Root OpenAPI document & shared components.",
+                        "type": "integer",
+                        "example": 200
+                    },
+                    "status": {
+                        "type": "string",
+                        "example": "success"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "OK"
+                    }
+                },
+                "type": "object"
+            },
+            "ValidationErrors": {
+                "type": "object",
+                "example": {
+                    "email": [
+                        "Email sudah terdaftar."
+                    ]
+                },
+                "additionalProperties": true
+            },
+            "BrokerPublic": {
+                "required": [
+                    "id",
+                    "broker_id",
+                    "broker_name",
+                    "email"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 12
+                    },
+                    "broker_id": {
+                        "type": "string",
+                        "example": "BRK-00012"
+                    },
+                    "broker_name": {
+                        "type": "string",
+                        "example": "PT Contoh Broker"
+                    },
+                    "email": {
+                        "type": "string",
+                        "example": "broker@example.com"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2025-09-09T12:34:56+07:00"
+                    }
+                },
+                "type": "object"
+            },
+            "BrokerRegisterRequest": {
+                "required": [
+                    "broker_name",
+                    "email",
+                    "password"
+                ],
+                "properties": {
+                    "broker_name": {
+                        "type": "string",
+                        "example": "PT Contoh Broker"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "broker@example.com"
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password",
+                        "example": "S3cureP@ss!"
+                    }
+                },
+                "type": "object"
+            },
+            "BrokerRegisterResponse": {
+                "properties": {
+                    "meta": {
+                        "$ref": "#/components/schemas/Meta"
+                    },
+                    "data": {
+                        "properties": {
+                            "id": {
+                                "type": "integer",
+                                "example": 12
+                            },
+                            "broker_id": {
+                                "type": "string",
+                                "example": "BRK-00012"
+                            },
+                            "broker_name": {
+                                "type": "string",
+                                "example": "PT Contoh Broker"
+                            },
+                            "email": {
+                                "type": "string",
+                                "example": "broker@example.com"
+                            },
+                            "api_key": {
+                                "type": "string",
+                                "example": "ab12cd34ef56..."
+                            },
+                            "secret_key": {
+                                "type": "string",
+                                "example": "d3f4a6b7c8e9..."
+                            }
+                        },
+                        "type": "object"
+                    }
+                },
+                "type": "object"
+            },
+            "BrokerListResponse": {
+                "properties": {
+                    "meta": {
+                        "$ref": "#/components/schemas/Meta"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BrokerPublic"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "ErrorMeta422": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/Meta"
+                    },
+                    {
+                        "properties": {
+                            "code": {
+                                "type": "integer",
+                                "example": 422
+                            },
+                            "status": {
+                                "type": "string",
+                                "example": "fail"
+                            },
+                            "message": {
+                                "type": "string",
+                                "example": "Validasi gagal"
+                            }
+                        },
+                        "type": "object"
+                    }
+                ]
+            },
+            "ErrorMeta500": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/Meta"
+                    },
+                    {
+                        "properties": {
+                            "code": {
+                                "type": "integer",
+                                "example": 500
+                            },
+                            "status": {
+                                "type": "string",
+                                "example": "error"
+                            },
+                            "message": {
+                                "type": "string",
+                                "example": "Terjadi kesalahan saat mendaftarkan broker."
+                            }
+                        },
+                        "type": "object"
+                    }
+                ]
+            }
+        },
         "securitySchemes": {
-            "basicAuth": {
+            "BasicAuth": {
                 "type": "http",
                 "scheme": "basic"
             },
-            "ApiKeyAuth": {
+            "XApiKey": {
                 "type": "apiKey",
+                "description": "API Key milik broker",
                 "name": "X-Api-Key",
                 "in": "header"
             },
-            "SecretKeyAuth": {
+            "XSecretKey": {
                 "type": "apiKey",
+                "description": "Secret Key milik broker",
                 "name": "X-Secret-Key",
                 "in": "header"
             }
@@ -828,8 +1004,12 @@
     },
     "tags": [
         {
-            "name": "Broker",
-            "description": "Broker"
+            "name": "Questionnaire Instances",
+            "description": "Ambil instance, submit jawaban, cek status, cancel"
+        },
+        {
+            "name": "Brokers",
+            "description": "Registrasi/login/list"
         }
     ]
 }

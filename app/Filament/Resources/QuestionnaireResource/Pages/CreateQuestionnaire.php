@@ -29,6 +29,12 @@ class CreateQuestionnaire extends CreateRecord
         }
     }
 
+
+    protected function shouldValidateFormBeforeAction(Action $action): bool
+    {
+        return $action->getName() !== 'preview';
+    }
+
     protected function getFormActions(): array
     {
         return [
@@ -42,14 +48,11 @@ class CreateQuestionnaire extends CreateRecord
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel('Close')
                 ->modalContent(function (): View {
-                    // Ambil state form saat ini (v3)
                     $state = $this->form?->getState() ?? $this->data ?? [];
 
-                    // Sesuaikan key sesuai schema-mu
                     $name = (string) ($state['questionnaire_name'] ?? '');
                     $description = (string) ($state['questionnaire_description'] ?? '');
 
-                    // Repeater pertanyaan (ubah ke key milikmu: questionnaire_json / question_list)
                     $questions = $state['questionnaire_json']
                         ?? $state['question_list']
                         ?? [];
@@ -67,5 +70,4 @@ class CreateQuestionnaire extends CreateRecord
                 }),
         ];
     }
-
 }

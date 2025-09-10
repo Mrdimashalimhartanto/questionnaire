@@ -4,9 +4,12 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateBrokerRequest;
+use App\Models\Broker;
 use App\Services\BrokerService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -14,9 +17,87 @@ use Throwable;
 
 class BrokerController extends Controller
 {
-    public function registerBroker(Request $request, BrokerService $brokerService)
+
+    /**
+     * Register broker baru.
+     *
+     * @OA\Post(
+     *   path="/api/v1/broker/register",
+     *   summary="Register Broker Baru",
+     *   description="Mendaftarkan broker baru. Jika berhasil mengembalikan broker_id, api_key, dan secret_key.",
+     *   tags={"Brokers"},
+     *   security={{"BasicAuth": {}}, {"XApiKey": {}}, {"XSecretKey": {}}},
+     *
+     *   @OA\RequestBody(
+     *     required=true,
+     *     @OA\JsonContent(
+     *       type="object",
+     *       required={"broker_name","email","password"},
+     *       @OA\Property(property="broker_name", type="string", example="PT Contoh Broker"),
+     *       @OA\Property(property="email", type="string", format="email", example="broker@example.com"),
+     *       @OA\Property(property="password", type="string", format="password", example="S3cureP@ss!")
+     *     )
+     *   ),
+     *
+     *   @OA\Response(
+     *     response=201,
+     *     description="Broker berhasil dibuat",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="meta", type="object",
+     *         @OA\Property(property="code", type="integer", example=201),
+     *         @OA\Property(property="status", type="string", example="success"),
+     *         @OA\Property(property="message", type="string", example="Broker berhasil didaftarkan")
+     *       ),
+     *       @OA\Property(property="data", type="object",
+     *         @OA\Property(property="id", type="integer", example=12),
+     *         @OA\Property(property="broker_id", type="string", example="BRK-00012"),
+     *         @OA\Property(property="broker_name", type="string", example="PT Contoh Broker"),
+     *         @OA\Property(property="email", type="string", example="broker@example.com"),
+     *         @OA\Property(property="api_key", type="string", example="ab12cd34ef56..."),
+     *         @OA\Property(property="secret_key", type="string", example="d3f4a6b7c8e9...")
+     *       )
+     *     )
+     *   ),
+     *
+     *   @OA\Response(
+     *     response=422,
+     *     description="Validasi gagal (misalnya email sudah dipakai)",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="meta", type="object",
+     *         @OA\Property(property="code", type="integer", example=422),
+     *         @OA\Property(property="status", type="string", example="fail"),
+     *         @OA\Property(property="message", type="string", example="Validasi gagal")
+     *       ),
+     *       @OA\Property(property="errors", type="object",
+     *         example={
+     *           "email": {"Email sudah terdaftar."},
+     *           "broker_name": {"broker_name, email, dan password wajib diisi."}
+     *         }
+     *       )
+     *     )
+     *   ),
+     *
+     *   @OA\Response(
+     *     response=500,
+     *     description="Server error",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="meta", type="object",
+     *         @OA\Property(property="code", type="integer", example=500),
+     *         @OA\Property(property="status", type="string", example="error"),
+     *         @OA\Property(property="message", type="string", example="Terjadi kesalahan saat mendaftarkan broker.")
+     *       )
+     *     )
+     *   )
+     * )
+     */
+
+
+    public function registerBroker(Request $request)
     {
-        // 1) VALIDASI MANUAL (agar tidak redirect HTML)
+        // 1) VALIDASI manual (biar JSON, tidak redirect)
         $validator = Validator::make($request->all(), [
             'broker_name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email:rfc,dns', 'max:191', 'unique:brokers,email'],
@@ -38,13 +119,65 @@ class BrokerController extends Controller
 
         // 2) NORMALISASI
         $payload = $validator->validated();
-        $payload['broker_name'] = trim($payload['broker_name']);
-        $payload['email'] = strtolower(trim($payload['email']));
+        $name = trim($payload['broker_name']);
+        $email = strtolower(trim($payload['email']));
+        $pass = (string) $payload['password'];
+
+        // 3) Validasi ringan (defensive)
+        if ($name === '' || $email === '' || $pass === '') {
+            return response()->json([
+                'meta' => [
+                    'code' => 422,
+                    'status' => 'fail',
+                    'message' => 'Validasi gagal',
+                ],
+                'errors' => ['general' => ['broker_name, email, dan password wajib diisi.']],
+            ], 422);
+        }
+
+        // 4) Validasi aplikasi: hindari hit DB berat (exists cepat)
+        if (Broker::where('email', $email)->exists()) {
+            return response()->json([
+                'meta' => [
+                    'code' => 422,
+                    'status' => 'fail',
+                    'message' => 'Validasi gagal',
+                ],
+                'errors' => ['email' => ['Email sudah terdaftar.']],
+            ], 422);
+        }
 
         try {
-            // 3) PROSES VIA SERVICE (di sana juga ada cek email + unique index guard)
-            $broker = $brokerService->create($payload);
+            // 5) Transaksi pembuatan broker
+            /** @var \App\Models\Broker $broker */
+            $broker = DB::transaction(function () use ($name, $email, $pass) {
+                $brokerId = $this->generateBrokerCode();           // BRK-00001, ...
+                $apiKey = $this->uniqueKeyHex(32, 'api_key');   // 32 hex chars
+                $secretKey = $this->uniqueKeyHex(64, 'secret_key'); // 64 hex chars
 
+                $broker = Broker::create([
+                    'broker_id' => $brokerId,
+                    'broker_name' => $name,
+                    'email' => $email,
+                    'password' => Hash::make($pass),
+                    'api_key' => $apiKey,
+                    'secret_key' => $secretKey,
+                ]);
+
+                // (opsional) assign role "Broker"
+                if (method_exists($broker, 'assignRole')) {
+                    try {
+                        $broker->assignRole('Broker');
+                    } catch (Throwable $e) {
+                        // jangan gagalkan pendaftaran hanya karena role gagal
+                        Log::warning('ASSIGN_ROLE_BROKER_FAILED', ['message' => $e->getMessage()]);
+                    }
+                }
+
+                return $broker;
+            });
+
+            // 6) Response sukses
             return response()->json([
                 'meta' => [
                     'code' => 201,
@@ -62,7 +195,7 @@ class BrokerController extends Controller
             ], 201);
 
         } catch (ValidationException $e) {
-            // 4) VALIDASI dari Service (email sudah ada)
+            // validasi tambahan (seandainya ada) — jarang kejadian karena kita handle sendiri
             return response()->json([
                 'meta' => [
                     'code' => 422,
@@ -73,7 +206,7 @@ class BrokerController extends Controller
             ], 422);
 
         } catch (QueryException $e) {
-            // 5) RACE CONDITION unique index (MySQL dup key 1062)
+            // Guard race condition (unique index dup key 1062)
             if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
                 return response()->json([
                     'meta' => [
@@ -104,5 +237,73 @@ class BrokerController extends Controller
                 ],
             ], 500);
         }
+    }
+
+
+    /**
+     * List broker (public fields).
+     *
+     * @OA\Get(
+     *   path="/api/v1/broker/list",
+     *   summary="List Brokers",
+     *   description="Mengembalikan daftar broker tanpa api_key/secret_key.",
+     *   tags={"Brokers"},
+     *   security={{"BasicAuth": {}}, {"XApiKey": {}}, {"XSecretKey": {}}},
+     *
+     *   @OA\Response(
+     *     response=200,
+     *     description="OK",
+     *     @OA\JsonContent(
+     *       type="array",
+     *       @OA\Items(
+     *         type="object",
+     *         @OA\Property(property="id", type="integer", example=12),
+     *         @OA\Property(property="broker_id", type="string", example="BRK-00012"),
+     *         @OA\Property(property="broker_name", type="string", example="PT Contoh Broker"),
+     *         @OA\Property(property="email", type="string", example="broker@example.com"),
+     *         @OA\Property(property="created_at", type="string", format="date-time", example="2025-09-09T12:34:56+07:00")
+     *       )
+     *     )
+     *   )
+     * )
+     */
+
+    public function list()
+    {
+        return Broker::query()
+            ->select(['id', 'broker_id', 'broker_name', 'email', 'created_at'])
+            ->latest('id')
+            ->get();
+    }
+
+
+    /**
+     * Generate broker code inkremental: BRK-00001, BRK-00002, ...
+     * (Pastikan ada unique index di kolom broker_id).
+     */
+    private function generateBrokerCode(): string
+    {
+        $latest = Broker::orderByDesc('id')->value('broker_id');
+
+        if ($latest && preg_match('/^BRK-(\d{5})$/', $latest, $m)) {
+            $num = (int) $m[1] + 1;
+        } else {
+            $num = 1;
+        }
+
+        return 'BRK-' . str_pad((string) $num, 5, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Generate token hex unik (aman) dan pastikan unik di DB.
+     * $length = jumlah karakter hex (genap).
+     */
+    private function uniqueKeyHex(int $length, string $column): string
+    {
+        do {
+            $token = bin2hex(random_bytes((int) ($length / 2)));
+        } while (Broker::where($column, $token)->exists());
+
+        return $token;
     }
 }

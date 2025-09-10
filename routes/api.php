@@ -20,7 +20,6 @@ Route::prefix('v1')->group(function () {
         Route::controller(BrokerController::class)->group(function () {
             Route::post('broker/register', 'registerBroker');
             Route::get('broker/list', 'list');
-            Route::post('broker/login', 'login');
         });
         Route::controller(PDFGeneratorController::class)->group(function () {
             Route::post('generator/pdf', 'generatePDF');

@@ -26,6 +26,8 @@ use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\FileUpload;
 use Illuminate\View\View;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Illuminate\Support\Str;
 
 class QuestionnaireResource extends Resource
 {
@@ -84,6 +86,7 @@ class QuestionnaireResource extends Resource
                                                     5 => 'Yes or No with other question',
                                                     6 => 'Question type with child question',
                                                     7 => 'Yes or No question with nested questionnaire',
+                                                    8 => 'Upload KTP',
                                                 ])
                                                 ->required()
                                                 ->reactive(),
@@ -132,10 +135,7 @@ class QuestionnaireResource extends Resource
                                                 ->minItems(2) // Minimal 2 pilihan untuk Multiple Choice
                                                 ->rules(fn($get) => $get('question_type') == 4 ? ['array', 'min:2'] : ['nullable']),
 
-
-
                                             // TODO: yes or no with other question perbarui logic buat logic untuk bagian ini, ketika milih yes atau no
-                                            // (opsional) kalau masih mau simpan preferensi default, boleh tetap ada:
                                             Select::make('yes_or_no_with_other_question')
                                                 ->label('For Answer (optional)')
                                                 ->helperText('Opsional: set default cabang yang akan ditampilkan saat preview/user memilih.')
@@ -189,49 +189,6 @@ class QuestionnaireResource extends Resource
                                                         ->nullable(),
                                                 ])->columns(1),
 
-                                            // Select::make('yes_or_no_with_other_question')
-                                            //     ->label('For Answer')
-                                            //     ->options([
-                                            //         'yes' => 'Yes',
-                                            //         'no' => 'No'
-                                            //     ])
-                                            //     ->reactive()
-                                            //     ->visible(fn($get) => $get('question_type') == 5)
-                                            //     ->required(fn($get) => $get('question_type') == 5),
-
-                                            // // Jika memilih "Yes"
-                                            // TextInput::make('question_additional')
-                                            //     ->placeholder('Add question additional')
-                                            //     ->required(fn($get) => $get('yes_or_no_with_other_question') === 'yes')
-                                            //     ->maxLength(1000)
-                                            //     ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'yes'),
-
-                                            // Select::make('question_additional_type')
-                                            //     ->label('Question Additional Type')
-                                            //     ->placeholder('Question Additional Type')
-                                            //     ->options([
-                                            //         'simple_text' => 'Simple Text',
-                                            //         'format_date' => 'Format Date',
-                                            //         'yes_or_no' => 'Yes Or No'
-                                            //     ])
-                                            //     ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'yes'),
-
-                                            // // Jika memilih "No"
-                                            // TextInput::make('question_additional_no')
-                                            //     ->placeholder('Add question additional (No)')
-                                            //     ->required(fn($get) => $get('yes_or_no_with_other_question') === 'no')
-                                            //     ->maxLength(1000)
-                                            //     ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'no'),
-
-                                            // Select::make('question_additional_type_no')
-                                            //     ->label('Question Additional Type (No)')
-                                            //     ->placeholder('Question Additional Type')
-                                            //     ->options([
-                                            //         'simple_text' => 'Simple Text',
-                                            //         'format_date' => 'Format Date',
-                                            //         'yes_or_no' => 'Yes Or No'
-                                            //     ])
-                                            //     ->visible(fn($get) => $get('yes_or_no_with_other_question') === 'no'),
                                             // yes or no with other question perbarui logic
 
                                             // TODO: pertanyaan no 6. Question type with child question JADI PR LANJUTKAN**
@@ -298,18 +255,48 @@ class QuestionnaireResource extends Resource
                                                         in_array(strtolower($get('for_answer_with_nested_questionnaire')), ['yes', 'no']) ||
                                                         $get('questionnaire_id') !== null
                                                     ))
-                                                ->helperText('Template questionnaire tambahan akan ditampilkan jika jawaban Yes atau No dipilih.')
-                                        ]),
+                                                ->helperText('Template questionnaire tambahan akan ditampilkan jika jawaban Yes atau No dipilih.'),
 
-                                    FileUpload::make('ktp_document')
-                                        ->label('Upload KTP')
-                                        ->directory('ktp_uploads')
-                                        ->image()
-                                        ->preserveFilenames()
-                                        ->maxSize(2048)
-                                        ->acceptedFileTypes(['image/jpeg', 'image/png'])
-                                        ->visible(fn($get) => $get('question_type') == 8)
-                                        ->helperText('Upload foto KTP (JPEG/PNG, max 2MB)'),
+                                            FileUpload::make('upload_ktp')
+                                                ->label('Upload KTP')
+                                                ->image()
+                                                ->imageEditor() // opsional, aktifkan editor bawaan
+                                                ->disk('public') // sesuaikan dengan config filesystems.php
+                                                ->visibility('public')
+                                                ->directory('ktp_uploads/' . now()->format('Y/m'))
+                                                ->preserveFilenames()
+                                                ->maxSize(4096) // KB = 4MB
+                                                ->acceptedFileTypes(['image/jpeg', 'image/png'])
+                                                ->helperText('Upload foto KTP (JPEG/PNG, max 4MB). Pastikan teks KTP terbaca.')
+                                                ->visible(fn(Get $get) => (int) $get('question_type') === 8)
+                                                ->required(fn(Get $get) => (int) $get('question_type') === 8)
+                                                // Nama file yang disimpan (opsional, biar rapi)
+                                                ->getUploadedFileNameForStorageUsing(function (TemporaryUploadedFile $file): string {
+                                                    $name = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+                                                    $safe = Str::slug($name);
+                                                    return $safe . '-' . Str::ulid() . '.' . $file->getClientOriginalExtension();
+                                                })
+                                                // Pastikan hanya didehydrate saat type=8 (biar field lain nggak ikut)
+                                                ->dehydrated(fn(Get $get) => (int) $get('question_type') === 8)
+                                                // Validasi tambahan dimensi (opsional tapi bagus untuk OCR)
+                                                ->rules([
+                                                    'image',
+                                                    'mimes:jpeg,jpg,png',
+                                                    'dimensions:min_width=600,min_height=400',
+                                                ])
+
+                                                // ========= Tambahan pengunci (tidak mengubah baris di atas) =========
+                                                // kunci interaksi (tidak bisa klik "Browse" / drag-drop di builder)
+                                                ->disabled()
+                                                // pastikan TIDAK tersimpan dari builder
+                                                ->dehydrated(false)
+                                                // matikan requirement di builder (override yang di atas)
+                                                ->required(false)
+                                                // hindari validasi di builder
+                                                ->rules(['nullable'])
+                                                // lapis ekstra supaya benar-benar non-clickable di UI
+                                                ->extraAttributes(['class' => 'pointer-events-none select-none']),
+                                        ]),
                                 ])
                         ])
                         ->columns(2)
@@ -321,6 +308,8 @@ class QuestionnaireResource extends Resource
 
             ]);
     }
+
+
 
     public static function table(Table $table): Table
     {

@@ -20,6 +20,53 @@ use Illuminate\Validation\ValidationException;
 class QuestionnaireInstanceController extends Controller
 {
 
+    /**
+     * Submit sebagian jawaban untuk sebuah QNR (endpoint internal/opsional).
+     *
+     * @OA\Post(
+     *   path="/api/v1/questionnaire-instances/{qnr_id}/answers",
+     *   summary="Submit partial answers for a questionnaire instance",
+     *   description="Menyimpan jawaban parsial untuk suatu instance (opsional jika dipakai oleh frontend internal).",
+     *   tags={"Questionnaire Instances"},
+     *   security={{"BasicAuth": {}},{"XApiKey": {}},{"XSecretKey": {}}},
+     *   @OA\Parameter(
+     *     name="qnr_id", in="path", required=true,
+     *     description="QNR ID instance questionnaire",
+     *     @OA\Schema(type="string", example="QNR-20240909-00001")
+     *   ),
+     *   @OA\RequestBody(
+     *     required=true,
+     *     @OA\JsonContent(
+     *       type="object",
+     *       required={"answers"},
+     *       @OA\Property(
+     *         property="answers",
+     *         type="object",
+     *         additionalProperties=true,
+     *         example={"q_1":"Ya","q_2":"Tidak","q_3":"2024-09-01"}
+     *       )
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=200, description="OK",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="success"),
+     *       @OA\Property(property="message", type="string", example="Berhasil menyimpan jawaban"),
+     *       @OA\Property(property="data", type="object", additionalProperties=true)
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=422, description="Validation Error",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="The given data was invalid."),
+     *       @OA\Property(property="errors", type="object", additionalProperties=true)
+     *     )
+     *   )
+     * )
+     */
     public function submitAnswer(SubmitAnswerRequest $request, string $qnr_id, AnswerService $answerService)
     {
         $answers = $request->validatedAnswer();
@@ -28,6 +75,59 @@ class QuestionnaireInstanceController extends Controller
     }
 
     // TODO: submit yang digunakan oleh frontend untuk jawab questionnaire nya
+
+    /**
+     * Submit jawaban final questionnaire (digunakan oleh frontend).
+     *
+     * @OA\Post(
+     *   path="/api/v1/create-answers",
+     *   summary="Submit questionnaire answers (final)",
+     *   description="Simpan jawaban final, kirim callback bila configured, dan kembalikan data jawaban.",
+     *   tags={"Questionnaire Instances"},
+     *   security={{"BasicAuth": {}},{"XApiKey": {}},{"XSecretKey": {}}},
+     *   @OA\RequestBody(
+     *     required=true,
+     *     @OA\JsonContent(
+     *       type="object",
+     *       required={"qnr_id","answers_json"},
+     *       @OA\Property(property="qnr_id", type="string", example="QNR-20240909-00001"),
+     *       @OA\Property(
+     *         property="answers_json",
+     *         type="object",
+     *         additionalProperties=true,
+     *         example={"q_1":"Ya","q_2":"Tidak","alamat":{"jalan":"Jln. Mawar No.1"}}
+     *       )
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=201, description="Created",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="success"),
+     *       @OA\Property(property="message", type="string", example="Jawaban berhasil disimpan"),
+     *       @OA\Property(property="data", type="object", additionalProperties=true)
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=422, description="Validation Error",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="Validasi gagal"),
+     *       @OA\Property(property="errors", type="object", additionalProperties=true)
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=500, description="Server Error",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="Something went wrong")
+     *     )
+     *   )
+     * )
+     */
+
     public function submitQuestionnaire(SubmitQuestionnaireRequest $request, QuestionnaireSubmissionService $service)
     {
         try {
@@ -97,6 +197,45 @@ class QuestionnaireInstanceController extends Controller
     }
 
 
+    /**
+     * Ambil instance questionnaire berdasarkan QNR ID.
+     *
+     * @OA\Get(
+     *   path="/api/v1/questionnaire-instances/{qnr_id}",
+     *   summary="Get Questionnaire Instance by QNR ID",
+     *   tags={"Questionnaire Instances"},
+     *   security={{"BasicAuth": {}},{"XApiKey": {}},{"XSecretKey": {}}},
+     *   @OA\Parameter(
+     *     name="qnr_id", in="path", required=true,
+     *     @OA\Schema(type="string", example="QNR-20240909-00001")
+     *   ),
+     *   @OA\Response(
+     *     response=200, description="OK",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="success"),
+     *       @OA\Property(property="message", type="string", example="Instance loaded"),
+     *       @OA\Property(property="data", type="object", additionalProperties=true)
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=404, description="Not Found",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="Instance tidak ditemukan.")
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=500, description="Server Error",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="Something went wrong")
+     *     )
+     *   )
+     * )
+     */
     public function getQuestionnaireId(string $qnr_id, QuestionnaireInstanceService $service)
     {
         try {
@@ -120,6 +259,51 @@ class QuestionnaireInstanceController extends Controller
     }
 
 
+    /**
+     * Batalkan questionnaire instance atau update cancel reason jika sudah answered.
+     *
+     * @OA\Post(
+     *   path="/api/v1/cancel-questionnaire/cancel/{qnr_id}",
+     *   summary="Cancel questionnaire instance",
+     *   tags={"Questionnaire Instances"},
+     *   security={{"BasicAuth": {}},{"XApiKey": {}},{"XSecretKey": {}}},
+     *   @OA\Parameter(name="qnr_id", in="path", required=true,
+     *     @OA\Schema(type="string", example="QNR-20240909-00001")
+     *   ),
+     *   @OA\RequestBody(
+     *     required=true,
+     *     @OA\JsonContent(
+     *       type="object",
+     *       required={"cancel_reason"},
+     *       @OA\Property(property="cancel_reason", type="string", example="User requested cancel")
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=200, description="OK",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="success"),
+     *       @OA\Property(property="message", type="string", example="Questionnaire cancelled successfully.")
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=404, description="Not Found",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="Questionnaire not found.")
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=500, description="Server Error",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="Something went wrong")
+     *     )
+     *   )
+     * )
+     */
     public function cancel(CancelQuestionnaireRequest $request, string $qnr_id, QuestionnaireCancellationService $service)
     {
         try {
@@ -145,6 +329,43 @@ class QuestionnaireInstanceController extends Controller
     }
 
 
+    /**
+     * Ambil status terbaru untuk sebuah QNR.
+     *
+     * @OA\Get(
+     *   path="/api/v1/status-questionnaire/status/{qnr_id}",
+     *   summary="Get current status of a questionnaire instance",
+     *   tags={"Questionnaire Instances"},
+     *   security={{"BasicAuth": {}},{"XApiKey": {}},{"XSecretKey": {}}},
+     *   @OA\Parameter(name="qnr_id", in="path", required=true,
+     *     @OA\Schema(type="string", example="QNR-20240909-00001")
+     *   ),
+     *   @OA\Response(
+     *     response=200, description="OK",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="success"),
+     *       @OA\Property(property="status_poin", type="string", example="answered")
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=404, description="Not Found",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="Questionnaire not found.")
+     *     )
+     *   ),
+     *   @OA\Response(
+     *     response=500, description="Server Error",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="Something went wrong")
+     *     )
+     *   )
+     * )
+     */
     public function getStatus(string $qnr_id, QuestionnaireStatusService $service)
     {
         try {

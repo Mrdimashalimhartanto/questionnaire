@@ -50,6 +50,7 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::hex("#0C8160"),
             ])
             ->sidebarCollapsibleOnDesktop()
+            ->renderHook('panels::body.end', fn() => new HtmlString(view('components.network-monitor')))
             ->sidebarWidth('20rem')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')

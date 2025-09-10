@@ -89,6 +89,8 @@ class QuestionnaireResource extends Resource
                                                 7 => 'Yes or No question with nested questionnaire',
                                                 8 => 'Upload KTP',
                                             ])
+                                            ->placeholder('Select an Option')
+                                            ->preload()
                                             ->required()
                                             ->reactive()
                                             ->native(false),
