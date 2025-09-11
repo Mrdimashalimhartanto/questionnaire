@@ -313,6 +313,225 @@
                 ]
             }
         },
+        "/api/v1/pdf/generate": {
+            "post": {
+                "tags": [
+                    "PDF"
+                ],
+                "summary": "Generate PDF untuk hasil questionnaire",
+                "description": "Membuat file PDF berdasarkan questionnaire instance (qnr_id) dan mengembalikan nama file serta base64 konten PDF.",
+                "operationId": "generateQuestionnairePdf",
+                "parameters": [
+                    {
+                        "name": "X-Api-Key",
+                        "in": "header",
+                        "description": "API Key milik broker",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Secret-Key",
+                        "in": "header",
+                        "description": "Secret Key milik broker",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "qnr_id",
+                                    "file_name"
+                                ],
+                                "properties": {
+                                    "qnr_id": {
+                                        "description": "ID instance questionnaire",
+                                        "type": "string",
+                                        "example": "QNR-00001"
+                                    },
+                                    "file_name": {
+                                        "description": "Nama file tanpa ekstensi .pdf",
+                                        "type": "string",
+                                        "example": "questionnaire_result_00001"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "PDF berhasil dibuat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "code": {
+                                            "type": "integer",
+                                            "example": 200
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "PDF berhasil dibuat"
+                                        },
+                                        "file_name": {
+                                            "type": "string",
+                                            "example": "questionnaire_result_00001.pdf"
+                                        },
+                                        "base64_pdf": {
+                                            "type": "string",
+                                            "example": "JVBERi0xLjQKJYGBgYEK...=="
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data questionnaire atau jawaban tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "code": {
+                                            "type": "integer",
+                                            "example": 404
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Questionnaire data not found."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Gagal generate PDF",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "code": {
+                                            "type": "integer",
+                                            "example": 500
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Gagal generate PDF: detail error"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "XApiKey": [],
+                        "XSecretKey": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/pdf/{qnr_id}/download": {
+            "get": {
+                "tags": [
+                    "PDF"
+                ],
+                "summary": "Download PDF hasil questionnaire",
+                "description": "Mengunduh file PDF untuk questionnaire berdasarkan QNR ID. Jika query file_name disediakan, sistem akan mengambil file sesuai nama; jika tidak, sistem akan mencari file yang mengandung QNR ID di nama file.",
+                "operationId": "downloadQuestionnairePdf",
+                "parameters": [
+                    {
+                        "name": "qnr_id",
+                        "in": "path",
+                        "description": "ID instance questionnaire (QNR ID)",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "QNR-00001"
+                    },
+                    {
+                        "name": "file_name",
+                        "in": "query",
+                        "description": "Nama file tanpa ekstensi .pdf (opsional). Jika diisi, sistem akan langsung mencari file spesifik ini.",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "questionnaire_result_00001"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Sukses - file PDF dikembalikan sebagai binary stream",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "QNR ID atau file PDF tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "code": {
+                                            "type": "integer",
+                                            "example": 404
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "example": "error"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "PDF file tidak ditemukan untuk QNR ID: QNR-00001."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "XApiKey": [],
+                        "XSecretKey": []
+                    }
+                ]
+            }
+        },
         "/api/v1/questionnaire-instances/{qnr_id}/answers": {
             "post": {
                 "tags": [
@@ -1181,6 +1400,10 @@
         {
             "name": "Brokers",
             "description": "Registrasi/login/list"
+        },
+        {
+            "name": "PDF",
+            "description": "Generate & download PDF"
         }
     ]
 }

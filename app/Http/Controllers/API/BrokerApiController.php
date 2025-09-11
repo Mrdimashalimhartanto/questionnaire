@@ -43,7 +43,7 @@ class BrokerApiController extends Controller
                 'errors' => $e->errors(),
             ], 422);
 
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // semua error lain → log + balas 500
             LogHelper::logQuestionnaireChange(
                 questionnaireIdOrCode: null,

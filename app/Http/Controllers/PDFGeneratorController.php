@@ -10,9 +10,81 @@ use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Annotations as OA;
 
 class PDFGeneratorController extends Controller
 {
+
+    /**
+     * @OA\Post(
+     *   path="/api/v1/pdf/generate",
+     *   tags={"PDF"},
+     *   operationId="generateQuestionnairePdf",
+     *   summary="Generate PDF untuk hasil questionnaire",
+     *   description="Membuat file PDF berdasarkan questionnaire instance (qnr_id) dan mengembalikan nama file serta base64 konten PDF.",
+     *   security={{"XApiKey": {}, "XSecretKey": {}}},
+     *
+     *   @OA\RequestBody(
+     *     required=true,
+     *     @OA\JsonContent(
+     *       type="object",
+     *       required={"qnr_id","file_name"},
+     *       @OA\Property(property="qnr_id", type="string", example="QNR-00001", description="ID instance questionnaire"),
+     *       @OA\Property(property="file_name", type="string", example="questionnaire_result_00001", description="Nama file tanpa ekstensi .pdf")
+     *     )
+     *   ),
+     *
+     *   @OA\Response(
+     *     response=200,
+     *     description="PDF berhasil dibuat",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="code", type="integer", example=200),
+     *       @OA\Property(property="status", type="string", example="success"),
+     *       @OA\Property(property="message", type="string", example="PDF berhasil dibuat"),
+     *       @OA\Property(property="file_name", type="string", example="questionnaire_result_00001.pdf"),
+     *       @OA\Property(property="base64_pdf", type="string", example="JVBERi0xLjQKJYGBgYEK...==")
+     *     )
+     *   ),
+     *
+     *   @OA\Response(
+     *     response=404,
+     *     description="Data questionnaire atau jawaban tidak ditemukan",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="code", type="integer", example=404),
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="Questionnaire data not found.")
+     *     )
+     *   ),
+     *
+     *   @OA\Response(
+     *     response=500,
+     *     description="Gagal generate PDF",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="code", type="integer", example=500),
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="Gagal generate PDF: detail error")
+     *     )
+     *   ),
+     *
+     *   @OA\Parameter(
+     *     name="X-Api-Key",
+     *     in="header",
+     *     required=true,
+     *     description="API Key milik broker",
+     *     @OA\Schema(type="string")
+     *   ),
+     *   @OA\Parameter(
+     *     name="X-Secret-Key",
+     *     in="header",
+     *     required=true,
+     *     description="Secret Key milik broker",
+     *     @OA\Schema(type="string")
+     *   )
+     * )
+     */
     public function generatePDF(Request $request)
     {
         $request->validate([
@@ -88,6 +160,53 @@ class PDFGeneratorController extends Controller
     }
 
 
+    /**
+     * @OA\Get(
+     *   path="/api/v1/pdf/{qnr_id}/download",
+     *   tags={"PDF"},
+     *   operationId="downloadQuestionnairePdf",
+     *   summary="Download PDF hasil questionnaire",
+     *   description="Mengunduh file PDF untuk questionnaire berdasarkan QNR ID. Jika query file_name disediakan, sistem akan mengambil file sesuai nama; jika tidak, sistem akan mencari file yang mengandung QNR ID di nama file.",
+     *   security={{"XApiKey": {}, "XSecretKey": {}}},
+     *
+     *   @OA\Parameter(
+     *     name="qnr_id",
+     *     in="path",
+     *     required=true,
+     *     description="ID instance questionnaire (QNR ID)",
+     *     @OA\Schema(type="string"),
+     *     example="QNR-00001"
+     *   ),
+     *   @OA\Parameter(
+     *     name="file_name",
+     *     in="query",
+     *     required=false,
+     *     description="Nama file tanpa ekstensi .pdf (opsional). Jika diisi, sistem akan langsung mencari file spesifik ini.",
+     *     @OA\Schema(type="string"),
+     *     example="questionnaire_result_00001"
+     *   ),
+     *
+     *   @OA\Response(
+     *     response=200,
+     *     description="Sukses - file PDF dikembalikan sebagai binary stream",
+     *     @OA\MediaType(
+     *       mediaType="application/pdf",
+     *       @OA\Schema(type="string", format="binary")
+     *     )
+     *   ),
+     *
+     *   @OA\Response(
+     *     response=404,
+     *     description="QNR ID atau file PDF tidak ditemukan",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="code", type="integer", example=404),
+     *       @OA\Property(property="status", type="string", example="error"),
+     *       @OA\Property(property="message", type="string", example="PDF file tidak ditemukan untuk QNR ID: QNR-00001.")
+     *     )
+     *   )
+     * )
+     */
     public function downloadPDF(Request $request, $qnr_id)
     {
         // Cek apakah QNR ID valid dan ada di database
