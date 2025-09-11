@@ -23,7 +23,7 @@ class QuestionnaireInstanceStatsOverviewWidget extends BaseWidget
 
         return [
             Stat::make('Total Questionnaire', $countQuestionnaire)->icon('heroicon-s-book-open')
-                ->progress(100)
+                ->progress(10)
                 ->progressBarColor('success')
                 ->iconBackgroundColor('success')
                 ->chartColor('success')
