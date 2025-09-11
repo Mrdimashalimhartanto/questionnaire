@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\DB;
 
 class BrokerQuestionnaireService
 {
+    /**
+     * Ambil semua template yang pernah dibuat broker (opsional, kalau kamu pakai).
+     * Return: collection of mapped rows.
+     */
     public function getAllTemplates($broker)
     {
         $templates = DB::table('broker_questionnaires')
@@ -32,6 +36,10 @@ class BrokerQuestionnaireService
         });
     }
 
+    /**
+     * Ambil daftar questionnaire instance milik broker.
+     * Return: array ['empty'=>bool,'message'=>string,'data'=>array]
+     */
     public function listByBroker($broker)
     {
         $questionnaires = $broker->questionnaireInstances()

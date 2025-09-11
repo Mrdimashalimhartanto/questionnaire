@@ -24,6 +24,7 @@ class AuthenticateBroker
         if (!$apiKey || !$secretKey) {
             return response()->json([
                 'code' => 401,
+                'status' => 'Unauthorized',
                 'message' => 'API Key and Secret Key are required',
             ], 401);
         }

@@ -23,6 +23,115 @@
         }
     ],
     "paths": {
+        "/api/v1/broker/questionnaire-broker": {
+            "get": {
+                "tags": [
+                    "Brokers"
+                ],
+                "summary": "List questionnaire milik broker yang terautentikasi",
+                "description": "Mengembalikan daftar questionnaire milik broker berdasarkan kredensial X-Api-Key dan X-Secret-Key pada header.",
+                "operationId": "listQuestionnaireByBroker",
+                "parameters": [
+                    {
+                        "name": "X-Api-Key",
+                        "in": "header",
+                        "description": "API Key milik broker",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Secret-Key",
+                        "in": "header",
+                        "description": "Secret Key milik broker",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Sukses (data ada atau kosong)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ListByBrokerSuccessFull"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ListByBrokerSuccessEmpty"
+                                        }
+                                    ]
+                                },
+                                "examples": {
+                                    "success_full": {
+                                        "summary": "Contoh sukses dengan data",
+                                        "value": {
+                                            "code": 200,
+                                            "status": "success",
+                                            "message": "Daftar questionnaire milik broker berhasil diambil",
+                                            "data": {
+                                                "broker_id": 12,
+                                                "broker_name": "PT Contoh Broker",
+                                                "questionnaires": [
+                                                    {
+                                                        "qnr_id": "QNR-00001",
+                                                        "questionnaire_name": "Ciputra Life - Health Questionnaire",
+                                                        "questionnaire_description": "Screening awal untuk produk A",
+                                                        "questionnaire_json": {
+                                                            "questions": []
+                                                        },
+                                                        "created_at": "2025-08-28 10:21:33"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "success_empty": {
+                                        "summary": "Contoh sukses tapi kosong",
+                                        "value": {
+                                            "code": 200,
+                                            "status": "success",
+                                            "message": "X-Api-Key & X-Secret-Key sudah sesuai tapi broker ini belum memiliki questionnaire",
+                                            "data": []
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (header salah/kurang)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnauthorizedError"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Kesalahan server",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServerError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "XApiKey": [],
+                        "XSecretKey": []
+                    }
+                ]
+            }
+        },
         "/api/v1/broker/register": {
             "post": {
                 "tags": [
@@ -186,65 +295,6 @@
                                         }
                                     },
                                     "type": "object"
-                                }
-                            }
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "BasicAuth": []
-                    },
-                    {
-                        "XApiKey": []
-                    },
-                    {
-                        "XSecretKey": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/broker/list": {
-            "get": {
-                "tags": [
-                    "Brokers"
-                ],
-                "summary": "List Brokers",
-                "description": "Mengembalikan daftar broker tanpa api_key/secret_key.",
-                "operationId": "bade21cf331eaab89b52830ed08e6b2b",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "properties": {
-                                            "id": {
-                                                "type": "integer",
-                                                "example": 12
-                                            },
-                                            "broker_id": {
-                                                "type": "string",
-                                                "example": "BRK-00012"
-                                            },
-                                            "broker_name": {
-                                                "type": "string",
-                                                "example": "PT Contoh Broker"
-                                            },
-                                            "email": {
-                                                "type": "string",
-                                                "example": "broker@example.com"
-                                            },
-                                            "created_at": {
-                                                "type": "string",
-                                                "format": "date-time",
-                                                "example": "2025-09-09T12:34:56+07:00"
-                                            }
-                                        },
-                                        "type": "object"
-                                    }
                                 }
                             }
                         }
@@ -981,6 +1031,127 @@
                         "type": "object"
                     }
                 ]
+            },
+            "QuestionnaireItem": {
+                "properties": {
+                    "qnr_id": {
+                        "type": "string",
+                        "example": "QNR-00001"
+                    },
+                    "questionnaire_name": {
+                        "type": "string",
+                        "example": "Ciputra Life - Health Questionnaire"
+                    },
+                    "questionnaire_description": {
+                        "type": "string",
+                        "example": "Screening awal untuk produk A"
+                    },
+                    "questionnaire_json": {
+                        "type": "object",
+                        "example": {
+                            "questions": []
+                        }
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "example": "2025-08-28 10:21:33"
+                    }
+                },
+                "type": "object"
+            },
+            "BrokerQuestionnaireData": {
+                "properties": {
+                    "broker_id": {
+                        "type": "integer",
+                        "example": 12
+                    },
+                    "broker_name": {
+                        "type": "string",
+                        "example": "PT Contoh Broker"
+                    },
+                    "questionnaires": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/QuestionnaireItem"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "ListByBrokerSuccessFull": {
+                "properties": {
+                    "code": {
+                        "type": "integer",
+                        "example": 200
+                    },
+                    "status": {
+                        "type": "string",
+                        "example": "success"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Daftar questionnaire milik broker berhasil diambil"
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/BrokerQuestionnaireData"
+                    }
+                },
+                "type": "object"
+            },
+            "ListByBrokerSuccessEmpty": {
+                "properties": {
+                    "code": {
+                        "type": "integer",
+                        "example": 200
+                    },
+                    "status": {
+                        "type": "string",
+                        "example": "success"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "X-Api-Key & X-Secret-Key sudah sesuai tapi broker ini belum memiliki questionnaire"
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {}
+                    }
+                },
+                "type": "object"
+            },
+            "UnauthorizedError": {
+                "properties": {
+                    "code": {
+                        "type": "integer",
+                        "example": 401
+                    },
+                    "status": {
+                        "type": "string",
+                        "example": "unauthorized"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Invalid API credentials."
+                    }
+                },
+                "type": "object"
+            },
+            "ServerError": {
+                "properties": {
+                    "code": {
+                        "type": "integer",
+                        "example": 500
+                    },
+                    "status": {
+                        "type": "string",
+                        "example": "error"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Terjadi kesalahan pada server"
+                    }
+                },
+                "type": "object"
             }
         },
         "securitySchemes": {

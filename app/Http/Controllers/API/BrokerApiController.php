@@ -14,6 +14,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
+use Throwable;
+use OpenApi\Annotations as OA;
+
 
 class BrokerApiController extends Controller
 {
@@ -74,24 +77,127 @@ class BrokerApiController extends Controller
     }
 
 
+
+
+    /**
+     * @OA\Get(
+     *   path="/api/v1/broker/questionnaire-broker",
+     *   tags={"Brokers"},
+     *   operationId="listQuestionnaireByBroker",
+     *   summary="List questionnaire milik broker yang terautentikasi",
+     *   description="Mengembalikan daftar questionnaire milik broker berdasarkan kredensial X-Api-Key dan X-Secret-Key pada header.",
+     *   security={{"XApiKey": {}, "XSecretKey": {}}},
+     *
+     *   @OA\Response(
+     *     response=200,
+     *     description="Sukses (data ada atau kosong)",
+     *     @OA\MediaType(
+     *       mediaType="application/json",
+     *       @OA\Schema(
+     *         oneOf={
+     *           @OA\Schema(ref="#/components/schemas/ListByBrokerSuccessFull"),
+     *           @OA\Schema(ref="#/components/schemas/ListByBrokerSuccessEmpty")
+     *         }
+     *       ),
+     *       @OA\Examples(
+     *         example="success_full",
+     *         summary="Contoh sukses dengan data",
+     *         value={
+     *           "code":200,
+     *           "status":"success",
+     *           "message":"Daftar questionnaire milik broker berhasil diambil",
+     *           "data":{
+     *             "broker_id":12,
+     *             "broker_name":"PT Contoh Broker",
+     *             "questionnaires":{
+     *               {
+     *                 "qnr_id":"QNR-00001",
+     *                 "questionnaire_name":"Ciputra Life - Health Questionnaire",
+     *                 "questionnaire_description":"Screening awal untuk produk A",
+     *                 "questionnaire_json":{"questions":{}},
+     *                 "created_at":"2025-08-28 10:21:33"
+     *               }
+     *             }
+     *           }
+     *         }
+     *       ),
+     *       @OA\Examples(
+     *         example="success_empty",
+     *         summary="Contoh sukses tapi kosong",
+     *         value={
+     *           "code":200,
+     *           "status":"success",
+     *           "message":"X-Api-Key & X-Secret-Key sudah sesuai tapi broker ini belum memiliki questionnaire",
+     *           "data":{}
+     *         }
+     *       )
+     *     )
+     *   ),
+     *
+     *   @OA\Response(
+     *     response=401,
+     *     description="Unauthorized (header salah/kurang)",
+     *     @OA\JsonContent(ref="#/components/schemas/UnauthorizedError")
+     *   ),
+     *   @OA\Response(
+     *     response=500,
+     *     description="Kesalahan server",
+     *     @OA\JsonContent(ref="#/components/schemas/ServerError")
+     *   ),
+     *
+     *   @OA\Parameter(
+     *     name="X-Api-Key",
+     *     in="header",
+     *     required=true,
+     *     description="API Key milik broker",
+     *     @OA\Schema(type="string")
+     *   ),
+     *   @OA\Parameter(
+     *     name="X-Secret-Key",
+     *     in="header",
+     *     required=true,
+     *     description="Secret Key milik broker",
+     *     @OA\Schema(type="string")
+     *   )
+     * )
+     */
+
     public function listByBroker(Request $request, BrokerQuestionnaireService $service)
     {
-        $broker = $request->get('broker');
+        try {
+            $broker = $request->get('broker');
 
-        $result = $service->listByBroker($broker);
+            $result = $service->listByBroker($broker);
 
-        if ($result['empty']) {
+            if ($result['empty']) {
+                return response()->json([
+                    'code' => 200,
+                    'status' => 'success',
+                    'message' => $result['message'],
+                    'data' => [],
+                ], 200);
+            }
+
+            // Versi standar JSON:
             return response()->json([
                 'code' => 200,
                 'status' => 'success',
-                'message' => $result['message'],
-                'data' => [],
+                'message' => 'Daftar questionnaire milik broker berhasil diambil',
+                'data' => $result['data'],
             ], 200);
-        }
 
-        return ResponseFormatter::success(
-            data: $result['data'],
-            message: 'Daftar questionnaire milik broker berhasil diambil'
-        );
+        } catch (Throwable $e) {
+            Log::error('listByBroker_error', [
+                'msg' => $e->getMessage(),
+                'line' => $e->getLine(),
+                'file' => $e->getFile(),
+            ]);
+
+            return response()->json([
+                'code' => 500,
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan pada server',
+            ], 500);
+        }
     }
 }

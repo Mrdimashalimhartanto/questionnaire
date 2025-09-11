@@ -124,6 +124,62 @@ use OpenApi\Annotations as OA;
  *         @OA\Property(property="message", type="string", example="Terjadi kesalahan saat mendaftarkan broker.")
  *       )
  *     }
+ *   ),
+ *
+ *   @OA\Schema(
+ *     schema="QuestionnaireItem",
+ *     type="object",
+ *     @OA\Property(property="qnr_id", type="string", example="QNR-00001"),
+ *     @OA\Property(property="questionnaire_name", type="string", example="Ciputra Life - Health Questionnaire"),
+ *     @OA\Property(property="questionnaire_description", type="string", example="Screening awal untuk produk A"),
+ *     @OA\Property(property="questionnaire_json", type="object", example={"questions": {}}),
+ *     @OA\Property(property="created_at", type="string", example="2025-08-28 10:21:33")
+ *   ),
+ *
+ *   @OA\Schema(
+ *     schema="BrokerQuestionnaireData",
+ *     type="object",
+ *     @OA\Property(property="broker_id", type="integer", example=12),
+ *     @OA\Property(property="broker_name", type="string", example="PT Contoh Broker"),
+ *     @OA\Property(
+ *       property="questionnaires",
+ *       type="array",
+ *       @OA\Items(ref="#/components/schemas/QuestionnaireItem")
+ *     )
+ *   ),
+ *
+ *   @OA\Schema(
+ *     schema="ListByBrokerSuccessFull",
+ *     type="object",
+ *     @OA\Property(property="code", type="integer", example=200),
+ *     @OA\Property(property="status", type="string", example="success"),
+ *     @OA\Property(property="message", type="string", example="Daftar questionnaire milik broker berhasil diambil"),
+ *     @OA\Property(property="data", ref="#/components/schemas/BrokerQuestionnaireData")
+ *   ),
+ *
+ *   @OA\Schema(
+ *     schema="ListByBrokerSuccessEmpty",
+ *     type="object",
+ *     @OA\Property(property="code", type="integer", example=200),
+ *     @OA\Property(property="status", type="string", example="success"),
+ *     @OA\Property(property="message", type="string", example="X-Api-Key & X-Secret-Key sudah sesuai tapi broker ini belum memiliki questionnaire"),
+ *     @OA\Property(property="data", type="array", @OA\Items())
+ *   ),
+ *
+ *   @OA\Schema(
+ *     schema="UnauthorizedError",
+ *     type="object",
+ *     @OA\Property(property="code", type="integer", example=401),
+ *     @OA\Property(property="status", type="string", example="unauthorized"),
+ *     @OA\Property(property="message", type="string", example="Invalid API credentials.")
+ *   ),
+ *
+ *   @OA\Schema(
+ *     schema="ServerError",
+ *     type="object",
+ *     @OA\Property(property="code", type="integer", example=500),
+ *     @OA\Property(property="status", type="string", example="error"),
+ *     @OA\Property(property="message", type="string", example="Terjadi kesalahan pada server")
  *   )
  * )
  */
