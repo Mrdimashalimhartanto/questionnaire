@@ -20,6 +20,8 @@ class AuthenticateBroker
         $apiKey = $request->header('X-Api-Key');
         $secretKey = $request->header('X-Secret-Key');
 
+        dd($apiKey);
+
         // ✅ Validasi jika header tidak dikirim
         if (!$apiKey || !$secretKey) {
             return response()->json([
