@@ -52,6 +52,9 @@ class User extends Authenticatable implements FilamentUser
         'two_factor_secret',
     ];
 
+    // Pastikan guard untuk Spatie
+    protected $guard_name = 'web';
+
     /**
      * The accessors to append to the model's array form.
      *
@@ -81,6 +84,9 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return true;
+        // izinkan Super Admin atau apapun kriteria kamu
+        return $this->hasRole('super_admin'); // nama role sesuai yang kamu set
+        // Atau kalau mau longgar sementara:
+        // return true;
     }
 }
