@@ -58,10 +58,10 @@ Route::prefix('v1')->group(function () {
         });
     });
 
-
+    
     Route::middleware('auth.basic')->group(function (): void {
         Route::controller(PDFGeneratorController::class)->group(function (): void {
-            Route::post('generator/pdf', 'generatePDF');
+            Route::post('generator/pdf', 'generatePDF'); 
         });
 
         Route::controller(KtpOcrController::class)->group(function (): void {
@@ -69,16 +69,10 @@ Route::prefix('v1')->group(function () {
         });
     });
 
-
-    Route::controller(PDFGeneratorController::class)->group(function (): void {
-        Route::get('generator/pdf/download/{qnr_id}', 'downloadPDFPublic')
-            ->name('pdf.download.public')
-            ->middleware('signed'); // ✅ pakai signed URL agar tetap aman
-    });
-
+    Route::get('generator/pdf/download/{qnr_id}', [PDFGeneratorController::class, 'downloadPDF']);
     Route::post('register/broker', [BrokerController::class, 'registerBroker']);
 
-
+    
     Route::post('callbacks', [CallbackController::class, 'store'])->middleware('callback.secret');
     Route::get('callbacks', [CallbackController::class, 'index']);
     Route::get('callbacks/{id}', [CallbackController::class, 'show']);
