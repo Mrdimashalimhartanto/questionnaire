@@ -288,81 +288,12 @@ class BrokerController extends Controller
      *   per_page : int 1..100 (default 15)
      */
 
-    public function listQuestionnaires(Request $request)
+    public function listQuestionnaires()
     {
-        /** @var \App\Models\Broker $broker */
-        $broker = $request->attributes->get('broker');
-
-        try {
-            $validated = Validator::make($request->all(), [
-                'q' => ['nullable', 'string'],
-                'status' => ['nullable', 'string', 'in:draft,published,archived,active,inactive'],
-                'sort' => ['nullable', 'in:latest,oldest'],
-                'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
-            ])->validate();
-
-            $query = Questionnaire::query()
-                ->select('questionnaires.*')
-                ->join('broker_questionnaires as bq', 'bq.questionnaire_id', '=', 'questionnaires.id')
-                ->where('bq.broker_id', $broker->id);
-
-            if (!empty($validated['q'])) {
-                $q = trim($validated['q']);
-                $query->where(function ($sub) use ($q) {
-                    $sub->where('questionnaires.title', 'like', "%{$q}%")
-                        ->orWhere('questionnaires.code', 'like', "%{$q}%")
-                        ->orWhere('questionnaires.description', 'like', "%{$q}%");
-                });
-            }
-
-            if (!empty($validated['status'])) {
-                $query->where('questionnaires.status', $validated['status']);
-            }
-
-            $sort = $validated['sort'] ?? 'latest';
-            if ($sort === 'oldest') {
-                $query->orderBy('questionnaires.updated_at', 'asc');
-            } else {
-                $query->orderBy('questionnaires.updated_at', 'desc');
-            }
-
-            $perPage = (int) ($validated['per_page'] ?? 15);
-            $paginated = $query->paginate($perPage)->appends($validated);
-
-            return response()->json([
-                'meta' => [
-                    'code' => 200,
-                    'status' => 'success',
-                    'message' => 'List questionnaires by broker',
-                    'pagination' => [
-                        'total' => $paginated->total(),
-                        'per_page' => $paginated->perPage(),
-                        'current_page' => $paginated->currentPage(),
-                        'last_page' => $paginated->lastPage(),
-                    ],
-                ],
-                'data' => $paginated->items(),
-            ], 200);
-
-        } catch (ValidationException $e) {
-            return response()->json([
-                'meta' => [
-                    'code' => 422,
-                    'status' => 'fail',
-                    'message' => 'Validation failed',
-                ],
-                'errors' => $e->errors(),
-            ], 422);
-        } catch (Throwable $e) {
-            // log sesuai helper kamu bila perlu
-            return response()->json([
-                'meta' => [
-                    'code' => 500,
-                    'status' => 'error',
-                    'message' => 'Internal server error',
-                ],
-            ], 500);
-        }
+        return Broker::query()
+            ->select(['id', 'broker_id', 'broker_name', 'email', 'created_at'])
+            ->latest('id')
+            ->get();
     }
 
     /**
