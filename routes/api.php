@@ -58,39 +58,27 @@ Route::prefix('v1')->group(function () {
         });
     });
 
-    /**
-     * ========================
-     * ADMIN / INTERNAL (Opsi)
-     * ========================
-     * Proteksi dengan Basic Auth sekali (tidak maintain session).
-     * Cocok untuk tool internal seperti generate/download PDF, OCR, dsb.
-     */
+
     Route::middleware('auth.basic')->group(function (): void {
         Route::controller(PDFGeneratorController::class)->group(function (): void {
-            Route::post('generator/pdf', 'generatePDF');                   // <-- Basic Auth
-            Route::get('generator/pdf/download/{qnr_id}', 'downloadPDF');  // <-- Basic Auth
+            Route::post('generator/pdf', 'generatePDF');
         });
 
         Route::controller(KtpOcrController::class)->group(function (): void {
-            Route::post('ocr/ktp', 'upload'); // <-- Basic Auth
+            Route::post('ocr/ktp', 'upload');
         });
+    });
 
-        // Jika ini admin only:
-        // Route::controller(BrokerController::class)->group(function (): void {
-        //     Route::post('broker/register', 'registerBroker');   // <-- Basic Auth
-        //     Route::get('broker/list', 'listQuestionnaires');    // <-- Basic Auth
-        // });
+
+    Route::controller(PDFGeneratorController::class)->group(function (): void {
+        Route::get('generator/pdf/download/{qnr_id}', 'downloadPDFPublic')
+            ->name('pdf.download.public')
+            ->middleware('signed'); // ✅ pakai signed URL agar tetap aman
     });
 
     Route::post('register/broker', [BrokerController::class, 'registerBroker']);
 
-    /**
-     * ==========
-     * CALLBACKS
-     * ==========
-     * Menerima notifikasi hasil pengisian/async job dari sistem eksternal.
-     * Gunakan 'callback.secret' (middleware buatanmu) untuk memverifikasi secret.
-     */
+
     Route::post('callbacks', [CallbackController::class, 'store'])->middleware('callback.secret');
     Route::get('callbacks', [CallbackController::class, 'index']);
     Route::get('callbacks/{id}', [CallbackController::class, 'show']);
