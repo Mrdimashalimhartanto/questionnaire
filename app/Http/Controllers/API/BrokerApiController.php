@@ -6,6 +6,7 @@ use App\Helpers\LogHelper;
 use App\Helpers\ResponseFormatter;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BrokerCreateTemplateRequest;
+use App\Models\Broker;
 use App\Services\BrokerQuestionnaireService;
 use App\Services\BrokerService;
 use App\Services\QuestionnaireInstanceService;
@@ -162,12 +163,12 @@ class BrokerApiController extends Controller
      * )
      */
 
-    public function listByBroker(Request $request, BrokerQuestionnaireService $service)
+    public function listQuestionnaireByBroker(Request $request, BrokerQuestionnaireService $service)
     {
         try {
             $broker = $request->get('broker');
 
-            $result = $service->listByBroker($broker);
+            $result = $service->listQuestionnaireByBroker($broker);
 
             if ($result['empty']) {
                 return response()->json([
@@ -197,7 +198,15 @@ class BrokerApiController extends Controller
                 'code' => 500,
                 'status' => 'error',
                 'message' => 'Terjadi kesalahan pada server',
-            ], 500);
+            ], 500); 
         }
+    }
+
+    public function listbroker()
+    {
+        return Broker::query()
+            ->select(['id', 'broker_id', 'broker_name', 'email', 'created_at'])
+            ->latest('id')
+            ->get();
     }
 }

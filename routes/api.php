@@ -47,9 +47,9 @@ Route::prefix('v1')->group(function () {
 
         Route::controller(BrokerApiController::class)->group(function (): void {
             Route::post('questionnaire/create', 'brokerCreateTemplate');
-            Route::get('broker/questionnaire-broker', 'listByBroker');
             Route::post('broker/register', 'registerBroker'); // <- kalau register mau publik, pindahkan keluar group
-            // Route::get('broker/list', 'listQuestionnaires');
+            Route::get('broker/questionnaire-broker', 'listQuestionnaireByBroker');
+            Route::get('broker/list', 'listbroker');
         });
 
         Route::controller(QuestionnaireInstanceController::class)->group(function (): void {

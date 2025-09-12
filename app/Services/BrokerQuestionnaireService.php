@@ -40,7 +40,7 @@ class BrokerQuestionnaireService
      * Ambil daftar questionnaire instance milik broker.
      * Return: array ['empty'=>bool,'message'=>string,'data'=>array]
      */
-    public function listByBroker($broker)
+    public function listQuestionnaireByBroker($broker)
     {
         $questionnaires = $broker->questionnaireInstances()
             ->select(
