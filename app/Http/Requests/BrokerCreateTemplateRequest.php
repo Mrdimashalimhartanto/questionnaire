@@ -8,6 +8,8 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 
 class BrokerCreateTemplateRequest extends FormRequest
 {
+
+    // Callback Request 
     public function authorize(): bool
     {
         return true;
