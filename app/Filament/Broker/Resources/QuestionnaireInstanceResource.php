@@ -25,12 +25,15 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class QuestionnaireInstanceResource extends Resource
 {
     protected static ?string $model = QuestionnaireInstance::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    protected const MAX_DAYS = 365;
 
     public static function getNavigationBadge(): ?string
     {
@@ -95,7 +98,8 @@ class QuestionnaireInstanceResource extends Resource
                         TextInput::make('callback_url')
                             ->label('Callback URL')
                             ->default('https://backend-facinsurance.test/api/v1/callbacks')
-                            ->rule('url')
+                            ->rules(['nullable', 'url'])
+                            ->dehydrateStateUsing(fn($state) => filled($state) ? trim($state) : null)
                             ->required()
                             ->columnSpanFull(),
 
@@ -106,12 +110,43 @@ class QuestionnaireInstanceResource extends Resource
                             ->required()
                             ->columnSpanFull(),
 
+
                         TextInput::make('expired_in_days')
+                            ->label('Masa berlaku (hari)')
                             ->numeric()
-                            ->rule('integer')
                             ->minValue(1)
-                            ->default(2)
-                            ->required(),
+                            ->maxValue(self::MAX_DAYS)
+                            ->required()
+                            ->helperText('Isi antara 1–' . self::MAX_DAYS . ' hari')
+                            ->validationAttribute('Masa berlaku (hari)')
+                            ->dehydrateStateUsing(fn($state) => $state === '' || $state === null ? null : (int) $state)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function ($state) {
+                                if ($state === '' || $state === null) {
+                                    return;
+                                }
+
+                                $value = (int) $state;
+
+                                if ($value < 1) {
+                                    throw ValidationException::withMessages([
+                                        'expired_in_days' => 'Masa berlaku (hari) minimal 1.',
+                                    ]);
+                                }
+
+                                if ($value > self::MAX_DAYS) {
+                                    throw ValidationException::withMessages([
+                                        'expired_in_days' => 'Masa berlaku (hari) maksimal ' . self::MAX_DAYS . ' hari.',
+                                    ]);
+                                }
+                            })
+                            // backup rules server-side
+                            ->rules([
+                                'required',
+                                'integer',
+                                'min:1',
+                                'max:' . self::MAX_DAYS,
+                            ]),
 
                         TextInput::make('email_to')
                             ->email()
