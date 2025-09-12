@@ -82,6 +82,8 @@ Route::prefix('v1')->group(function () {
         // });
     });
 
+    Route::post('register/broker', [BrokerController::class, 'registerBroker']);
+
     /**
      * ==========
      * CALLBACKS
