@@ -313,6 +313,94 @@
                 ]
             }
         },
+        "/api/v1/broker/list": {
+            "get": {
+                "tags": [
+                    "Brokers"
+                ],
+                "summary": "List Brokers",
+                "description": "Mengambil daftar broker yang terdaftar (hanya field publik).",
+                "operationId": "c21f57ece2cd7a956770d2a4ef973f16",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "properties": {
+                                            "id": {
+                                                "type": "integer",
+                                                "example": 12
+                                            },
+                                            "broker_id": {
+                                                "type": "string",
+                                                "example": "BRK-00012"
+                                            },
+                                            "broker_name": {
+                                                "type": "string",
+                                                "example": "PT Contoh Broker"
+                                            },
+                                            "email": {
+                                                "type": "string",
+                                                "example": "broker@example.com"
+                                            },
+                                            "created_at": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "example": "2025-09-09T12:34:56+07:00"
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized / kredensial tidak valid",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "meta": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "integer",
+                                                    "example": 401
+                                                },
+                                                "status": {
+                                                    "type": "string",
+                                                    "example": "error"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "example": "Unauthorized"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "XApiKey": []
+                    },
+                    {
+                        "XSecretKey": []
+                    }
+                ]
+            }
+        },
         "/api/v1/pdf/generate": {
             "post": {
                 "tags": [

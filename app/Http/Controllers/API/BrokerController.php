@@ -242,50 +242,47 @@ class BrokerController extends Controller
     }
 
 
-    // /**
-    //  * List broker (public fields).
-    //  *
-    //  * @OA\Get(
-    //  *   path="/api/v1/broker/list",
-    //  *   summary="List Brokers",
-    //  *   description="Mengembalikan daftar broker tanpa api_key/secret_key.",
-    //  *   tags={"Brokers"},
-    //  *   security={{"BasicAuth": {}}, {"XApiKey": {}}, {"XSecretKey": {}}},
-    //  *
-    //  *   @OA\Response(
-    //  *     response=200,
-    //  *     description="OK",
-    //  *     @OA\JsonContent(
-    //  *       type="array",
-    //  *       @OA\Items(
-    //  *         type="object",
-    //  *         @OA\Property(property="id", type="integer", example=12),
-    //  *         @OA\Property(property="broker_id", type="string", example="BRK-00012"),
-    //  *         @OA\Property(property="broker_name", type="string", example="PT Contoh Broker"),
-    //  *         @OA\Property(property="email", type="string", example="broker@example.com"),
-    //  *         @OA\Property(property="created_at", type="string", format="date-time", example="2025-09-09T12:34:56+07:00")
-    //  *       )
-    //  *     )
-    //  *   )
-    //  * )
-    //  */
-
-    // public function list()
-    // {
-    //     return Broker::query()
-    //         ->select(['id', 'broker_id', 'broker_name', 'email', 'created_at'])
-    //         ->latest('id')
-    //         ->get();
-    // }
-
     /**
-     * GET /api/v1/broker/questionnaire-broker
-     * Headers: X-Api-Key, X-Secret-Key
-     * Query:
-     *   q        : string (pencarian pada title/code/description)
-     *   status   : in[draft,published,archived,active,inactive] (sesuaikan enum kamu)
-     *   sort     : in[latest,oldest]
-     *   per_page : int 1..100 (default 15)
+     * List brokers (public fields).
+     *
+     * Mengembalikan daftar broker tanpa menampilkan api_key maupun secret_key.
+     *
+     * @OA\Get(
+     *   path="/api/v1/broker/list",
+     *   summary="List Brokers",
+     *   description="Mengambil daftar broker yang terdaftar (hanya field publik).",
+     *   tags={"Brokers"},
+     *   security={{"BasicAuth": {}}, {"XApiKey": {}}, {"XSecretKey": {}}},
+     *
+     *   @OA\Response(
+     *     response=200,
+     *     description="OK",
+     *     @OA\JsonContent(
+     *       type="array",
+     *       @OA\Items(
+     *         type="object",
+     *         @OA\Property(property="id", type="integer", example=12),
+     *         @OA\Property(property="broker_id", type="string", example="BRK-00012"),
+     *         @OA\Property(property="broker_name", type="string", example="PT Contoh Broker"),
+     *         @OA\Property(property="email", type="string", example="broker@example.com"),
+     *         @OA\Property(property="created_at", type="string", format="date-time", example="2025-09-09T12:34:56+07:00")
+     *       )
+     *     )
+     *   ),
+     *
+     *   @OA\Response(
+     *     response=401,
+     *     description="Unauthorized / kredensial tidak valid",
+     *     @OA\JsonContent(
+     *       type="object",
+     *       @OA\Property(property="meta", type="object",
+     *         @OA\Property(property="code", type="integer", example=401),
+     *         @OA\Property(property="status", type="string", example="error"),
+     *         @OA\Property(property="message", type="string", example="Unauthorized")
+     *       )
+     *     )
+     *   )
+     * )
      */
 
     public function listQuestionnaires()
@@ -295,61 +292,6 @@ class BrokerController extends Controller
             ->latest('id')
             ->get();
     }
-
-    /**
-     * (Opsional) Kalau objek yang mau dilist adalah instances milik broker.
-     * Pastikan ada kolom questionnaire_instances.broker_id.
-     */
-    public function listQuestionnaireInstances(Request $request)
-    {
-        $broker = $request->attributes->get('broker');
-
-        $validated = Validator::make($request->all(), [
-            'q' => ['nullable', 'string'],
-            'status' => ['nullable', 'string'], // sesuaikan enum status instance
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
-            'sort' => ['nullable', 'in:latest,oldest'],
-        ])->validate();
-
-        $query = QuestionnaireInstance::query()
-            ->where('broker_id', $broker->id);
-
-        if (!empty($validated['q'])) {
-            $q = trim($validated['q']);
-            $query->where(function ($sub) use ($q) {
-                $sub->where('qnr_code', 'like', "%{$q}%")
-                    ->orWhere('external_id', 'like', "%{$q}%");
-            });
-        }
-
-        if (!empty($validated['status'])) {
-            $query->where('status', $validated['status']);
-        }
-
-        $sort = $validated['sort'] ?? 'latest';
-        $sort === 'oldest'
-            ? $query->orderBy('updated_at', 'asc')
-            : $query->orderBy('updated_at', 'desc');
-
-        $perPage = (int) ($validated['per_page'] ?? 15);
-        $paginated = $query->paginate($perPage)->appends($validated);
-
-        return response()->json([
-            'meta' => [
-                'code' => 200,
-                'status' => 'success',
-                'message' => 'List questionnaire instances by broker',
-                'pagination' => [
-                    'total' => $paginated->total(),
-                    'per_page' => $paginated->perPage(),
-                    'current_page' => $paginated->currentPage(),
-                    'last_page' => $paginated->lastPage(),
-                ],
-            ],
-            'data' => $paginated->items(),
-        ], 200);
-    }
-
 
     /**
      * Generate broker code inkremental: BRK-00001, BRK-00002, ...
