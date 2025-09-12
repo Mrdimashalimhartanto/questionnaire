@@ -48,15 +48,16 @@ class CreateQuestionnaire extends CreateRecord
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel('Close')
                 ->modalContent(function (): View {
-                    $state = $this->form?->getState() ?? $this->data ?? [];
+                    // ambil state tanpa memicu validasi
+                    $state = $this->form?->getRawState() ?? $this->data ?? [];
 
                     $name = (string) ($state['questionnaire_name'] ?? '');
                     $description = (string) ($state['questionnaire_description'] ?? '');
 
-                    $questions = $state['questionnaire_json']
-                        ?? $state['question_list']
-                        ?? [];
+                    // fallback order: questionnaire_json → question_list → []
+                    $questions = $state['questionnaire_json'] ?? $state['question_list'] ?? [];
 
+                    // kalau datang sebagai string JSON, decode dulu
                     if (is_string($questions)) {
                         $decoded = json_decode($questions, true);
                         $questions = is_array($decoded) ? $decoded : [];
@@ -67,7 +68,8 @@ class CreateQuestionnaire extends CreateRecord
                         'questionnaire_description' => $description,
                         'questions' => $questions,
                     ]);
-                }),
+                })
+
         ];
     }
 }
