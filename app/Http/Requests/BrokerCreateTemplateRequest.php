@@ -15,17 +15,24 @@ class BrokerCreateTemplateRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $raw = $this->input('expired_in_days');
+        // expired_in_days: biarkan seperti logika kamu
+        $rawDays = $this->input('expired_in_days');
+        $normalizedDays = ($rawDays === '' || $rawDays === null) ? null : $rawDays;
 
-        // HANYA normalisasi kosong → null. Jangan cast numeric string ke int.
-        $normalized = ($raw === '' || $raw === null) ? null : $raw;
+        // ✅ kosong ("", "   ") -> null agar lolos rule nullable|url
+        $cbRaw = trim((string) $this->input('callback_url'));
+        $callbackUrl = ($cbRaw === '') ? null : $cbRaw;
+
+        // (opsional) treatment sama untuk redirect_url
+        $redirRaw = trim((string) $this->input('redirect_url'));
+        $redirectUrl = ($redirRaw === '') ? null : $redirRaw;
 
         $this->merge([
             'external_id' => trim((string) $this->input('external_id')),
             'template_id' => trim((string) $this->input('template_id')),
-            'callback_url' => $this->input('callback_url'),
-            'redirect_url' => $this->input('redirect_url'),
-            'expired_in_days' => $normalized,
+            'callback_url' => $callbackUrl,   // ✅ normalized
+            'redirect_url' => $redirectUrl,   // ✅ normalized
+            'expired_in_days' => $normalizedDays,
             'email_to' => strtolower(trim((string) $this->input('email_to'))),
         ]);
     }
@@ -37,23 +44,22 @@ class BrokerCreateTemplateRequest extends FormRequest
         return [
             'external_id' => 'required|string',
             'template_id' => 'required|string|exists:questionnaires,questionnaire_id',
+
+            // ✅ kosong/null diperbolehkan; kalau ada nilainya harus URL valid
             'callback_url' => 'nullable|url',
             'redirect_url' => 'nullable|url',
 
-            // strict integer: harus number JSON (tanpa quote), >=1, <=365
             'expired_in_days' => [
                 'required',
                 'integer',
-                "min:1",
+                'min:1',
                 "max:{$maxDays}",
                 function (string $attribute, $value, \Closure $fail) {
-                    // Tolak bila dikirim sebagai string (misal: "10")
                     if (is_string($value)) {
                         $fail('Masa berlaku (hari) harus dikirim sebagai number JSON tanpa tanda kutip (contoh: 10).');
                     }
                 },
             ],
-
             'email_to' => 'required|email:rfc,dns|max:255',
         ];
     }
@@ -77,7 +83,6 @@ class BrokerCreateTemplateRequest extends FormRequest
         return ['expired_in_days' => 'Masa berlaku (hari)'];
     }
 
-    // Pastikan API selalu balas JSON 422 saat validasi gagal (bukan HTML redirect)
     protected function failedValidation(Validator $validator)
     {
         throw new HttpResponseException(response()->json([
