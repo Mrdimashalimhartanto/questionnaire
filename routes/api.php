@@ -65,7 +65,7 @@ Route::prefix('v1')->group(function () {
      * Proteksi dengan Basic Auth sekali (tidak maintain session).
      * Cocok untuk tool internal seperti generate/download PDF, OCR, dsb.
      */
-    Route::middleware('auth.basic.once')->group(function (): void {
+    Route::middleware('auth.basic')->group(function (): void {
 
         Route::controller(PDFGeneratorController::class)->group(function (): void {
             Route::post('generator/pdf', 'generatePDF');
