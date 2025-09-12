@@ -9,47 +9,89 @@ use App\Http\Controllers\QuestionnaireInstanceController;
 use App\Http\Middleware\AuthenticateBroker;
 use Illuminate\Support\Facades\Route;
 
+/*
+|--------------------------------------------------------------------------
+| API v1
+|-------------------------------------------------------------------------- 
+| Struktur:
+| - PUBLIC:    untuk customer/FE (tanpa auth)
+| - BROKER:    header X-Api-Key & X-Secret-Key (AuthenticateBroker)
+| - ADMIN:     Basic Auth sekali (auth.basic.once) untuk endpoint internal
+| - CALLBACKS: endpoint menerima callback dari sistem eksternal
+|--------------------------------------------------------------------------
+*/
+
 Route::prefix('v1')->group(function () {
-    Route::middleware('auth.basic')->group(function () {
+
+    /**
+     * =========================
+     * PUBLIC (Frontend Customer)
+     * =========================
+     * Tidak perlu Basic Auth. Ini yang akan dipanggil oleh Next.js publik.
+     */
+    Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
+        // Detail questionnaire berdasarkan QNR
+        Route::get('questionnaire-instances/{qnr_id}', 'getQuestionnaireId');
+
+        // Submit jawaban questionnaire
+        Route::post('create-answers', 'submitQuestionnaire');
+    });
+
+    /**
+     * =========================================
+     * BROKER (Header X-Api-Key, X-Secret-Key)
+     * =========================================
+     * Gunakan middleware AuthenticateBroker untuk validasi API key & secret key.
+     */
+    Route::middleware([AuthenticateBroker::class])->group(function (): void {
+
+        // Endpoint khusus broker untuk membuat instance dari template, dll.
+        Route::controller(BrokerApiController::class)->group(function (): void {
+            Route::post('questionnaire/create', 'brokerCreateTemplate');
+            Route::get('broker/questionnaire-broker', 'listByBroker');
+        });
+
+        // (Opsional) Boleh dibatasi hanya broker:
         Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
-            Route::get(uri: 'questionnaire-instances/{qnr_id}', action: 'getQuestionnaireId');
-            Route::post(uri: 'create-answers', action: 'submitQuestionnaire');
-            Route::post(uri: 'cancel-questionnaire/cancel/{qnr_id}', action: 'cancel'); // ✅ route ini juga kena auth
+            Route::post('cancel-questionnaire/cancel/{qnr_id}', 'cancel');
             Route::get('status-questionnaire/status/{qnr_id}', 'getStatus');
         });
-        Route::controller(BrokerController::class)->group(function () {
-            Route::post('broker/register', 'registerBroker');
-            Route::get('broker/list', 'listQuestionnaires');
-        });
-        Route::controller(PDFGeneratorController::class)->group(function () {
+    });
+
+    /**
+     * ========================
+     * ADMIN / INTERNAL (Opsi)
+     * ========================
+     * Proteksi dengan Basic Auth sekali (tidak maintain session).
+     * Cocok untuk tool internal seperti generate/download PDF, OCR, dsb.
+     */
+    Route::middleware('auth.basic.once')->group(function (): void {
+
+        Route::controller(PDFGeneratorController::class)->group(function (): void {
             Route::post('generator/pdf', 'generatePDF');
             Route::get('generator/pdf/download/{qnr_id}', 'downloadPDF');
         });
-        Route::controller(KtpOcrController::class)->group(function () {
+
+        Route::controller(KtpOcrController::class)->group(function (): void {
             Route::post('ocr/ktp', 'upload');
         });
-    });
-});
 
-// Broker API Key Authenticated Route
-Route::middleware([AuthenticateBroker::class])
-    ->prefix('v1')
-    ->group(function (): void {
-        Route::controller(BrokerApiController::class)->group(function (): void {
-            Route::post(uri: 'questionnaire/create', action: 'brokerCreateTemplate');
-            Route::get('broker/questionnaire-broker', 'listByBroker');
+        // Jika register/list broker memang untuk admin internal, letakkan di sini:
+        Route::controller(BrokerController::class)->group(function (): void {
+            Route::post('broker/register', 'registerBroker');
+            Route::get('broker/list', 'listQuestionnaires');
         });
     });
 
-// Route Callback 
-Route::prefix('v1')->group(function () {
-    // Endpoint callback untuk menerima hasil pengisian questionnaire
-    Route::post('/callbacks', [CallbackController::class, 'store'])
-        ->middleware('callback.secret');
-
-    // Endpoint untuk lihat semua callback (opsional, bisa diakses frontend)
-    Route::get('/callbacks', [CallbackController::class, 'index']);
-    Route::get('/callbacks/{id}', [CallbackController::class, 'show']);
-    Route::get('/callbacks/by-qnr/{qnr_id}', [CallbackController::class, 'showByQnr']);
-
+    /**
+     * ==========
+     * CALLBACKS
+     * ==========
+     * Menerima notifikasi hasil pengisian/async job dari sistem eksternal.
+     * Gunakan 'callback.secret' (middleware buatanmu) untuk memverifikasi secret.
+     */
+    Route::post('callbacks', [CallbackController::class, 'store'])->middleware('callback.secret');
+    Route::get('callbacks', [CallbackController::class, 'index']);
+    Route::get('callbacks/{id}', [CallbackController::class, 'show']);
+    Route::get('callbacks/by-qnr/{qnr_id}', [CallbackController::class, 'showByQnr']);
 });
