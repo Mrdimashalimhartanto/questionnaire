@@ -18,11 +18,10 @@ class CorsMiddleware
 
         $responses = $next($request);
 
-        $responses->headers->set('Access-Control-Allow-Origin', 'https://questionnaire-v2.vercel.app');
+        $responses->headers->set('Access-Control-Allow-Origin', 'https://questionnaire-facinsurance.ciputralife.com');
         $responses->headers->set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
         $responses->headers->set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
         $responses->headers->set('Access-Control-Allow-Credentials', 'true');
-
         return $responses;
 
 
