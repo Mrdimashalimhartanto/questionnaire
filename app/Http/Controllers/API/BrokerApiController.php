@@ -198,7 +198,7 @@ class BrokerApiController extends Controller
                 'code' => 500,
                 'status' => 'error',
                 'message' => 'Terjadi kesalahan pada server',
-            ], 500); 
+            ], 500);
         }
     }
 
@@ -206,6 +206,7 @@ class BrokerApiController extends Controller
     {
         return Broker::query()
             ->select(['id', 'broker_id', 'broker_name', 'email', 'created_at'])
+            ->orderBy('id', 'asc')
             ->latest('id')
             ->get();
     }
