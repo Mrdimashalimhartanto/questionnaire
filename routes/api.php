@@ -49,7 +49,7 @@ Route::prefix('v1')->group(function () {
             Route::post('questionnaire/create', 'brokerCreateTemplate');
             Route::get('broker/questionnaire-broker', 'listByBroker');
             Route::post('broker/register', 'registerBroker'); // <- kalau register mau publik, pindahkan keluar group
-            Route::get('broker/list', 'listQuestionnaires');
+            // Route::get('broker/list', 'listQuestionnaires');
         });
 
         Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
