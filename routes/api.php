@@ -43,15 +43,15 @@ Route::prefix('v1')->group(function () {
      * =========================================
      * Gunakan middleware AuthenticateBroker untuk validasi API key & secret key.
      */
-    Route::middleware([AuthenticateBroker::class])->group(function (): void {
+    Route::middleware(['broker.basic'])->group(function (): void {
 
-        // Endpoint khusus broker untuk membuat instance dari template, dll.
         Route::controller(BrokerApiController::class)->group(function (): void {
             Route::post('questionnaire/create', 'brokerCreateTemplate');
             Route::get('broker/questionnaire-broker', 'listByBroker');
+            Route::post('broker/register', 'registerBroker'); // <- kalau register mau publik, pindahkan keluar group
+            Route::get('broker/list', 'listQuestionnaires');
         });
 
-        // (Opsional) Boleh dibatasi hanya broker:
         Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
             Route::post('cancel-questionnaire/cancel/{qnr_id}', 'cancel');
             Route::get('status-questionnaire/status/{qnr_id}', 'getStatus');
@@ -66,21 +66,20 @@ Route::prefix('v1')->group(function () {
      * Cocok untuk tool internal seperti generate/download PDF, OCR, dsb.
      */
     Route::middleware('auth.basic')->group(function (): void {
-
         Route::controller(PDFGeneratorController::class)->group(function (): void {
-            Route::post('generator/pdf', 'generatePDF');
-            Route::get('generator/pdf/download/{qnr_id}', 'downloadPDF');
+            Route::post('generator/pdf', 'generatePDF');                   // <-- Basic Auth
+            Route::get('generator/pdf/download/{qnr_id}', 'downloadPDF');  // <-- Basic Auth
         });
 
         Route::controller(KtpOcrController::class)->group(function (): void {
-            Route::post('ocr/ktp', 'upload');
+            Route::post('ocr/ktp', 'upload'); // <-- Basic Auth
         });
 
-        // Jika register/list broker memang untuk admin internal, letakkan di sini:
-        Route::controller(BrokerController::class)->group(function (): void {
-            Route::post('broker/register', 'registerBroker');
-            Route::get('broker/list', 'listQuestionnaires');
-        });
+        // Jika ini admin only:
+        // Route::controller(BrokerController::class)->group(function (): void {
+        //     Route::post('broker/register', 'registerBroker');   // <-- Basic Auth
+        //     Route::get('broker/list', 'listQuestionnaires');    // <-- Basic Auth
+        // });
     });
 
     /**
