@@ -22,35 +22,26 @@ class QuestionnaireInstanceStatsOverviewWidget extends BaseWidget
 
 
         return [
-            Stat::make('Total Questionnaire', $countQuestionnaire)->icon('heroicon-s-book-open')
-                ->progress(10)
-                ->progressBarColor('success')
-                ->iconBackgroundColor('success')
-                ->chartColor('success')
-                ->iconPosition('start')
-                ->description('Questionnaire')
-                // ->descriptionIcon('heroicon-o-chevron-up', 'before')
-                ->descriptionColor('success')
-                ->iconColor('success'),
-            Stat::make('Broker', $countBroker)->icon('heroicon-s-users')
-                ->progress(1)
-                ->progressBarColor('success')
-                ->description('Broker in this period')
-                // ->descriptionIcon('heroicon-o-chevron-up', 'before')
-                ->descriptionColor('primary')
-                ->iconColor('warning'),
-            Stat::make('Total Answered', $countIsAnswered)->icon('heroicon-c-arrow-trending-up')
-                ->progress(60)
-                ->progressBarColor('success')
-                // ->descriptionIcon('heroicon-o-chevron-down', 'before')
-                ->descriptionColor('danger')
-                ->iconColor('danger'),
-            Stat::make('Total Pending', $pending)->icon('heroicon-o-chat-bubble-left-ellipsis')
-                ->progress(60)
-                ->progressBarColor('success')
-                // ->descriptionIcon('heroicon-o-chevron-down', 'before')
-                ->descriptionColor('danger')
-                ->iconColor('danger')
+            Stat::make('Total Questionnaire', $countQuestionnaire)
+                ->description('32k increase')
+                ->descriptionIcon('heroicon-m-arrow-trending-up')
+                ->color('success'),
+            Stat::make('Total Broker', $countBroker)
+                ->description('7% increase')
+                ->descriptionIcon('heroicon-m-arrow-trending-down')
+                ->color('danger'),
+            Stat::make('Questionnaire Template', $countTemplateId)
+                ->description('3% increase')
+                ->descriptionIcon('heroicon-m-arrow-trending-up')
+                ->color('success'),
+            Stat::make('Questionnaire Answered', $countIsAnswered)
+                ->description('3% increase')
+                ->descriptionIcon('heroicon-m-arrow-trending-up')
+                ->color('success'),
+            Stat::make('Questionnaire Pending', $pending)
+                ->description('3% increase')
+                ->descriptionIcon('heroicon-m-arrow-trending-up')
+                ->color('success'),
         ];
     }
 }
