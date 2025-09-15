@@ -111,10 +111,18 @@ class BrokerCreateTemplateRequest extends FormRequest
     public function withValidator($validator)
     {
         $validator->after(function ($v) {
-            // Ambil hanya kunci dari JSON body yang dikirim klien
-            $clientPayload = $this->json()?->all() ?? [];
+            // Ambil body mentah yang dikirim klien (tidak terpengaruh merge/atribut server)
+            $raw = $this->getContent(); // raw HTTP body
+            $clientPayload = json_decode($raw ?: '[]', true);
+
+            // Jika bukan JSON (mis. form-data), fallback ke input body saja (tanpa query)
+            if (!is_array($clientPayload)) {
+                $clientPayload = $this->request->all(); // POST body bag (bukan $this->all())
+            }
+
             $clientKeys = collect(array_keys($clientPayload));
 
+            // Hanya field yang memang boleh dikirim klien
             $allowed = collect([
                 'external_id',
                 'template_id',
@@ -133,6 +141,7 @@ class BrokerCreateTemplateRequest extends FormRequest
             }
         });
     }
+
 
     protected function failedValidation(Validator $validator)
     {
