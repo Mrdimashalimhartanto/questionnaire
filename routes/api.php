@@ -71,10 +71,8 @@ Route::prefix('v1')->group(function () {
         });
     });
 
+    // Download PDF 
     Route::get('generator/pdf/download/{qnr_id}', [PDFGeneratorController::class, 'downloadPDF']);
-
-
-
 
     Route::post('callbacks', [CallbackController::class, 'store'])->middleware('callback.secret');
     Route::get('callbacks', [CallbackController::class, 'index']);
