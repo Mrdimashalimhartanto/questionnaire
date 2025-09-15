@@ -142,52 +142,32 @@
                         @break
 
                         @case(7)
-                            {{-- Yes/No with nested questionnaire (pakai renderer nested yang sudah kita buat) --}}
-                            @php $showOn = strtolower($question['show_on'] ?? 'yes'); @endphp
+                            @php
+                                $showOn = strtolower($question['show_on'] ?? 'yes');
+                                $nestedId = $question['questionnaire_id'] ?? null;
+                                $nestedQuestions =
+                                    !empty($nestedId) && isset($nestedMap[$nestedId])
+                                        ? (is_array($nestedMap[$nestedId])
+                                            ? $nestedMap[$nestedId]
+                                            : [])
+                                        : [];
+                            @endphp
+
                             <div x-data="{ s: null, trigger: '{{ $showOn }}' }" x-cloak class="space-y-3">
-                                <div class="flex gap-6">
-                                    <label class="inline-flex items-center text-sm"><input type="radio"
-                                            class="form-radio text-primary" name="nested_{{ $index }}" value="yes"
-                                            x-model="s"><span class="ml-2">Ya</span></label>
-                                    <label class="inline-flex items-center text-sm"><input type="radio"
-                                            class="form-radio text-primary" name="nested_{{ $index }}" value="no"
-                                            x-model="s"><span class="ml-2">Tidak</span></label>
-                                </div>
-
-                                @php
-                                    $nestedId = $question['questionnaire_id'] ?? null;
-                                    $nestedQuestions = [];
-                                    if (!empty($nestedId)) {
-                                        $nested = \App\Models\Questionnaire::query()
-                                            ->when(
-                                                preg_match('/^\d+$/', (string) $nestedId),
-                                                fn($q) => $q->where('id', $nestedId),
-                                                fn($q) => $q->where('questionnaire_id', $nestedId),
-                                            )
-                                            ->first();
-                                        if ($nested) {
-                                            $raw = $nested->questionnaire_json ?? null;
-                                            $nestedQuestions = is_array($raw)
-                                                ? $raw
-                                                : (is_string($raw)
-                                                    ? (json_decode($raw, true) ?:
-                                                    [])
-                                                    : []);
-                                        }
-                                    }
-                                @endphp
-
+                                <!-- radio yes/no -->
+                                <!-- ... -->
                                 @if (!empty($nestedId) && empty($nestedQuestions))
-                                    <p class="text-xs text-red-500" x-show="s === trigger">Nested questionnaire (ID:
-                                        {{ $nestedId }}) kosong / tidak ditemukan.</p>
+                                    <p class="text-xs text-red-500" x-show="s === trigger">
+                                        Nested questionnaire (ID: {{ $nestedId }}) kosong / tidak ditemukan.
+                                    </p>
                                 @endif
 
                                 @if (!empty($nestedQuestions))
                                     <div class="p-4 border rounded-md bg-gray-50" x-show="s === trigger">
-                                        <h4 class="text-sm font-semibold mb-2">Pertanyaan Tambahan (Nested Questionnaire ID:
-                                            {{ $nestedId }})</h4>
+                                        <h4 class="text-sm font-semibold mb-2">
+                                            Pertanyaan Tambahan (Nested Questionnaire ID: {{ $nestedId }})
+                                        </h4>
 
-                                        {{-- Copy renderer nested type 1–8 yang sudah kamu pakai sebelumnya --}}
                                         @foreach ($nestedQuestions as $nestedIndex => $nestedQ)
                                             @php
                                                 $nestedDesc = $nestedQ['question_desc'] ?? '-';
@@ -196,8 +176,6 @@
 
                                             <div class="mt-4 space-y-2">
                                                 <p class="text-sm">{{ $nestedIndex + 1 }}. {{ $nestedDesc }}</p>
-
-                                                {{-- Panggil partial kecil untuk nested --}}
                                                 @include('filament.questionnaires.partials.nested-switch', [
                                                     'index' => $index,
                                                     'nestedIndex' => $nestedIndex,
