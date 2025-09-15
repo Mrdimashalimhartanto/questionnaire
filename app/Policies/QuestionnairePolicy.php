@@ -25,11 +25,9 @@ class QuestionnairePolicy
     /** Menu & index */
     public function viewAny(AuthorizableContract $user): bool
     {
-        if ($user instanceof Broker) {
-            return true; // menu selalu tampil untuk broker
-        }
-
-        return $user->can('view_any_questionnaire');
+        if ($user instanceof Broker)
+            return true; // broker boleh lihat miliknya
+        return $user->can('view_any_questionnaire'); // admin pakai permission
     }
 
     /** Lihat satu */

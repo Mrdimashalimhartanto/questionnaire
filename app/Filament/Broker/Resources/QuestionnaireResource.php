@@ -24,6 +24,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Illuminate\Support\Str;
 
@@ -355,14 +356,21 @@ class QuestionnaireResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
+        $query = parent::getEloquentQuery()
+            ->withoutGlobalScopes([SoftDeletingScope::class]); // kalau model pakai SoftDeletes
 
+        // Jika ini di Broker Panel → tampilkan hanya milik broker login
         if (auth('broker')->check()) {
-            $query->where('broker_id', auth('broker')->id());
+            $brokerId = auth('broker')->id();          // guard 'broker'
+            // ganti kolom di bawah sesuai skema Anda: broker_id / author_id / created_by
+            $query->where('broker_id', $brokerId);
         }
 
+        // Jika di Admin Panel (guard web) → biarkan semua
         return $query;
     }
+
+
 
     public static function getPages(): array
     {
