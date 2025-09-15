@@ -303,7 +303,7 @@ class QuestionnaireResource extends Resource
             ->emptyStateIcon('heroicon-o-bookmark')
             ->emptyStateDescription('Once you write your first post, it will appear here.')
             ->columns([
-                // TextColumn::make('id')->label('No'),
+                TextColumn::make('id')->label('No')->sortable(),
                 TextColumn::make('questionnaire_id')
                     ->searchable()
                     ->label('Quest Template Code'),
@@ -319,6 +319,7 @@ class QuestionnaireResource extends Resource
                     ->label('Terverifikasi'),
 
             ])
+            ->defaultSort('created_at', 'desc')
             ->filters([
                 //
             ])
