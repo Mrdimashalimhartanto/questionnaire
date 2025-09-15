@@ -206,8 +206,10 @@ class QuestionnaireInstanceResource extends Resource
                 // ambil URL dari relasi broker_questionnaires
                 TextColumn::make('brokerQuestionnaire.questionnaire_url')
                     ->label('URL')
+                    ->limit(40)
                     ->url(fn($record) => $record->brokerQuestionnaire?->questionnaire_url, true) // <- pakai $record
                     ->copyable()
+                    ->copyableState(fn($record) => $record->brokerQuestionnaire?->questionnaire_url)
                     ->placeholder('-'),
 
                 TextColumn::make('template_id')->label('Template id'),
