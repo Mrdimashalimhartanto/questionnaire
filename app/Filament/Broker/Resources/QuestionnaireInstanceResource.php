@@ -209,7 +209,6 @@ class QuestionnaireInstanceResource extends Resource
                     ->limit(40)
                     ->url(fn($record) => $record->brokerQuestionnaire?->questionnaire_url, true) // <- pakai $record
                     ->copyable()
-                    ->copyableState(fn($record) => $record->brokerQuestionnaire?->questionnaire_url)
                     ->placeholder('-'),
 
                 TextColumn::make('template_id')->label('Template id'),
