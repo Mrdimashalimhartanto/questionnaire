@@ -24,6 +24,7 @@ class Broker extends BaseWidget
             )
             ->columns([
                 TextColumn::make('broker_id')->searchable(),
+                TextColumn::make('email')->searchable(),
                 TextColumn::make('broker_name')
                     ->badge()
                     ->colors([
