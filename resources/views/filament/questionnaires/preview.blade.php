@@ -144,19 +144,23 @@
                         @case(7)
                             @php
                                 $showOn = strtolower($question['show_on'] ?? 'yes');
-                                $nestedId = $question['questionnaire_id'] ?? null;
-                                $nestedQuestions =
-                                    !empty($nestedId) && isset($nestedMap[$nestedId])
-                                        ? (is_array($nestedMap[$nestedId])
-                                            ? $nestedMap[$nestedId]
-                                            : [])
-                                        : [];
+                                $nestedId = (string) ($question['questionnaire_id'] ?? '');
+                                // cari langsung by code, kalau tidak ketemu coba translasi id numeric → code
+                                $nestedQuestions = [];
+                                if ($nestedId !== '') {
+                                    if (isset($nestedMap[$nestedId])) {
+                                        $nestedQuestions = is_array($nestedMap[$nestedId]) ? $nestedMap[$nestedId] : [];
+                                    } elseif (isset($idToCode[$nestedId]) && isset($nestedMap[$idToCode[$nestedId]])) {
+                                        $nestedQuestions = is_array($nestedMap[$idToCode[$nestedId]])
+                                            ? $nestedMap[$idToCode[$nestedId]]
+                                            : [];
+                                    }
+                                }
                             @endphp
 
                             <div x-data="{ s: null, trigger: '{{ $showOn }}' }" x-cloak class="space-y-3">
-                                <!-- radio yes/no -->
-                                <!-- ... -->
-                                @if (!empty($nestedId) && empty($nestedQuestions))
+                                <!-- radio yes/no kamu -->
+                                @if ($nestedId !== '' && empty($nestedQuestions))
                                     <p class="text-xs text-red-500" x-show="s === trigger">
                                         Nested questionnaire (ID: {{ $nestedId }}) kosong / tidak ditemukan.
                                     </p>

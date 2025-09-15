@@ -49,7 +49,7 @@ class CreateQuestionnaire extends CreateRecord
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel('Close')
                 ->modalContent(function (): View {
-                    // --- ambil state tanpa memicu validasi ---
+                    // --- state tanpa validasi ---
                     $state = $this->form?->getRawState() ?? $this->data ?? [];
 
                     $name = (string) ($state['questionnaire_name'] ?? '');
@@ -57,8 +57,6 @@ class CreateQuestionnaire extends CreateRecord
 
                     // fallback: questionnaire_json → question_list → []
                     $questions = $state['questionnaire_json'] ?? $state['question_list'] ?? [];
-
-                    // kalau datang sebagai string JSON, decode dulu
                     if (is_string($questions)) {
                         $decoded = json_decode($questions, true);
                         $questions = is_array($decoded) ? $decoded : [];
@@ -67,13 +65,11 @@ class CreateQuestionnaire extends CreateRecord
                     }
 
                     // ============================
-                    // Prefetch semua nested (type 7)
+                    // Prefetch nested (type 7) — no N+1, no loop
                     // ============================
-                    // helper decode fleksibel
                     $decode = static function ($raw): array {
-                        if (is_array($raw)) {
+                        if (is_array($raw))
                             return $raw;
-                        }
                         if (is_string($raw)) {
                             $tmp = json_decode($raw, true);
                             return is_array($tmp) ? $tmp : [];
@@ -81,7 +77,7 @@ class CreateQuestionnaire extends CreateRecord
                         return [];
                     };
 
-                    // antrian id nested dari root
+                    // Antrian awal dari root
                     $queue = collect($questions)
                         ->filter(fn($q) => (int) ($q['question_type'] ?? 0) === 7)
                         ->map(fn($q) => (string) ($q['questionnaire_id'] ?? ''))
@@ -89,17 +85,28 @@ class CreateQuestionnaire extends CreateRecord
                         ->values()
                         ->all();
 
-                    $nestedMap = [];   // key: questionnaire_id (string), value: array pertanyaan
-                    $visited = [];   // untuk cegah siklus
-                    $maxDepth = 3;    // batasi kedalaman nested
-                    $depth = 0;
+                    // Peta hasil & kontrol
+                    $nestedMap = [];   // key: canonical code (questionnaire_id string) -> array pertanyaan
+                    $idToCode = [];   // key: numeric id string -> questionnaire_id code (string)
+                    $visited = [];   // set untuk cegah siklus (isi: id string & code string)
+                    $maxDepth = 3;    // batas kedalaman
+                    $nodeCap = 500;  // batas jumlah node total
+                    $totalNodes = 0;
 
+                    $t0 = microtime(true);
+                    $timeBudget = 20;   // detik — guard anti timeout
+        
+                    $depth = 0;
                     while (!empty($queue) && $depth < $maxDepth) {
-                        // distinct dan exclude yang sudah di-visit
-                        $ids = array_values(array_unique(array_filter(
-                            $queue,
-                            fn($id) => $id !== '' && empty($visited[$id])
-                        )));
+                        // time guard
+                        if ((microtime(true) - $t0) > $timeBudget) {
+                            break;
+                        }
+
+                        // distinct & exclude visited
+                        $ids = array_values(array_unique(array_filter($queue, function ($id) use ($visited) {
+                            return $id !== '' && empty($visited[(string) $id]);
+                        })));
                         $queue = [];
                         if (empty($ids)) {
                             break;
@@ -109,34 +116,44 @@ class CreateQuestionnaire extends CreateRecord
                         $numericIds = array_values(array_filter($ids, fn($v) => ctype_digit((string) $v)));
                         $codeIds = array_values(array_filter($ids, fn($v) => !ctype_digit((string) $v)));
 
-                        // sekali query ke DB (hindari N+1)
-                        $query = Questionnaire::query();
-                        if (!empty($numericIds)) {
-                            $query->whereIn('id', $numericIds);
-                        }
-                        if (!empty($codeIds)) {
-                            $query->orWhereIn('questionnaire_id', $codeIds);
-                        }
-                        $rows = $query->get(['id', 'questionnaire_id', 'questionnaire_json']);
+                        // sekali query (pakai group where supaya tidak "OR tanpa WHERE")
+                        $rows = Questionnaire::query()
+                            ->where(function ($q) use ($numericIds, $codeIds) {
+                            if (!empty($numericIds)) {
+                                $q->whereIn('id', $numericIds);
+                            }
+                            if (!empty($codeIds)) {
+                                $q->orWhereIn('questionnaire_id', $codeIds);
+                            }
+                        })
+                            ->get(['id', 'questionnaire_id', 'questionnaire_json']);
 
                         foreach ($rows as $row) {
-                            $key = (string) $row->questionnaire_id;
+                            $code = (string) $row->questionnaire_id;
+                            $idS = (string) $row->id;
 
-                            if (isset($nestedMap[$key])) {
-                                $visited[$key] = true;
-                                continue;
-                            }
+                            // tandai visited utk dua bentuk id
+                            $visited[$code] = true;
+                            $visited[$idS] = true;
 
-                            $decoded = $decode($row->questionnaire_json);
-                            $nestedMap[$key] = $decoded;
-                            $visited[$key] = true;
+                            // map id numeric -> code
+                            $idToCode[$idS] = $code;
 
-                            // enqueue nested dari hasil decode
-                            foreach ($decoded as $nq) {
-                                if ((int) ($nq['question_type'] ?? 0) === 7) {
-                                    $nid = (string) ($nq['questionnaire_id'] ?? '');
-                                    if ($nid !== '' && empty($visited[$nid])) {
-                                        $queue[] = $nid;
+                            if (!isset($nestedMap[$code])) {
+                                $decoded = $decode($row->questionnaire_json);
+                                $nestedMap[$code] = $decoded;
+                                $totalNodes++;
+                                if ($totalNodes >= $nodeCap) {
+                                    break 2; // keluar dua level (cap tercapai)
+                                }
+
+                                // enqueue nested dari hasil decode
+                                foreach ($decoded as $nq) {
+                                    if ((int) ($nq['question_type'] ?? 0) === 7) {
+                                        $nid = (string) ($nq['questionnaire_id'] ?? '');
+                                        if ($nid !== '' && empty($visited[$nid])) {
+                                            $queue[] = $nid;
+                                        }
                                     }
                                 }
                             }
@@ -149,7 +166,8 @@ class CreateQuestionnaire extends CreateRecord
                         'questionnaire_name' => $name,
                         'questionnaire_description' => $description,
                         'questions' => $questions,
-                        'nestedMap' => $nestedMap,   // ← dipakai di Blade case(7)
+                        'nestedMap' => $nestedMap, // dipakai di Blade
+                        'idToCode' => $idToCode,  // untuk translasi id→code di Blade
                         'nestedDepth' => $depth,
                         'nestedDepthMax' => $maxDepth,
                     ]);
