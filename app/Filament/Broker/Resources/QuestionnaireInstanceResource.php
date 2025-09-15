@@ -190,8 +190,18 @@ class QuestionnaireInstanceResource extends Resource
             })
             ->columns([
                 TextColumn::make('id')->label('No')->sortable(),
-                TextColumn::make('broker_id')->label('Broker id'),
-                TextColumn::make('qnr_id')->label('QNR ID')->searchable(),
+                TextColumn::make('broker_id')
+                    ->badge()
+                    ->colors([
+                        'primary' => 'primary'
+                    ])
+                    ->label('Broker id'),
+                TextColumn::make('qnr_id')->label('QNR ID')
+                    ->badge()
+                    ->colors([
+                        'primary' => 'primary'
+                    ])
+                    ->searchable(),
 
                 // ambil URL dari relasi broker_questionnaires
                 TextColumn::make('brokerQuestionnaire.questionnaire_url')

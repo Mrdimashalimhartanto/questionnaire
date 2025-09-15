@@ -30,18 +30,6 @@ class Broker extends BaseWidget
                         'primary' => 'primary'
                     ])
                     ->searchable(),
-                TextColumn::make('api_key')
-                    ->badge()
-                    ->colors([
-                        'danger' => 'rejected'
-                    ])
-                    ->copyable(),
-                TextColumn::make('secret_key')
-                    ->badge()
-                    ->colors([
-                        'danger' => 'rejected'
-                    ])
-                    ->copyable(),
             ]);
     }
 }
