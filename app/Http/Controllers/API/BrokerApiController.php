@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
 use Throwable;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use OpenApi\Annotations as OA;
 
 
@@ -28,13 +29,16 @@ class BrokerApiController extends Controller
             $data = $service->createFromTemplate($request->validated(), $request->broker);
 
             return response()->json([
-                'code' => 201,
-                'status' => 'success',
+                'meta' => [
+                    'code' => 201,
+                    'status' => 'success',
+                    'message' => 'Questionnaire instance berhasil dibuat',
+                ],
                 'data' => $data,
             ], 201);
 
         } catch (ValidationException $e) {
-            // kalau validasi gagal → balas 422
+            // Validasi dari service (mis. expired_in_days) → 422
             return response()->json([
                 'meta' => [
                     'code' => 422,
@@ -44,8 +48,29 @@ class BrokerApiController extends Controller
                 'errors' => $e->errors(),
             ], 422);
 
+        } catch (ModelNotFoundException $e) {
+            // Template tidak ditemukan → 404
+            return response()->json([
+                'meta' => [
+                    'code' => 404,
+                    'status' => 'fail',
+                    'message' => 'Template tidak ditemukan',
+                ],
+            ], 404);
+
+        } catch (Exception $e) {
+            // Bisnis error dari service (duplicate external_id / sudah dijawab / FRONTEND_URL/QNR ID)
+            // → 409 Conflict agar tidak dianggap server error
+            return response()->json([
+                'meta' => [
+                    'code' => 409,
+                    'status' => 'fail',
+                    'message' => $e->getMessage(),
+                ],
+            ], 409);
+
         } catch (Throwable $e) {
-            // semua error lain → log + balas 500
+            // Semua error tak terduga → log + 500 (jangan expose message internal)
             LogHelper::logQuestionnaireChange(
                 questionnaireIdOrCode: null,
                 action: 'create_from_template_error',
@@ -59,10 +84,11 @@ class BrokerApiController extends Controller
             ]);
 
             return response()->json([
-                'code' => 500,
-                'status' => 'error',
-                'message' => $e->getMessage(),
-                'data' => null,
+                'meta' => [
+                    'code' => 500,
+                    'status' => 'error',
+                    'message' => 'Terjadi kesalahan pada server',
+                ],
             ], 500);
         }
     }
