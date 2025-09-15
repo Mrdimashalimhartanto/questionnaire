@@ -25,6 +25,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class QuestionnaireInstanceResource extends Resource
@@ -206,9 +207,27 @@ class QuestionnaireInstanceResource extends Resource
                 // ambil URL dari relasi broker_questionnaires
                 TextColumn::make('brokerQuestionnaire.questionnaire_url')
                     ->label('URL')
-                    ->limit(40)
-                    ->url(fn($record) => $record->brokerQuestionnaire?->questionnaire_url, true) // <- pakai $record
+                    // Teks yang ditampilkan dipendekkan
+                    ->formatStateUsing(function (?string $state) {
+                        if (blank($state)) {
+                            return '-';
+                        }
+
+                        $host = parse_url($state, PHP_URL_HOST) ?? '';
+                        $path = rtrim(parse_url($state, PHP_URL_PATH) ?? '', '/');
+                        // Ambil segmen terakhir (kode unik di akhir URL)
+                        $last = Str::afterLast($path, '/');
+
+                        // Contoh tampilan: questionnaire-facinsurance.ciputralife.com/q/S99qCimvb9…
+                        return sprintf('%s/q/%s', $host, Str::limit($last, 10, '…'));
+                    })
+                    // Tooltip tetap full URL saat hover
+                    ->tooltip(fn(?string $state) => $state)
+                    // Klik tetap buka full URL (tab baru)
+                    ->url(fn($record) => $record->brokerQuestionnaire?->questionnaire_url, true)
+                    // Tombol copy menyalin full URL (bukan yang sudah dipendekkan)
                     ->copyable()
+                    ->copyableState(fn($record) => $record->brokerQuestionnaire?->questionnaire_url)
                     ->placeholder('-'),
 
                 TextColumn::make('template_id')->label('Template id'),
