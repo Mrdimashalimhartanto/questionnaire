@@ -15,30 +15,49 @@ class BrokerCreateTemplateRequest extends FormRequest
         return true;
     }
 
+
+    /**
+     * Sanitasi & normalisasi ringan:
+     * - Trim semua string
+     * - "" -> null untuk field nullable (callback_url, redirect_url)
+     */
     protected function prepareForValidation(): void
     {
+        // --- tambahan aman: trim seluruh string di payload ---
+        $payload = $this->all();
+        array_walk_recursive($payload, function (&$v) {
+            if (is_string($v)) {
+                $v = trim($v);
+            }
+        });
+        // ----------------------------------------------------
+
         // expired_in_days: biarkan seperti logika kamu
-        $rawDays = $this->input('expired_in_days');
+        $rawDays = $payload['expired_in_days'] ?? $this->input('expired_in_days');
         $normalizedDays = ($rawDays === '' || $rawDays === null) ? null : $rawDays;
 
         // ✅ kosong ("", "   ") -> null agar lolos rule nullable|url
-        $cbRaw = trim((string) $this->input('callback_url'));
+        $cbRaw = trim((string) ($payload['callback_url'] ?? $this->input('callback_url')));
         $callbackUrl = ($cbRaw === '') ? null : $cbRaw;
 
         // (opsional) treatment sama untuk redirect_url
-        $redirRaw = trim((string) $this->input('redirect_url'));
+        $redirRaw = trim((string) ($payload['redirect_url'] ?? $this->input('redirect_url')));
         $redirectUrl = ($redirRaw === '') ? null : $redirRaw;
 
         $this->merge([
-            'external_id' => trim((string) $this->input('external_id')),
-            'template_id' => trim((string) $this->input('template_id')),
+            'external_id' => trim((string) ($payload['external_id'] ?? $this->input('external_id'))),
+            'template_id' => trim((string) ($payload['template_id'] ?? $this->input('template_id'))),
             'callback_url' => $callbackUrl,   // ✅ normalized
             'redirect_url' => $redirectUrl,   // ✅ normalized
             'expired_in_days' => $normalizedDays,
-            'email_to' => strtolower(trim((string) $this->input('email_to'))),
+            'email_to' => strtolower(trim((string) ($payload['email_to'] ?? $this->input('email_to')))),
         ]);
     }
 
+
+    /**
+     * Aturan validasi
+     */
     public function rules(): array
     {
         $maxDays = 365;
@@ -66,6 +85,10 @@ class BrokerCreateTemplateRequest extends FormRequest
         ];
     }
 
+
+    /**
+     * Custom pesan error
+     */
     public function messages(): array
     {
         return [
@@ -83,6 +106,27 @@ class BrokerCreateTemplateRequest extends FormRequest
     public function attributes(): array
     {
         return ['expired_in_days' => 'Masa berlaku (hari)'];
+    }
+
+    public function withValidator($validator)
+    {
+        $validator->after(function ($v) {
+            $allowed = collect([
+                'external_id',
+                'template_id',
+                'callback_url',
+                'redirect_url',
+                'expired_in_days',
+                'email_to',
+            ]);
+            $unknown = collect(array_keys($this->all()))->diff($allowed);
+
+            if ($unknown->isNotEmpty()) {
+                foreach ($unknown as $key) {
+                    $v->errors()->add($key, 'Field ini tidak diizinkan.');
+                }
+            }
+        });
     }
 
     protected function failedValidation(Validator $validator)
