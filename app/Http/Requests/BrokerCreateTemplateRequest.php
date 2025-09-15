@@ -111,6 +111,10 @@ class BrokerCreateTemplateRequest extends FormRequest
     public function withValidator($validator)
     {
         $validator->after(function ($v) {
+            // Ambil hanya kunci dari JSON body yang dikirim klien
+            $clientPayload = $this->json()?->all() ?? [];
+            $clientKeys = collect(array_keys($clientPayload));
+
             $allowed = collect([
                 'external_id',
                 'template_id',
@@ -119,7 +123,8 @@ class BrokerCreateTemplateRequest extends FormRequest
                 'expired_in_days',
                 'email_to',
             ]);
-            $unknown = collect(array_keys($this->all()))->diff($allowed);
+
+            $unknown = $clientKeys->diff($allowed);
 
             if ($unknown->isNotEmpty()) {
                 foreach ($unknown as $key) {
