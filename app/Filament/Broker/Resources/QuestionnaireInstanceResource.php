@@ -189,6 +189,7 @@ class QuestionnaireInstanceResource extends Resource
                     ]);
             })
             ->columns([
+                TextColumn::make('id')->label('No')->sortable(),
                 TextColumn::make('broker_id')->label('Broker id'),
                 TextColumn::make('qnr_id')->label('QNR ID')->searchable(),
 
