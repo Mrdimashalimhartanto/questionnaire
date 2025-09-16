@@ -87,74 +87,129 @@
                             <div class="box">{{ $formatted }}</div>
                         @break
 
+                        {{-- use case single choice --}}
                         @case('3')
-                            @php
-                                // 1) Ambil opsi dari repeater atau fallback "options"
-                                $optSource = $item['single_choice_options'] ?? ($item['options'] ?? []);
-                                $options = [];
-                                if (is_array($optSource)) {
-                                    foreach ($optSource as $row) {
-                                        $options[] = is_array($row) ? $row['option_text'] ?? '' : (string) $row;
-                                    }
-                                } else {
-                                    $options = array_map('trim', explode(',', (string) $optSource));
-                                }
+    @php
+        // ---------- Helper kecil ----------
+        $toArray = function ($maybe) {
+            // Terima Collection, JSON, string koma, array
+            if ($maybe instanceof \Illuminate\Support\Collection) {
+                return $maybe->toArray();
+            }
+            if (is_string($maybe)) {
+                $trim = trim($maybe);
+                // Coba decode JSON array dulu
+                if ($trim !== '' && in_array($trim[0], ['[','{'])) {
+                    $decoded = json_decode($trim, true);
+                    if (json_last_error() === JSON_ERROR_NONE) return (array) $decoded;
+                }
+                // Fallback: pecah string koma
+                return array_map('trim', explode(',', $maybe));
+            }
+            return is_array($maybe) ? $maybe : [];
+        };
 
-                                // 2) Ambil nilai jawaban dari beberapa kemungkinan key
-                                $rawVal =
-                                    $item['answer'] ??
-                                    (null ??
-                                        ($item['answer_value'] ??
-                                            (null ??
-                                                ($item['value'] ??
-                                                    (null ??
-                                                        ($item['selected'] ??
-                                                            (null ??
-                                                                ($item['answer_index'] ?? (null ?? $answer)))))))));
+        $norm = fn($s) => strtolower(trim((string) $s));
 
-                                // 3) Jika angka, map ke opsi (coba 0-based lalu 1-based)
-                                if (is_numeric($rawVal)) {
-                                    $idx = (int) $rawVal;
-                                    if (isset($options[$idx])) {
-                                        $currentRaw = (string) $options[$idx];
-                                    } elseif ($idx > 0 && isset($options[$idx - 1])) {
-                                        $currentRaw = (string) $options[$idx - 1];
-                                    } else {
-                                        $currentRaw = (string) $rawVal;
-                                    }
-                                } else {
-                                    $currentRaw = (string) $rawVal;
-                                }
+        // ---------- 1) Ambil opsi dari repeater atau fallback "options" ----------
+        $optSource = $item['single_choice_options'] ?? ($item['options'] ?? []);
+        $rawOptions = $toArray($optSource);
 
-                                $current = strtolower(trim($currentRaw));
-                            @endphp
+        // Ubah ke array label string apapun bentuknya
+        $options = [];
+        foreach ($rawOptions as $row) {
+            if (is_array($row)) {
+                // dukung beberapa kemungkinan key
+                $label = $row['option_text'] 
+                    ?? $row['label'] 
+                    ?? $row['text'] 
+                    ?? $row['name'] 
+                    ?? $row['value'] 
+                    ?? '';
+                $options[] = (string) $label;
+            } else {
+                $options[] = (string) $row;
+            }
+        }
+        // Bersihin kosong duplikat
+        $options = array_values(array_unique(array_filter($options, fn($v) => $v !== '')));
 
-                            <div class="q-answers">
-                                @forelse ($options as $label)
-                                    @php
-                                        $checked = strtolower(trim((string) $label)) === $current;
-                                    @endphp
-                                    <span class="radio-label">
-                                        <span class="radio {{ $checked ? 'is-checked' : '' }}" aria-hidden="true"></span>
-                                        <span class="radio-text">{{ $label !== '' ? $label : '-' }}</span>
-                                    </span>
-                                @empty
-                                    {{-- Fallback Ya/Tidak --}}
-                                    @php
-                                        $isYes = in_array($current, ['ya', 'yes', 'true', '1'], true);
-                                        $isNo = in_array($current, ['tidak', 'no', 'false', '0'], true);
-                                    @endphp
-                                    <span class="radio-label">
-                                        <span class="radio {{ $isYes ? 'is-checked' : '' }}" aria-hidden="true"></span>
-                                        <span class="radio-text">Ya</span>
-                                    </span>
-                                    <span class="radio-label">
-                                        <span class="radio {{ $isNo ? 'is-checked' : '' }}" aria-hidden="true"></span>
-                                        <span class="radio-text">Tidak</span>
-                                    </span>
-                                @endforelse
-                            </div>
-                        @break
+        // ---------- 2) Ambil nilai jawaban dari beberapa kemungkinan key ----------
+        $rawVal =
+            $item['answer']
+            ?? $item['answer_value']
+            ?? $item['answer_text']
+            ?? $item['value']
+            ?? $item['selected_value']
+            ?? $item['selected_label']
+            ?? $item['selected']
+            ?? $item['answer_index']
+            ?? $answer // dari atas kalau ada
+            ?? null;
+
+        // Kalau jawaban array {value,label}
+        if (is_array($rawVal)) {
+            $ansValue = $rawVal['value'] ?? null;
+            $ansLabel = $rawVal['label'] ?? ($rawVal['text'] ?? null);
+            $currentRaw = $ansValue ?? $ansLabel ?? '';
+        } else {
+            $currentRaw = (string) $rawVal;
+        }
+
+        // ---------- 3) Jika angka, map ke opsi (0-based lalu 1-based) ----------
+        if ($currentRaw !== '' && is_numeric($currentRaw)) {
+            $idx = (int) $currentRaw;
+            if (isset($options[$idx])) {
+                $currentRaw = (string) $options[$idx];
+            } elseif ($idx > 0 && isset($options[$idx - 1])) {
+                $currentRaw = (string) $options[$idx - 1];
+            }
+        } else {
+            // Jika bukan angka tetapi mungkin 'value' dari opsi berbentuk pasangan label/value,
+            // coba cocokkan ke 'value' bila tersedia
+            // (butuh array opsi dengan struktur {label,value}, kita cek rawOptions lagi)
+            if ($currentRaw !== '' && !empty($rawOptions) && is_array($rawOptions[0] ?? null)) {
+                foreach ($rawOptions as $row) {
+                    $lbl = $row['option_text'] ?? $row['label'] ?? $row['text'] ?? $row['name'] ?? '';
+                    $val = $row['value'] ?? null;
+                    if ($val !== null && $norm($val) === $norm($currentRaw)) {
+                        $currentRaw = (string) $lbl;
+                        break;
+                    }
+                }
+            }
+        }
+
+        $current = $norm($currentRaw);
+    @endphp
+
+    <div class="q-answers">
+        @forelse ($options as $label)
+            @php
+                $checked = $norm($label) === $current;
+            @endphp
+            <span class="radio-label">
+                <span class="radio {{ $checked ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                <span class="radio-text">{{ $label !== '' ? $label : '-' }}</span>
+            </span>
+        @empty
+            {{-- Fallback Ya/Tidak bila opsi kosong --}}
+            @php
+                $isYes = in_array($current, ['ya', 'yes', 'true', '1'], true);
+                $isNo  = in_array($current, ['tidak', 'no', 'false', '0'], true);
+            @endphp
+            <span class="radio-label">
+                <span class="radio {{ $isYes ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                <span class="radio-text">Ya</span>
+            </span>
+            <span class="radio-label">
+                <span class="radio {{ $isNo ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                <span class="radio-text">Tidak</span>
+            </span>
+        @endforelse
+    </div>
+@break
+
 
                         @case('4')
                             @php
