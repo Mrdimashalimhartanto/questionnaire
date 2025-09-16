@@ -56,32 +56,6 @@ Route::prefix('v1')->group(function () {
 
     // Download PDF 
     Route::get('generator/pdf/download/{qnr_id}', [PDFGeneratorController::class, 'downloadPDF']);
-
-    Route::prefix('v1')->group(function () {
-
-        // --- paling spesifik dulu (by code) ---
-        Route::get(
-            'questionnaire-templates/by-code/{template_id}',
-            [QuestionnaireTemplateController::class, 'showByCode']
-        )->where('template_id', '[A-Za-z0-9._\-]+');
-
-        // --- auto detect: angka = id, selain itu = code ---
-        Route::get(
-            'questionnaire-templates/{idOrCode}',
-            [QuestionnaireTemplateController::class, 'showAuto']
-        )->where('idOrCode', '[A-Za-z0-9._\-]+');
-
-        // --- query (?template_id=...) atau listing ---
-        Route::get(
-            'questionnaire-templates',
-            [QuestionnaireTemplateController::class, 'index']
-        );
-    });
-
-
-
-
-
     Route::middleware('auth.basic')->group(function (): void {
         Route::controller(PDFGeneratorController::class)->group(function (): void {
             Route::post('generator/pdf', 'generatePDF');
