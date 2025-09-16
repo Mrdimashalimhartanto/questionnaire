@@ -4,18 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <title>Jawaban Questionnaire</title>
-
-    {{-- Pakai salah satu:
-         1) Inline <style> (aman & paling simple untuk DOMPDF), atau
-         2) Link ke file CSS publik (uncomment baris di bawah)
-    --}}
     {{-- <link rel="stylesheet" href="{{ public_path('css/questionnaire-answers.css') }}"> --}}
 
     <style>
         /* ====== RESET & BASE ====== */
         @page {
             margin: 24pt 28pt 36pt 28pt;
-            /* top right bottom left */
         }
 
         * {
@@ -25,7 +19,6 @@
         html,
         body {
             font-family: DejaVu Sans, Arial, Helvetica, sans-serif;
-            /* DejaVu Sans aman untuk DOMPDF */
             font-size: 11pt;
             line-height: 1.4;
             color: #222;
@@ -37,7 +30,135 @@
             margin: 0;
         }
 
-        /* ====== LAYOUT ====== */
+        /* ====== HEADER: HERO ====== */
+        .hero {
+            width: 100%;
+            border-radius: 8pt;
+            overflow: hidden;
+            margin-bottom: 14pt;
+            page-break-inside: avoid;
+            border: 1pt solid #e5e7eb;
+        }
+
+        .hero-wrap {
+            position: relative;
+            width: 100%;
+            height: 160pt;
+            background: #111827;
+        }
+
+        .hero-img {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .hero-overlay {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, .35);
+        }
+
+        .hero-content {
+            position: absolute;
+            left: 24pt;
+            right: 24pt;
+            bottom: 22pt;
+            color: #fff;
+        }
+
+        .hero-title {
+            font-size: 22pt;
+            font-weight: 800;
+            margin: 0 0 6pt 0;
+            letter-spacing: .3pt;
+        }
+
+        .hero-desc {
+            font-size: 10.5pt;
+            color: #f3f4f6;
+            margin: 0;
+            max-width: 520pt;
+        }
+
+        /* ====== HEADER: TITLE BANNER ====== */
+        .title-banner {
+            width: 100%;
+            border: 1pt solid #e5e7eb;
+            border-radius: 8pt;
+            overflow: hidden;
+            margin-bottom: 14pt;
+            page-break-inside: avoid;
+        }
+
+        .title-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .title-cell-left {
+            background: #0f9b6b;
+            color: #fff;
+            padding: 14pt 16pt;
+            vertical-align: middle;
+            position: relative;
+        }
+
+        .title-main {
+            font-size: 12.5pt;
+            font-weight: 700;
+            margin: 0 0 4pt 0;
+        }
+
+        .title-sub {
+            font-size: 10pt;
+            margin: 0;
+            opacity: .95;
+        }
+
+        .title-cell-right {
+            background: #fff;
+            padding: 10pt 14pt;
+            text-align: right;
+            vertical-align: middle;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .title-tri {
+            position: absolute;
+            left: -22pt;
+            top: 0;
+            width: 0;
+            height: 0;
+            border-top: 22pt solid transparent;
+            border-bottom: 22pt solid transparent;
+            border-left: 22pt solid #0f9b6b;
+        }
+
+        .brand-logo {
+            height: 22pt;
+        }
+
+        /* ====== INTRO BOX (opsional) ====== */
+        .intro {
+            border: 1pt solid #e5e7eb;
+            background: #f9fafb;
+            border-radius: 8pt;
+            padding: 12pt 14pt;
+            page-break-inside: avoid;
+            margin-bottom: 12pt;
+            color: #374151;
+            font-size: 10.5pt;
+        }
+
+        /* ====== LAYOUT KONTEN ====== */
         .doc-title {
             font-size: 14pt;
             font-weight: 700;
@@ -59,11 +180,9 @@
         .q-item {
             padding: 10pt 12pt;
             border: 1pt solid #E5E7EB;
-            /* gray-200 */
             border-radius: 6pt;
             margin-bottom: 10pt;
             page-break-inside: avoid;
-            /* hindari patah di tengah kartu pertanyaan */
             background: #fff;
         }
 
@@ -79,7 +198,6 @@
             height: 18pt;
             border-radius: 4pt;
             background: #111827;
-            /* gray-900 */
             color: #fff;
             font-weight: 700;
             font-size: 10pt;
@@ -93,18 +211,16 @@
             flex: 1 1 auto;
         }
 
-        /* ====== BOX JAWABAN (tipe 1, 2, default, nested) ====== */
+        /* BOX JAWABAN */
         .box {
             padding: 8pt 10pt;
             background: #F9FAFB;
-            /* gray-50 */
             border: 1pt solid #E5E7EB;
-            /* gray-200 */
             border-radius: 5pt;
             word-break: break-word;
         }
 
-        /* ====== RADIO / CHECKBOX GROUP ====== */
+        /* RADIO / CHECKBOX */
         .q-answers {
             display: flex;
             flex-wrap: wrap;
@@ -120,12 +236,10 @@
             color: #111827;
         }
 
-        /* Radio kustom (span.radio dipakai di case '3' bawaan lo) */
         .radio {
             width: 11pt;
             height: 11pt;
             border: 1pt solid #9CA3AF;
-            /* gray-400 */
             border-radius: 50%;
             display: inline-block;
             background: #fff;
@@ -133,7 +247,6 @@
 
         .radio.is-checked {
             background: #111827;
-            /* isi bulat saat terpilih */
             border-color: #111827;
         }
 
@@ -141,16 +254,14 @@
             display: inline-block;
         }
 
-        /* Checkbox (case '4' pakai <input type="checkbox">) */
         .checkbox-label input[type="checkbox"] {
             width: 11pt;
             height: 11pt;
             margin: 0;
-            /* DOMPDF ga support appearance: none; biarin default tapi besarin ukuran */
             transform: scale(1.1);
         }
 
-        /* ====== TABEL KTP (tipe 8) ====== */
+        /* TABEL KTP */
         .box table {
             width: 100%;
             border-collapse: collapse;
@@ -169,15 +280,13 @@
         .box table td:first-child {
             width: 38%;
             color: #374151;
-            /* gray-700 */
         }
 
-        /* ====== UTIL ====== */
+        /* UTIL */
         .muted {
             color: #6B7280;
         }
 
-        /* gray-500 */
         .mt-6 {
             margin-top: 6pt;
         }
@@ -198,7 +307,7 @@
             page-break-before: always;
         }
 
-        /* ====== FOOTER (opsional, simple) ====== */
+        /* FOOTER */
         .footer {
             margin-top: 14pt;
             font-size: 9pt;
@@ -211,6 +320,45 @@
 
 <body>
 
+    {{-- ===== HEADER: HERO ===== --}}
+    <div class="hero">
+        <div class="hero-wrap">
+            <img class="hero-img" src="{{ public_path('assets/images/hero-questionnaire.jpg') }}" alt="Hero">
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+                <h1 class="hero-title">Questionnaire</h1>
+                <p class="hero-desc">
+                    Selamat datang di Questionnaire Asuransi Ciputra Life! Temukan solusi perlindungan terbaik dengan
+                    menjawab beberapa pertanyaan sederhana.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    {{-- ===== HEADER: TITLE BANNER ===== --}}
+    <div class="title-banner">
+        <table class="title-table">
+            <tr>
+                <td class="title-cell-left" style="width:70%;">
+                    <div class="title-main">Form Pengisian Questionnaire</div>
+                    <div class="title-sub">Asuransi Ciputra Indonesia</div>
+                </td>
+                <td class="title-cell-right" style="width:30%; position:relative;">
+                    <div class="title-tri" aria-hidden="true"></div>
+                    <img class="brand-logo" src="{{ public_path('assets/images/logo-ciputra-life.png') }}"
+                        alt="Ciputra Life">
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    {{-- (Opsional) Intro box --}}
+    <div class="intro">
+        Program yang Anda ambil membutuhkan tambahan kelengkapan informasi berikut ini untuk dapat diproses lebih
+        lanjut.
+    </div>
+
+    {{-- ===== KONTEN ASLI ANDA (judul + list jawaban) ===== --}}
     <h1 class="doc-title">Ringkasan Jawaban Questionnaire</h1>
     <div class="doc-subtitle">Asuransi Ciputra Indonesia</div>
 
@@ -229,12 +377,10 @@
                 </div>
 
                 @switch($type)
-                    {{-- 1. Text --}}
                     @case('1')
                         <div class="box">{{ $answer ?: '-' }}</div>
                     @break
 
-                    {{-- 2. Date --}}
                     @case('2')
                         @php
                             try {
@@ -246,7 +392,6 @@
                         <div class="box">{{ $formatted }}</div>
                     @break
 
-                    {{-- 3. Single Choice (atau Ya/Tidak default) --}}
                     @case('3')
                         @php
                             $options = isset($item['options'])
@@ -256,7 +401,6 @@
                                 : [];
                             $current = strtolower(trim((string) $answer));
                         @endphp
-
                         <div class="q-answers">
                             @if (count($options))
                                 @foreach ($options as $opt)
@@ -278,18 +422,17 @@
                                     $checkedTidak = $current === 'tidak' || $current === 'no';
                                 @endphp
                                 <span class="radio-label">
-                                    <span class="radio {{ $checkedYa ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                    <span class="radio {{ $checkedYa ? 'is-checked' : '' }}"></span>
                                     <span class="radio-text">Ya</span>
                                 </span>
                                 <span class="radio-label">
-                                    <span class="radio {{ $checkedTidak ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                    <span class="radio {{ $checkedTidak ? 'is-checked' : '' }}"></span>
                                     <span class="radio-text">Tidak</span>
                                 </span>
                             @endif
                         </div>
                     @break
 
-                    {{-- 4. Multiple Choice --}}
                     @case('4')
                         @php
                             $opts = [];
@@ -317,7 +460,6 @@
                         </div>
                     @break
 
-                    {{-- 5. Yes/No + Additional --}}
                     @case('5')
                         <div class="q-answers">
                             <label class="radio-label">
@@ -351,7 +493,6 @@
                         @endif
                     @break
 
-                    {{-- 6. Key-Value / Object --}}
                     @case('6')
                         @if (is_array($answer))
                             <div class="box">
@@ -369,7 +510,6 @@
                         @endif
                     @break
 
-                    {{-- 7. Yes/No + Nested --}}
                     @case('7')
                         <div class="q-answers">
                             <label class="radio-label">
@@ -392,7 +532,6 @@
                         @endif
                     @break
 
-                    {{-- 8. Upload KTP / OCR --}}
                     @case('8')
                         @php
                             $ans = $answer;
@@ -482,8 +621,6 @@
                             </table>
                         </div>
                     @break
-
-                    {{-- Default Fallback --}}
 
                     @default
                         <div class="box">{{ $answer ?: '-' }}</div>
