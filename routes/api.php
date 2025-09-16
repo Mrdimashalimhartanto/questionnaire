@@ -69,12 +69,11 @@ Route::prefix('v1')->group(function () {
 
 
     // QUESTIONNAIRE TEMPLATES
-    Route::prefix('v1')->group(function () {
-        Route::get('questionnaire-templates/by-code/{template_id}', [QuestionnaireTemplateController::class, 'showByCode']);
-        Route::get('questionnaire-templates/{idOrCode}', [QuestionnaireTemplateController::class, 'show']);
-        Route::get('questionnaire-templates', [QuestionnaireTemplateController::class, 'index']);
-    });
+    Route::get('questionnaire-templates/by-code/{template_id}', [QuestionnaireTemplateController::class, 'showByCode']);
+    Route::get('questionnaire-templates', [QuestionnaireTemplateController::class, 'index']);
+    Route::get('questionnaire-templates/{idOrCode}', [QuestionnaireTemplateController::class, 'show']);
 
+    
     // Callbacks
     Route::post('callbacks', [CallbackController::class, 'store'])->middleware('callback.secret');
     Route::get('callbacks', [CallbackController::class, 'index']);
