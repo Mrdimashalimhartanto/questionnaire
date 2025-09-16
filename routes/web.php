@@ -44,8 +44,14 @@ Route::get('/debug/aes', function () {
 //     return view('front.index');
 // })->where('any', '^(?!api).*$');   // ← ini kuncinya!
 
+Route::get('pdf/preview', action: fn() => View::make('pdf.questionnaire', [
+    'qnr_id' => null,
+    'questionnaire_name' => 'Contoh Questionnaire',
+    'questionnaire_description' => 'Preview tanpa data database',
+    'answers' => [],
+]));
+
 Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
-    // Ambil data dari database
     $instance = QuestionnaireInstance::with('questionnaire')->where('qnr_id', $qnr_id)->first();
     $answer = QuestionnaireAnswer::where('qnr_id', $qnr_id)->first();
 
@@ -53,12 +59,9 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
         return 'Data tidak ditemukan untuk QNR ID: ' . $qnr_id;
     }
 
-    // instances answers
-
-    // Decode jawaban
     $answers = json_decode($answer->answers_json, true);
 
-    return View::make('pdf.testpdf', [
+    return View::make('pdf.questionnaire', [
         'qnr_id' => $qnr_id,
         'questionnaire_name' => $instance->questionnaire->questionnaire_name ?? '-',
         'questionnaire_description' => $instance->questionnaire->questionnaire_description ?? '-',
@@ -68,4 +71,4 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
 
 
 // Route web kendala jaringan
-Route::get('/health', fn () => response()->json(['ok' => true]));
+Route::get('/health', fn() => response()->json(['ok' => true]));

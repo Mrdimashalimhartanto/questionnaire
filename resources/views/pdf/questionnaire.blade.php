@@ -22,6 +22,7 @@
     <!-- ================= PAGE 1 ================= -->
     <div class="page page-1">
         <div class="container">
+
             {{-- Banner --}}
             <p class="question-title">Program yang Anda ambil membutuhkan tambahan informasi berikut:</p>
             <ol>
@@ -69,6 +70,7 @@
                                     : [];
                                 $current = strtolower(trim($answer));
                             @endphp
+
                             <div class="q-answers">
                                 @if (count($options))
                                     @foreach ($options as $opt)
@@ -111,9 +113,10 @@
                                     if (is_array($decoded) && isset($decoded[0]['option_text'])) {
                                         $opts = $decoded;
                                     } else {
+                                        $opts = explode(',', $answer);
                                         $opts = array_map(
-                                            fn($v) => ['option_text' => trim($v), 'selected' => true],
-                                            explode(',', $answer),
+                                            fn($val) => ['option_text' => trim($val), 'selected' => true],
+                                            $opts,
                                         );
                                     }
                                 }
@@ -183,6 +186,7 @@
                                     }
                                 }
                                 $ans = is_array($ans) ? $ans : [];
+
                                 $nik = $ans['nik'] ?? '-';
                                 $nama = $ans['nama'] ?? '-';
                                 $tempat_lahir = $ans['tempat_lahir'] ?? ($ans['tempat'] ?? '-');
@@ -289,20 +293,19 @@
                     <p class="agree-text"><b>Setuju</b></p>
                 </div>
             </div>
+
         </div>
 
-        {{-- FOOTER khusus PAGE 1 (tanpa gambar) --}}
+        {{-- FOOTER khusus PAGE 1 (absolute, tidak ketiban) --}}
         <div class="footer-abs">
-            <div class="footer__note">
-                PT. Asuransi Ciputra Indonesia (Ciputra Life) berizin dan diawasi oleh Otoritas Jasa Keuangan.
-            </div>
-            <div class="footer__badge"><span class="num"></span></div>
+            <img src="{{ public_path('assets/images/footer-image-page-1.png') }}" alt="Footer Page 1">
         </div>
     </div>
 
     <!-- ================= PAGE 2 ================= -->
     <div class="page page-2">
         <div class="container">
+
             {{-- Declaration / Proses 2 --}}
             <div class="no-page-break">
                 <div style="margin-top: 24px; margin-bottom: 8px; border-top: 2px solid #0C8160;"></div>
@@ -324,42 +327,47 @@
                     <li>Hanya berlaku dengan jumlah tunggakan premi lebih kecil atau sama dengan 80% dari Nilai Tunai
                         setelah dikurangi kewajiban lain;</li>
                     <li>Selama berlakunya Pinjaman Premi Otomatis, Nilai Tunai yang terbentuk akan digunakan sebagai
-                        jaminan atas Pinjaman Premi Otomatis yang diberikan oleh Penanggung;</li>
+                        jaminan
+                        atas Pinjaman Premi Otomatis yang diberikan oleh Penanggung;</li>
                     <li>Pinjaman Premi Otomatis ini akan dikenakan bunga yang besarnya akan ditetapkan sesuai dengan
                         ketentuan Penanggung dari waktu ke waktu;</li>
                     <li>Apabila selama berlakunya Pinjaman Premi Otomatis tersebut Nilai Tunai yang menjadi jaminan
                         jumlahnya lebih kecil dari Premi tertunggak beserta beban bunga dan kewajiban lain (bila ada),
-                        maka Polis otomatis berakhir atau lapse sejak Tanggal Jatuh Tempo Premi terakhir yang tidak
-                        dibayar. Pemegang Polis dapat melakukan Pemulihan Polis dengan melunasi seluruh Premi yang
-                        tertunggak beserta beban bunga dan kewajiban lain (bila ada);</li>
+                        maka
+                        Polis otomatis berakhir atau lapse sejak Tanggal Jatuh Tempo Premi terakhir yang tidak dibayar.
+                        Pemegang Polis dapat melakukan Pemulihan Polis dengan melunasi seluruh Premi yang tertunggak
+                        beserta
+                        beban bunga dan kewajiban lain (bila ada);</li>
                     <li>Apabila Pemegang Polis mempunyai hak menerima Manfaat Asuransi, maka Penanggung akan membayarkan
                         Manfaat Asuransi setelah dipotong dengan seluruh premi yang tertunggak beserta beban bunga dan
                         kewajiban lain (bila ada);</li>
                     <li>Apabila Pemegang Polis mengembalikan kepada Penanggung untuk memanfaatkan fasilitas Pinjaman
-                        Premi Otomatis, Pemegang Polis diwajibkan melunasi setiap dan seluruh premi yang tertunggak yang
-                        muncul dalam periode Pinjaman Premi Otomatis beserta beban bunga dan kewajiban lain (bila ada);
-                    </li>
+                        Premi
+                        Otomatis, Pemegang Polis diwajibkan melunasi setiap dan seluruh premi yang tertunggak yang
+                        muncul
+                        dalam periode Pinjaman Premi Otomatis beserta beban bunga dan kewajiban lain (bila ada);</li>
                     <li>Informasi saldo Nilai Tunai yang terbentuk dan data Pinjaman Premi Otomatis beserta beban bunga
-                        dan kewajiban lain (bila ada) dapat diakses melalui Dashboard yang disediakan Penanggung;</li>
+                        dan
+                        kewajiban lain (bila ada) dapat diakses melalui Dashboard yang disediakan Penanggung;</li>
                     <li>Bapak/Ibu dapat membaca dan mempelajari lebih lanjut ketentuan Pinjaman Premi Otomatis ini di
                         Ketentuan Polis dan juga di Ringkasan Informasi Produk dan Layanan yang kami kirimkan setelah
-                        Polis aktif.</li>
+                        Polis
+                        aktif.</li>
                 </ol>
                 <div class="image-and-text">
                     <img src="{{ public_path('assets/images/check-approve.png') }}" alt="logo approve" width="20">
                     <p><b>Setuju</b></p>
                 </div>
             </div>
+
         </div>
 
-        {{-- FOOTER khusus PAGE 2 (tanpa gambar) --}}
+        {{-- FOOTER khusus PAGE 2 --}}
         <div class="footer-abs-2">
-            <div class="footer__note">
-                PT. Asuransi Ciputra Indonesia (Ciputra Life) berizin dan diawasi oleh Otoritas Jasa Keuangan.
-            </div>
-            <div class="footer__badge"><span class="num"></span></div>
+            <img src="{{ public_path('assets/images/footer-image-page-2.png') }}" alt="Footer Page 2">
         </div>
     </div>
+
 </body>
 
 </html>
