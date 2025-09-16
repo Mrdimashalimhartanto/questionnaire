@@ -69,6 +69,83 @@ img.full-width {
     display: block;
 }
 
+/* ===== Banner Tanpa Gambar - Compatible DOMPDF ===== */
+.banner {
+    position: relative;
+    width: 100%;
+    max-width: 90%;
+    margin: 0 auto;
+    background: #0f7f65; /* hijau utama */
+    color: #ffffff;
+    border-radius: 6pt; /* sudut tumpul seperti contoh */
+    padding: 14pt 24pt; /* ruang kiri/atas */
+    padding-right: 180pt; /* beri ruang agar teks tidak nabrak segitiga */
+    box-sizing: border-box;
+    line-height: 1.25;
+}
+
+/* Segitiga putih di sisi kanan (membuat efek diagonal) */
+.banner:after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    /* trik segitiga pakai border — aman di DOMPDF */
+    border-top: 26pt solid transparent;
+    border-bottom: 26pt solid transparent;
+    border-left: 180pt solid #ffffff; /* lebar segitiga + warna putih */
+    height: 0;
+    width: 0;
+    border-top-right-radius: 6pt; /* halus di ujung */
+    border-bottom-right-radius: 6pt;
+}
+
+/* Grup teks kiri */
+.banner__content {
+    position: relative;
+    z-index: 1; /* di atas segitiga */
+}
+
+.banner__title {
+    font-weight: 700;
+    font-size: 13pt;
+    margin: 0 0 3pt 0;
+}
+
+.banner__subtitle {
+    font-weight: 600;
+    font-size: 11pt;
+    margin: 0;
+    opacity: 0.95;
+}
+
+/* Teks brand di area putih (opsional, tanpa logo) */
+.banner__brand {
+    position: absolute;
+    top: 50%;
+    right: 16pt;
+    transform: translateY(-50%);
+    font-weight: 700;
+    font-size: 12pt;
+    color: #0c3873; /* navy ala Ciputra */
+    z-index: 2; /* di atas segitiga */
+    white-space: nowrap;
+}
+
+/* Responsif ringan untuk lebar halaman kecil (jaga PDF multi-ukuran) */
+@media (max-width: 640pt) {
+    .banner {
+        padding-right: 140pt;
+    }
+    .banner:after {
+        border-left-width: 140pt;
+    }
+    .banner__brand {
+        right: 12pt;
+        font-size: 11pt;
+    }
+}
+
 /* ===== Halaman ===== */
 .page {
     position: relative;
