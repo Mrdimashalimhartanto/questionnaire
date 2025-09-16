@@ -24,9 +24,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
-        // Detail questionnaire berdasarkan QNR
         Route::get('questionnaire-instances/{qnr_id}', 'getQuestionnaireId');
-        // Submit jawaban questionnaire
         Route::post('create-answers', 'submitQuestionnaire');
     });
 
@@ -56,6 +54,9 @@ Route::prefix('v1')->group(function () {
 
     // Download PDF 
     Route::get('generator/pdf/download/{qnr_id}', [PDFGeneratorController::class, 'downloadPDF']);
+
+
+    // Generaete PDF With basic auth
     Route::middleware('auth.basic')->group(function (): void {
         Route::controller(PDFGeneratorController::class)->group(function (): void {
             Route::post('generator/pdf', 'generatePDF');
@@ -68,6 +69,18 @@ Route::prefix('v1')->group(function () {
 
 
 
+    Route::prefix('v1')->group(function () {
+        // 1) by-code (spesifik)
+        Route::get('questionnaire-templates/by-code/{template_id}', [QuestionnaireTemplateController::class, 'showByCode'])
+            ->where('template_id', '[A-Za-z]{3}\-\d{5}'); // contoh: QIC-00004
+
+        // 2) list (optional filter ?template_id=QIC-00004)
+        Route::get('questionnaire-templates', [QuestionnaireTemplateController::class, 'index']);
+
+        // 3) show generic: numeric id ATAU template code
+        Route::get('questionnaire-templates/{idOrCode}', [QuestionnaireTemplateController::class, 'show'])
+            ->where('idOrCode', '[A-Za-z0-9\-]+');
+    });
 
     // Callbacks
     Route::post('callbacks', [CallbackController::class, 'store'])->middleware('callback.secret');
