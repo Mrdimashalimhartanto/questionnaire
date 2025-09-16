@@ -297,9 +297,11 @@
         </div>
 
         {{-- FOOTER khusus PAGE 1 (absolute, tidak ketiban) --}}
-        <div class="footer-abs">
+        <div class="footer-abs"
+            style="--footer-text:'PT. Asuransi Ciputra Indonesia (Ciputra Life) berizin dan diawasi oleh OJK.';"></div>
+        {{-- <div class="footer-abs">
             <img src="{{ public_path('assets/images/footer-image-page-1.png') }}" alt="Footer Page 1">
-        </div>
+        </div> --}}
     </div>
 
     <!-- ================= PAGE 2 ================= -->
@@ -363,9 +365,11 @@
         </div>
 
         {{-- FOOTER khusus PAGE 2 --}}
-        <div class="footer-abs-2">
-            <img src="{{ public_path('assets/images/footer-image-page-2.png') }}" alt="Footer Page 2">
+        <div class="footer-abs-2" style="--footer-text:'Informasi lebih lanjut tersedia di Ketentuan Polis & RIPL.';">
         </div>
+        {{-- <div class="footer-abs-2">
+            <img src="{{ public_path('assets/images/footer-image-page-2.png') }}" alt="Footer Page 2">
+        </div> --}}
     </div>
 
 </body>
