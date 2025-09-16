@@ -319,17 +319,112 @@
                             @endif
                         @break
 
-                        {{-- 6. Key-Value / Object --}}
+                        {{-- 6. With Child Question (tampilkan sebagai teks, bukan input) --}}
                         @case('6')
-                            @if (is_array($answer))
-                                <ul>
-                                    @foreach ($answer as $k => $v)
-                                        <li><strong>{{ $k }}:</strong> {{ is_array($v) ? implode(', ', $v) : $v }}
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            @else
-                                <div class="box">{{ $answer }}</div>
+                            @php
+                                // Helper alias yes/no konsisten
+                                $aliasYN = function ($s, $yes = 'yes', $no = 'no') {
+                                    $x = strtolower(trim((string) $s));
+                                    if (in_array($x, ['1', 'true', 'yes', 'y', 'iya', 'ya', 'setuju'], true)) {
+                                        return $yes;
+                                    }
+                                    if (in_array($x, ['0', 'false', 'no', 'n', 'tidak', 'gak', 'enggak'], true)) {
+                                        return $no;
+                                    }
+                                    return $x;
+                                };
+
+                                // 1) Tampilkan jawaban utama (kalau array -> stringify)
+                                $mainAnswer = is_array($answer)
+                                    ? json_encode($answer, JSON_UNESCAPED_UNICODE)
+                                    : (string) $answer;
+
+                                // 2) Ambil child question & tipe dari beberapa kemungkinan key
+                                $childQ =
+                                    $item['question_additional_type_with_child_question'] ??
+                                    ($item['child_question'] ?? ($item['question_additional'] ?? null));
+
+                                $childTyp =
+                                    $item['question_additional_type_with_child_question_options'] ??
+                                    ($item['child_type'] ?? ($item['question_additional_type'] ?? null));
+                                $childTyp = is_string($childTyp) ? strtolower($childTyp) : $childTyp;
+
+                                // 3) Ambil child answer dari beberapa kemungkinan key
+                                $childRaw =
+                                    $item['answer_additional_type_with_child_question'] ??
+                                    ($item['answer_additional'] ?? ($item['child_answer'] ?? null));
+
+                                // Beberapa template menyimpan di $answer sebagai array/object
+                                if ($childRaw === null && is_array($answer)) {
+                                    $childRaw =
+                                        $answer['child_answer'] ??
+                                        ($answer['answer_additional'] ?? ($answer['answer'] ?? null));
+                                }
+
+                                // Normalisasi tampilan child answer tergantung tipe
+                                $childView = null; // string untuk simple_text/date
+                                $childYN = null; // 'yes' | 'no' untuk yes_or_no
+
+                                switch ($childTyp) {
+                                    case 'format_date':
+                                        if (!empty($childRaw)) {
+                                            try {
+                                                $childView = \Carbon\Carbon::parse($childRaw)->format('d/m/Y');
+                                            } catch (\Exception $e) {
+                                                $childView = (string) $childRaw;
+                                            }
+                                        } else {
+                                            $childView = '-';
+                                        }
+                                        break;
+
+                                    case 'yes_or_no':
+                                        if (is_bool($childRaw)) {
+                                            $childYN = $childRaw ? 'yes' : 'no';
+                                        } else {
+                                            $childYN = $aliasYN($childRaw, 'yes', 'no'); // pastikan hanya satu nilai
+                                        }
+                                        break;
+
+                                    case 'simple_text':
+                                    default:
+                                        $childView =
+                                            $childRaw === '' || $childRaw === null
+                                                ? '-'
+                                                : (is_array($childRaw)
+                                                    ? json_encode($childRaw, JSON_UNESCAPED_UNICODE)
+                                                    : (string) $childRaw);
+                                        break;
+                                }
+                            @endphp
+
+                            {{-- Jawaban utama (plain text) --}}
+                            <div class="box">{{ $mainAnswer }}</div>
+
+                            {{-- Child question kalau ada: tampil sebagai TEKS --}}
+                            @if ($childQ)
+                                <div style="margin-top:8pt;">
+                                    <p><strong>Pertanyaan Tambahan:</strong> {{ $childQ }}</p>
+
+                                    @if ($childTyp === 'yes_or_no')
+                                        @php
+                                            $isYes = $childYN === 'yes';
+                                            $isNo = $childYN === 'no';
+                                        @endphp
+                                        <div class="q-answers">
+                                            <span class="radio-label">
+                                                <span class="radio {{ $isYes ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                                <span class="radio-text">Ya</span>
+                                            </span>
+                                            <span class="radio-label">
+                                                <span class="radio {{ $isNo ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                                <span class="radio-text">Tidak</span>
+                                            </span>
+                                        </div>
+                                    @else
+                                        <p><strong>Jawaban:</strong> {{ $childView }}</p>
+                                    @endif
+                                </div>
                             @endif
                         @break
 
