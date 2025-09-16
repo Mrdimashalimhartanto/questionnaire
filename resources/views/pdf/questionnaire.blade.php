@@ -7,6 +7,32 @@
     <link rel="stylesheet" href="{{ public_path('css/questionnaire-pdf-2.css') }}">
 </head>
 
+<style>
+    /* Aktifkan named pages untuk wrapper halaman */
+    .page.page-1 {
+        page: p1;
+    }
+
+    .page.page-2 {
+        page: p2;
+    }
+
+    /* Footer dinamis sebagai background halaman */
+    @page p1 {
+        background-image: url('{{ public_path('assets/images/footer-image-page-1.png') }}');
+        background-repeat: no-repeat;
+        background-position: left bottom;
+        background-size: 100% auto;
+    }
+
+    @page p2 {
+        background-image: url('{{ public_path('assets/images/footer-image-page-2.png') }}');
+        background-repeat: no-repeat;
+        background-position: left bottom;
+        background-size: 100% auto;
+    }
+</style>
+
 <body>
     {{-- Hero --}}
     <div class="page-full">
@@ -297,9 +323,7 @@
         </div>
 
         {{-- FOOTER khusus PAGE 1 (absolute, tidak ketiban) --}}
-        <div class="footer-abs">
-            <img src="{{ public_path('assets/images/footer-image-page-1.png') }}" alt="Footer Page 1">
-        </div>
+        <div class="page page-1"></div>
     </div>
 
     <!-- ================= PAGE 2 ================= -->
@@ -363,9 +387,7 @@
         </div>
 
         {{-- FOOTER khusus PAGE 2 --}}
-        <div class="footer-abs-2">
-            <img src="{{ public_path('assets/images/footer-image-page-2.png') }}" alt="Footer Page 2">
-        </div>
+        <div class="page page-2"></div>
     </div>
 
 </body>

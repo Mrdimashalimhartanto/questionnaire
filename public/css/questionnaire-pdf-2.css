@@ -21,8 +21,8 @@
     --content-max: 540pt; /* ~720px (7.5 in) */
 
     /* Footer (tinggi gambar) */
-    --footer1-h: 88pt; /* ~118px */
-    --footer2-h: 88pt;
+    --footer1-h: 72pt; /* sesuaikan tinggi gambar footer page 1 */
+    --footer2-h: 72pt; /* sesuaikan tinggi gambar footer page 2 */
 
     /* Radio custom css */
     --radio-size: 11pt; /* diameter lingkaran */
@@ -462,3 +462,5 @@ ul {
 }
 
 
+.page-1 { padding-bottom: calc(var(--footer1-h) + 12pt) !important; }
+.page-2 { padding-bottom: calc(var(--footer2-h) + 12pt) !important; }
