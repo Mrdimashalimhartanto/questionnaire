@@ -1,454 +1,116 @@
-@page {
-    size: A4;
-    margin: 0;
+/* ===== Halaman & ruang footer ===== */
+@page { size: A4; margin: 0; }
+
+:root{
+  /* tinggi konten halaman A4 (842pt tinggi total) */
+  --page-h: 842pt;
+  --pad-left: 28pt;
+  --pad-right: 28pt;
+
+  /* tinggi footer */
+  --footer1-h: 70pt;
+  --footer2-h: 70pt;
+
+  /* warna brand */
+  --brand-1: #0C8160;  /* hijau utama */
+  --brand-2: #0A6C51;  /* hijau variasi utk page-2 (opsional) */
+
+  /* lebar badge kanan */
+  --badge-w: 140pt;
+  /* lebar potongan miring (segitiga) */
+  --cut-w: 40pt;
+
+  /* teks */
+  --fs-foot: 10.5pt;
+  --lh-foot: 1.35;
 }
 
-/* ===== Skala tipografi & spacing (untuk PDF) ===== */
-:root {
-    /* Typography */
-    --fs-body: 10.5pt;
-    --fs-small: 10pt;
-    --fs-title: 12pt;
-    --lh-body: 1.45;
+/* Bungkus per halaman */
+.page{
+  position: relative;
+  min-height: calc(var(--page-h));
+  /* sisakan ruang untuk footer per halaman (per-page override di bawah) */
+  padding-bottom: var(--footer1-h);
+}
+.page-1{ --footer-h: var(--footer1-h); }
+.page-2{ --footer-h: var(--footer2-h); }
+.page-1, .page-2{ padding-bottom: var(--footer-h); }
 
-    /* Layout kolom */
-    --pad-left: 28pt;
-    --pad-right: 28pt;
-    --content-max: 540pt;
-
-    /* Footer (tinggi gambar) */
-    --footer1-h: 70pt;
-    --footer2-h: 70pt;
-
-    /* Radio/checkbox custom */
-    --radio-size: 11pt;
-    --radio-icon-text-gap: 6pt;
-    --radio-choice-gap: 24pt;
-    --answers-pt: 8pt;
-    --answers-pb: 16pt;
-}
-
-* {
-    box-sizing: border-box;
-}
-html,
-body {
-    height: 100%;
-}
-body {
-    font-family: Arial, sans-serif;
-    font-size: var(--fs-body);
-    line-height: var(--lh-body);
-    color: #333;
-    margin: 0;
-    background: #fff;
-}
-
-/* ===== Hero & Banner ===== */
-.page-full {
-    width: 100%;
-    margin: 0;
-    padding: 0;
-}
-img.full-width {
-    width: 100%;
-    height: auto;
-    display: block;
-    margin: 0;
-    padding: 0;
-}
-
-.banner-wrapper {
-    max-width: 90%;
-    margin: 0 auto;
-    padding-top: 15pt;
-}
-.banner-wrapper img.full-width {
-    width: 100% !important;
-    height: auto !important;
-    display: block;
-}
-
-/* ===== Banner Tanpa Gambar - Compatible DOMPDF ===== */
-.banner {
-    position: relative;
-    width: 100%;
-    max-width: 90%;
-    margin: 0 auto;
-    background: #0f7f65; /* hijau utama */
-    color: #ffffff;
-    border-radius: 6pt; /* sudut tumpul seperti contoh */
-    padding: 14pt 24pt; /* ruang kiri/atas */
-    padding-right: 180pt; /* beri ruang agar teks tidak nabrak segitiga */
-    box-sizing: border-box;
-    line-height: 1.25;
-}
-
-/* Segitiga putih di sisi kanan (membuat efek diagonal) */
-.banner:after {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    /* trik segitiga pakai border — aman di DOMPDF */
-    border-top: 26pt solid transparent;
-    border-bottom: 26pt solid transparent;
-    border-left: 180pt solid #ffffff; /* lebar segitiga + warna putih */
-    height: 0;
-    width: 0;
-    border-top-right-radius: 6pt; /* halus di ujung */
-    border-bottom-right-radius: 6pt;
-}
-
-/* Grup teks kiri */
-.banner__content {
-    position: relative;
-    z-index: 1; /* di atas segitiga */
-}
-
-.banner__title {
-    font-weight: 700;
-    font-size: 13pt;
-    margin: 0 0 3pt 0;
-}
-
-.banner__subtitle {
-    font-weight: 600;
-    font-size: 11pt;
-    margin: 0;
-    opacity: 0.95;
-}
-
-/* Teks brand di area putih (opsional, tanpa logo) */
-.banner__brand {
-    position: absolute;
-    top: 50%;
-    right: 16pt;
-    transform: translateY(-50%);
-    font-weight: 700;
-    font-size: 12pt;
-    color: #0c3873; /* navy ala Ciputra */
-    z-index: 2; /* di atas segitiga */
-    white-space: nowrap;
-}
-
-/* Responsif ringan untuk lebar halaman kecil (jaga PDF multi-ukuran) */
-@media (max-width: 640pt) {
-    .banner {
-        padding-right: 140pt;
-    }
-    .banner:after {
-        border-left-width: 140pt;
-    }
-    .banner__brand {
-        right: 12pt;
-        font-size: 11pt;
-    }
-}
-
-/* ===== Halaman ===== */
-.page {
-    position: relative;
-    padding: 40px var(--pad-right) 0 var(--pad-left);
-    page-break-after: always;
-}
-.page:last-child {
-    page-break-after: auto;
-}
-
-.page-1 {
-    padding-bottom: calc(var(--footer1-h) + 10pt);
-}
-.page-2 {
-    padding-bottom: calc(var(--footer2-h) + 10pt);
-}
-
-.container {
-    width: 100%;
-    max-width: var(--content-max);
-    margin: 0 auto;
-    padding: 0; /* hindari padding dobel */
-}
-
-/* ===== Typography & komponen ===== */
-.question-title {
-    color: #0c8160;
-    font-weight: bold;
-    font-size: var(--fs-title);
-    margin: 6pt 0 8pt;
-}
-
-.divider {
-    height: 1px;
-    background: #e5e5e5;
-    margin: 16pt 0;
-}
-
-ol,
-ul {
-    margin: 6pt 0;
-    padding-left: 18px;
-}
-
-.box {
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    padding: 8pt 10pt;
-    margin-top: 6pt;
-}
-
-/* Tabel KTP di dalam .box */
-.box table {
-    width: 100%;
-    border-collapse: collapse;
-}
-.box td {
-    padding: 3pt 4pt;
-    vertical-align: top;
-    font-size: var(--fs-body);
-}
-
-/* Anti pecah di tengah blok penting */
-.no-page-break {
-    page-break-inside: avoid;
-    break-inside: avoid;
-}
-
-/* Pernyataan */
-.declaration {
-    margin-top: 18pt;
-    margin-bottom: 14pt;
-    page-break-inside: avoid;
-}
-.declaration-text {
-    margin: 0;
-    text-align: justify;
-    font-size: var(--fs-body);
-}
-.approve-icon {
-    width: 14px;
-    height: 14px;
-}
-.agree-text {
-    font-size: 12px;
-    margin: 0;
-}
-
-/* ===== Radio & Checkbox ===== */
-
-/* Group jawaban (untuk case type=3 yang pakai .radio span custom) */
-.q-answers {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    padding-top: var(--answers-pt) !important;
-    padding-bottom: var(--answers-pb) !important;
-    column-gap: var(--radio-choice-gap);
-}
-.radio-label {
-    display: inline-flex;
-    align-items: center;
-    line-height: 1.3;
-    font-size: var(--fs-body);
-    padding: 2pt 0;
-    margin-right: var(--radio-choice-gap) !important; /* fallback DOMPDF */
-}
-.q-answers > .radio-label:last-child {
-    margin-right: 0 !important;
-}
-
-/* Lingkaran radio (custom span untuk type=3) */
-.radio {
-    width: var(--radio-size);
-    height: var(--radio-size);
-    border: 1pt solid #444;
-    border-radius: 50%;
-    background: #fff;
-    display: inline-block;
-    position: relative;
-    flex-shrink: 0;
-    margin-right: var(--radio-icon-text-gap);
-}
-.radio.is-checked::after {
-    content: "";
-    position: absolute;
-    inset: 2pt;
-    background: #222;
-    border-radius: 50%;
-}
-.radio-text {
-    display: inline-block;
-}
-
-/* ===== Native input checkbox (type=4) ===== */
-.checkbox-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-.checkbox-label input[type="checkbox"] {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    width: 11pt;
-    height: 11pt;
-    border: 1pt solid #444;
-    background: #fff;
-    position: relative;
-    display: inline-block;
-    vertical-align: middle;
-}
-.checkbox-label input[type="checkbox"]:checked::after {
-    content: "";
-    position: absolute;
-    left: 2pt;
-    top: 2pt;
-    right: 2pt;
-    bottom: 2pt;
-    background: #0c8160;
-}
-
-/* ===== Native input radio (type=5 & 7) ===== */
-.radio-label input[type="radio"] {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    width: var(--radio-size);
-    height: var(--radio-size);
-    border: 1pt solid #444;
-    border-radius: 50%;
-    background: #fff;
-    display: inline-block;
-    position: relative;
-    margin-right: var(--radio-icon-text-gap);
-    vertical-align: middle;
-}
-.radio-label input[type="radio"]:checked::after {
-    content: "";
-    position: absolute;
-    inset: 2pt;
-    background: #222;
-    border-radius: 50%;
-}
-
-/* =====================[ Footer Dinamis: teks kiri + nomor halaman ]===================== */
-/* Default teks footer; override per halaman via .page-1, .page-2, dst */
-.page {
-    --footer-text: "PT. Asuransi Ciputra Indonesia (Ciputra Life) berizin dan diawasi oleh OJK.";
-}
-
-/* Contoh override copy per halaman */
-.page-1 {
-    --footer-text: "PT. Asuransi Ciputra Indonesia (Ciputra Life) berizin dan diawasi oleh OJK.";
-}
-.page-2 {
-    --footer-text: "Informasi lebih lanjut tersedia di Ketentuan Polis & RIPL.";
-}
-/* Tambahkan .page-3 { --footer-text:"..."; } bila perlu */
-
-/* Pastikan layer footer dinamis di atas gambar footer */
+/* ========= Footer dasar (tanpa gambar) ========= */
 .footer-abs,
-.footer-abs-2 {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: var(--footer1-h); /* <- page-1 pakai var footer1-h */
-    max-height: var(--footer1-h);
-    z-index: 9;
-    pointer-events: none;
-}
-.footer-abs-2 {
-    height: var(--footer2-h); /* <- page-2 pakai var footer2-h */
-    max-height: var(--footer2-h);
+.footer-abs-2{
+  position: absolute;  /* menempel di halaman .page */
+  left: 0; right: 0; bottom: 0;
+  height: var(--footer-h);
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-foot);
+  line-height: var(--lh-foot);
+  background: #fff;          /* bar putih */
+  z-index: 50;               /* di atas konten halaman */
+  border-top: 0.75pt solid rgba(0,0,0,0.04);
 }
 
-/* Gambar lama tetap boleh ada; tidak perlu dihapus */
-.footer-abs img,
-.footer-abs-2 img {
-    display: none !important;
+/* area teks kiri */
+.footer-abs .footer__note,
+.footer-abs-2 .footer__note{
+  flex: 1 1 auto;
+  padding-left: var(--pad-left);
+  padding-right: calc(var(--badge-w) + 12pt); /* cegah ketindih badge */
+  color: #303030;
 }
 
-/* Teks kiri: sudah OK */
-.footer-abs::before,
-.footer-abs-2::before {
-    content: var(--footer-text);
-    position: absolute;
-    left: var(--pad-left);
-    bottom: 14pt;
-    font-size: 9pt;
-    color: #222;
-    line-height: 1.2;
-    /* kalau teks kamu panjang, lebih aman biarkan bisa wrap: */
-    white-space: normal; /* <- ubah dari nowrap */
-    max-width: calc(100% - 140pt); /* jaga jarak dgn badge kanan */
+/* badge kanan (kotak + sisi miring) */
+.footer-abs .footer__badge,
+.footer-abs-2 .footer__badge{
+  position: absolute;
+  right: 0; bottom: 0;
+  width: var(--badge-w);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14pt;
 }
 
-/* Nomor halaman kanan: boleh tambahkan prefix / total */
-.footer-abs::after,
-.footer-abs-2::after {
-    content: "Hal. " counter(page); /* simple */
-    /* atau, jika dukung total: "Hal. " counter(page) " / " counter(pages); */
-    position: absolute;
-    right: var(--pad-right);
-    bottom: 10pt;
-    min-width: 22pt;
-    height: 22pt;
-    padding: 0 6pt;
-    background: #0c8160;
-    color: #fff;
-    text-align: center;
-    line-height: 22pt;
-    font-weight: 700;
-    font-size: 11pt;
-    border-radius: 2pt;
+/* warna per halaman */
+.footer-abs .footer__badge{ background: var(--brand-1); }
+.footer-abs-2 .footer__badge{ background: var(--brand-2); }
+
+/* sisi miring dengan trik segitiga border, tanpa gambar */
+.footer-abs .footer__badge::before,
+.footer-abs-2 .footer__badge::before{
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--cut-w));
+  bottom: 0;
+  width: 0; height: 0;
+  border-top: var(--footer-h) solid transparent;
+  border-right: var(--cut-w) solid currentColor; /* diganti warna pakai filter di bawah */
+  /* currentColor akan ikut warna teks; kita override agar sama dgn background */
 }
 
-/* (Opsional) kalau ingin pakai footer teks saja tanpa gambar, bisa sembunyikan gambarnya:
-.footer-abs img, .footer-abs-2 img { display:none; }
-*/
+/* samakan warna segitiga dgn latar badge */
+.footer-abs .footer__badge{ color: var(--brand-1); }
+.footer-abs-2 .footer__badge{ color: var(--brand-2); }
 
-/* Util kecil */
-.image-and-text {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 12px;
-    line-height: 1;
-}
-.image-and-text img {
-    width: 16px;
-    height: 16px;
-    object-fit: contain;
-    display: inline-block;
-    vertical-align: middle;
-}
-.image-and-text p {
-    margin: 0;
-    padding: 0;
-    font-size: 12px;
-    font-weight: bold;
-    line-height: 1;
-    display: inline-block;
+/* angka halaman (DOMPDF support counter(page)) */
+.footer-abs .num::before,
+.footer-abs-2 .num::before{
+  content: counter(page);
+  /* biar angka “berdiri” di tengah enak */
+  position: relative;
+  top: -1pt;
+  letter-spacing: 0.5pt;
+  color: #fff;     /* teks tetap putih */
 }
 
-.custom-ordered {
-    margin: 6px 0 6px 18px;
-}
-.lower-alpha {
-    list-style: lower-alpha;
-    margin: 6px 0 6px 22px;
-}
-
-/* Rapikan paragraf pertanyaan kalau ada class q-item di masa depan */
-.q-item {
-    padding-bottom: 8pt !important;
-}
-.q-item:last-child {
-    padding-bottom: 0 !important;
-}
-.q-item .q-text {
-    margin: 0 !important;
-    line-height: 1.25;
-    font-size: var(--fs-body);
+/* kecilkan teks footer saat kepadatan tinggi (opsional) */
+.page .footer-abs .footer__note,
+.page .footer-abs-2 .footer__note{
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
