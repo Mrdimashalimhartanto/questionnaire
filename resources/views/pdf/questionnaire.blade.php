@@ -89,43 +89,55 @@
 
                         @case('3')
                             @php
-                                $options = isset($item['options'])
-                                    ? (is_array($item['options'])
-                                        ? $item['options']
-                                        : explode(',', $item['options']))
-                                    : [];
-                                $current = strtolower(trim($answer));
+                                // Ambil pilihan dari repeater "single_choice_options" atau fallback "options"
+                                $optRows = $item['single_choice_options'] ?? ($item['options'] ?? []);
+                                $options = [];
+
+                                if (is_array($optRows)) {
+                                    // repeater: [{ option_text: "Ya" }, ...] atau array plain ["Ya","Tidak"]
+                                    foreach ($optRows as $row) {
+                                        $options[] = is_array($row) ? $row['option_text'] ?? '' : (string) $row;
+                                    }
+                                } else {
+                                    // string "Ya,Tidak"
+                                    $options = array_map('trim', explode(',', (string) $optRows));
+                                }
+
+                                // Nilai jawaban tersimpan di $answer (string)
+                                $currentRaw = (string) ($answer ?? '');
+                                $current = strtolower(trim($currentRaw));
+
+                                // helper bandingkan (case-insensitive, hilangkan spasi)
+                                $eq = function ($a, $b) {
+                                    return strtolower(trim((string) $a)) === strtolower(trim((string) $b));
+                                };
                             @endphp
 
                             <div class="q-answers">
-                                @if (count($options))
-                                    @foreach ($options as $opt)
-                                        @php
-                                            $optText = is_array($opt)
-                                                ? strtolower(trim($opt['option_text'] ?? ''))
-                                                : strtolower(trim($opt));
-                                            $label = is_array($opt) ? $opt['option_text'] ?? '-' : $opt;
-                                            $checked = $optText === $current;
-                                        @endphp
-                                        <span class="radio-label">
-                                            <span class="radio {{ $checked ? 'is-checked' : '' }}" aria-hidden="true"></span>
-                                            <span class="radio-text">{{ $label }}</span>
-                                        </span>
-                                    @endforeach
-                                @else
+                                @forelse ($options as $label)
                                     @php
-                                        $checkedYa = $current === 'ya';
-                                        $checkedTidak = $current === 'tidak';
+                                        $checked = $eq($label, $current);
                                     @endphp
                                     <span class="radio-label">
-                                        <span class="radio {{ $checkedYa ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                        <span class="radio {{ $checked ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                        <span class="radio-text">{{ $label !== '' ? $label : '-' }}</span>
+                                    </span>
+                                @empty
+                                    {{-- Fallback default: Ya / Tidak --}}
+                                    @php
+                                        $v = $current;
+                                        $isYes = in_array($v, ['ya', 'yes', 'true', '1'], true);
+                                        $isNo = in_array($v, ['tidak', 'no', 'false', '0'], true);
+                                    @endphp
+                                    <span class="radio-label">
+                                        <span class="radio {{ $isYes ? 'is-checked' : '' }}" aria-hidden="true"></span>
                                         <span class="radio-text">Ya</span>
                                     </span>
                                     <span class="radio-label">
-                                        <span class="radio {{ $checkedTidak ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                        <span class="radio {{ $isNo ? 'is-checked' : '' }}" aria-hidden="true"></span>
                                         <span class="radio-text">Tidak</span>
                                     </span>
-                                @endif
+                                @endforelse
                             </div>
                         @break
 
@@ -156,18 +168,46 @@
                         @break
 
                         @case('5')
-                            <label class="radio-label">
-                                <input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya
-                            </label>
-                            <label class="radio-label">
-                                <input type="radio" disabled {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak
-                            </label>
-                            @if ($lowerAnswer === 'yes')
-                                <p><strong>Pertanyaan Tambahan:</strong> {{ $item['question_additional'] ?? '-' }}</p>
-                                <p><strong>Jawaban:</strong> {{ $item['answer_additional'] ?? '-' }}</p>
+                            @php
+                                // Ambil jawaban utama (bisa datang sebagai "yes/no" atau "ya/tidak"/boolean)
+                                $raw = (string) ($item['answer'] ?? ($answer ?? ''));
+                                $v = strtolower(trim($raw));
+                                $isYes = in_array($v, ['ya', 'yes', 'true', '1'], true);
+                                $isNo = in_array($v, ['tidak', 'no', 'false', '0'], true);
+
+                                // Normalisasi ke 'yes' atau 'no' saja untuk konsistensi
+                                $norm = $isYes ? 'yes' : ($isNo ? 'no' : '');
+
+                                // Field tambahan dari builder
+                                $qYes = $item['question_additional'] ?? null;
+                                $aYes = $item['answer_additional'] ?? null;
+                                $qNo = $item['question_additional_no'] ?? null;
+                                $aNo = $item['answer_additional_no'] ?? null;
+                            @endphp
+
+                            <div class="q-answers">
+                                <span class="radio-label">
+                                    <span class="radio {{ $norm === 'yes' ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                    <span class="radio-text">Ya</span>
+                                </span>
+                                <span class="radio-label">
+                                    <span class="radio {{ $norm === 'no' ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                    <span class="radio-text">Tidak</span>
+                                </span>
+                            </div>
+
+                            @if ($norm === 'yes')
+                                <div class="q-additional">
+                                    <p><strong>Pertanyaan Tambahan:</strong> {{ $qYes ?: '-' }}</p>
+                                    <p><strong>Jawaban:</strong> {{ $aYes === '' || $aYes === null ? '-' : $aYes }}</p>
+                                </div>
+                            @elseif ($norm === 'no')
+                                <div class="q-additional">
+                                    <p><strong>Pertanyaan Tambahan (No):</strong> {{ $qNo ?: '-' }}</p>
+                                    <p><strong>Jawaban:</strong> {{ $aNo === '' || $aNo === null ? '-' : $aNo }}</p>
+                                </div>
                             @else
-                                <p><strong>Pertanyaan Tambahan (No):</strong> {{ $item['question_additional_no'] ?? '-' }}</p>
-                                <p><strong>Jawaban:</strong> {{ $item['answer_additional_no'] ?? '-' }}</p>
+                                {{-- Jika belum terisi, tetap render radio tanpa ceklis --}}
                             @endif
                         @break
 
