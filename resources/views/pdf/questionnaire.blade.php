@@ -66,43 +66,16 @@
                     <p><strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}</p>
 
                     @php
-                        // ===== Helpers =====
-                        $firstFilled = function (array $arr, array $keys, $fallback = '') {
-                            foreach ($keys as $k) {
-                                if (array_key_exists($k, $arr) && $arr[$k] !== null && $arr[$k] !== '') {
-                                    return $arr[$k];
-                                }
-                            }
-                            return $fallback;
-                        };
-                        $toStr = fn($v) => is_bool($v) ? ($v ? '1' : '0') : (string) $v;
-                        $yesNoNorm = function ($raw) {
-                            $v = strtolower(trim($raw));
-                            if (in_array($v, ['ya', 'yes', 'true', '1'], true)) {
-                                return 'yes';
-                            }
-                            if (in_array($v, ['tidak', 'no', 'false', '0'], true)) {
-                                return 'no';
-                            }
-                            return '';
-                        };
-                        $eq = fn($a, $b) => strtolower(trim((string) $a)) === strtolower(trim((string) $b));
-
-                        // Pastikan type string (kadang ada yang numeric)
-                        $type = (string) ($item['type'] ?? null);
-
-                        // Jawaban "global" yang mungkin sudah disediakan parent
+                        $type = $item['type'] ?? null;
                         $answer = $item['answer'] ?? '';
-                        $lowerAnswer = strtolower(is_string($answer) ? $answer : $toStr($answer));
+                        $lowerAnswer = strtolower(is_string($answer) ? $answer : '');
                     @endphp
 
                     @switch($type)
-                        {{-- 1. Simple text --}}
                         @case('1')
                             <div class="box">{{ $answer }}</div>
                         @break
 
-                        {{-- 2. Date --}}
                         @case('2')
                             @php
                                 try {
@@ -114,36 +87,32 @@
                             <div class="box">{{ $formatted }}</div>
                         @break
 
-                        {{-- 3. Single choice --}}
                         @case('3')
                             @php
-                                // 1) Kumpulkan opsi dari repeater atau fallback "options"
-                                $optRows = $item['single_choice_options'] ?? ($item['options'] ?? []);
+                                // 1) Ambil opsi dari repeater atau fallback "options"
+                                $optSource = $item['single_choice_options'] ?? ($item['options'] ?? []);
                                 $options = [];
-                                if (is_array($optRows)) {
-                                    foreach ($optRows as $row) {
+                                if (is_array($optSource)) {
+                                    foreach ($optSource as $row) {
                                         $options[] = is_array($row) ? $row['option_text'] ?? '' : (string) $row;
                                     }
                                 } else {
-                                    $options = array_map('trim', explode(',', (string) $optRows));
+                                    $options = array_map('trim', explode(',', (string) $optSource));
                                 }
 
-                                // 2) Ambil jawaban dari beberapa kemungkinan key
-                                $rawVal = $firstFilled(
-                                    $item,
-                                    [
-                                        'answer',
-                                        'answer_text',
-                                        'answer_value',
-                                        'value',
-                                        'selected',
-                                        'single_choice_answer',
-                                        'answer_index',
-                                    ],
-                                    $answer,
-                                );
+                                // 2) Ambil nilai jawaban dari beberapa kemungkinan key
+                                $rawVal =
+                                    $item['answer'] ??
+                                    (null ??
+                                        ($item['answer_value'] ??
+                                            (null ??
+                                                ($item['value'] ??
+                                                    (null ??
+                                                        ($item['selected'] ??
+                                                            (null ??
+                                                                ($item['answer_index'] ?? (null ?? $answer)))))))));
 
-                                // 3) Jika angka → coba map ke opsi (0-based dulu, fallback 1-based)
+                                // 3) Jika angka, map ke opsi (coba 0-based lalu 1-based)
                                 if (is_numeric($rawVal)) {
                                     $idx = (int) $rawVal;
                                     if (isset($options[$idx])) {
@@ -151,17 +120,20 @@
                                     } elseif ($idx > 0 && isset($options[$idx - 1])) {
                                         $currentRaw = (string) $options[$idx - 1];
                                     } else {
-                                        $currentRaw = (string) $rawVal; // fallback: langsung bandingkan string angka
+                                        $currentRaw = (string) $rawVal;
                                     }
                                 } else {
-                                    $currentRaw = $toStr($rawVal);
+                                    $currentRaw = (string) $rawVal;
                                 }
+
                                 $current = strtolower(trim($currentRaw));
                             @endphp
 
                             <div class="q-answers">
                                 @forelse ($options as $label)
-                                    @php $checked = $eq($label, $current); @endphp
+                                    @php
+                                        $checked = strtolower(trim((string) $label)) === $current;
+                                    @endphp
                                     <span class="radio-label">
                                         <span class="radio {{ $checked ? 'is-checked' : '' }}" aria-hidden="true"></span>
                                         <span class="radio-text">{{ $label !== '' ? $label : '-' }}</span>
@@ -184,20 +156,20 @@
                             </div>
                         @break
 
-                        {{-- 4. Multiple choice --}}
                         @case('4')
                             @php
                                 $opts = [];
                                 if (is_array($answer)) {
-                                    $opts = $answer; // sudah dalam bentuk [{option_text, selected}]
+                                    $opts = $answer;
                                 } elseif (is_string($answer)) {
                                     $decoded = json_decode($answer, true);
                                     if (is_array($decoded) && isset($decoded[0]['option_text'])) {
                                         $opts = $decoded;
                                     } else {
+                                        $opts = explode(',', $answer);
                                         $opts = array_map(
                                             fn($val) => ['option_text' => trim($val), 'selected' => true],
-                                            explode(',', $answer),
+                                            $opts,
                                         );
                                     }
                                 }
@@ -210,55 +182,53 @@
                             @endforeach
                         @break
 
-                        {{-- 5. Yes/No with other question --}}
-                        @case('5')
-                            @php
-                                // Ambil jawaban utama dari beberapa kemungkinan key
-                                $raw = $firstFilled(
-                                    $item,
-                                    [
-                                        'answer',
-                                        'answer_text',
-                                        'answer_value',
-                                        'value',
-                                        'yes_or_no_with_other_question', // dari Select di builder
-                                    ],
-                                    $answer,
-                                );
-                                $norm = $yesNoNorm($toStr($raw));
+                       @case('5')
+                        @php
+                            // 1) Ambil jawaban utama dari beberapa key yang mungkin dipakai
+                            $raw =
+                                ($item['yes_or_no_with_other_question'] ?? null) ?? // dari Select builder
+                                ($item['answer'] ?? null) ??
+                                ($item['answer_value'] ?? null) ??
+                                ($item['value'] ?? null) ??
+                                $answer;
 
-                                // Field tambahan
-                                $qYes = $item['question_additional'] ?? null;
-                                $aYes = $item['answer_additional'] ?? null;
-                                $qNo = $item['question_additional_no'] ?? null;
-                                $aNo = $item['answer_additional_no'] ?? null;
-                            @endphp
+                            $v = strtolower(trim((string)$raw));
+                            $isYes = in_array($v, ['ya','yes','true','1'], true);
+                            $isNo  = in_array($v, ['tidak','no','false','0'], true);
+                            $norm = $isYes ? 'yes' : ($isNo ? 'no' : '');
 
-                            <div class="q-answers">
-                                <span class="radio-label">
-                                    <span class="radio {{ $norm === 'yes' ? 'is-checked' : '' }}" aria-hidden="true"></span>
-                                    <span class="radio-text">Ya</span>
-                                </span>
-                                <span class="radio-label">
-                                    <span class="radio {{ $norm === 'no' ? 'is-checked' : '' }}" aria-hidden="true"></span>
-                                    <span class="radio-text">Tidak</span>
-                                </span>
+                            // 2) Field tambahan
+                            $qYes = $item['question_additional']    ?? null;
+                            $aYes = $item['answer_additional']      ?? null;
+                            $qNo  = $item['question_additional_no'] ?? null;
+                            $aNo  = $item['answer_additional_no']   ?? null;
+                        @endphp
+
+                        <div class="q-answers">
+                            <span class="radio-label">
+                                <span class="radio {{ $norm === 'yes' ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                <span class="radio-text">Ya</span>
+                            </span>
+                            <span class="radio-label">
+                                <span class="radio {{ $norm === 'no' ? 'is-checked' : '' }}" aria-hidden="true"></span>
+                                <span class="radio-text">Tidak</span>
+                            </span>
+                        </div>
+
+                        @if ($norm === 'yes')
+                            <div class="q-additional">
+                                <p><strong>Pertanyaan Tambahan:</strong> {{ $qYes ?: '-' }}</p>
+                                <p><strong>Jawaban:</strong> {{ ($aYes === '' || $aYes === null) ? '-' : $aYes }}</p>
                             </div>
+                        @elseif ($norm === 'no')
+                            <div class="q-additional">
+                                <p><strong>Pertanyaan Tambahan (No):</strong> {{ $qNo ?: '-' }}</p>
+                                <p><strong>Jawaban:</strong> {{ ($aNo === '' || $aNo === null) ? '-' : $aNo }}</p>
+                            </div>
+                        @endif
+                    @break
 
-                            @if ($norm === 'yes')
-                                <div class="q-additional">
-                                    <p><strong>Pertanyaan Tambahan:</strong> {{ $qYes ?: '-' }}</p>
-                                    <p><strong>Jawaban:</strong> {{ $aYes === '' || $aYes === null ? '-' : $aYes }}</p>
-                                </div>
-                            @elseif ($norm === 'no')
-                                <div class="q-additional">
-                                    <p><strong>Pertanyaan Tambahan (No):</strong> {{ $qNo ?: '-' }}</p>
-                                    <p><strong>Jawaban:</strong> {{ $aNo === '' || $aNo === null ? '-' : $aNo }}</p>
-                                </div>
-                            @endif
-                        @break
 
-                        {{-- 6. Key-value / object --}}
                         @case('6')
                             @if (is_array($answer))
                                 <ul>
@@ -272,7 +242,6 @@
                             @endif
                         @break
 
-                        {{-- 7. Yes/No simple with nested list --}}
                         @case('7')
                             <label class="radio-label">
                                 <input type="radio" disabled {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya
@@ -301,6 +270,7 @@
                                     }
                                 }
                                 $ans = is_array($ans) ? $ans : [];
+
                                 $nik = $ans['nik'] ?? '-';
                                 $nama = $ans['nama'] ?? '-';
                                 $tempat_lahir = $ans['tempat_lahir'] ?? ($ans['tempat'] ?? '-');
@@ -387,7 +357,6 @@
                     @endswitch
                 </div>
             @endforeach
-
 
             {{-- Pernyataan 1 --}}
             <div class="declaration">
