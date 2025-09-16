@@ -58,14 +58,9 @@ Route::prefix('v1')->group(function () {
     Route::get('generator/pdf/download/{qnr_id}', [PDFGeneratorController::class, 'downloadPDF']);
 
     Route::controller(QuestionnaireTemplateController::class)->group(function (): void {
-        // ambil by id atau by code (otomatis deteksi)
-        Route::get('questionnaire-templates/{idOrCode}', 'show');
-
-        // eksplisit by-code
-        Route::get('questionnaire-templates/by-code/{template_id}', 'showByCode');
-
-        // optional: dukung ?template_id=QIC-00004
-        Route::get('questionnaire-templates', 'index');
+        Route::get('questionnaire-templates/{id}', [QuestionnaireTemplateController::class, 'show']);
+        Route::get('questionnaire-templates/by-code/{template_id}', [QuestionnaireTemplateController::class, 'showByCode']);
+        Route::get('questionnaire-templates', [QuestionnaireTemplateController::class, 'index']);
     });
 
 
