@@ -13,11 +13,15 @@ use Exception;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Carbon;
 
 class QuestionnaireInstanceService
 {
     /** Maksimum hari kadaluwarsa yang diizinkan */
     private const MAX_EXPIRED_DAYS = 365;
+
+    /** TZ operasional (samakan dengan UI/DB) */
+    private const TZ = 'Asia/Jakarta';
 
     public function createFromTemplate(array $data, $broker)
     {
@@ -56,6 +60,8 @@ class QuestionnaireInstanceService
         // =========================
         // 4) Create instance (pakai $days yang sudah tervalidasi)
         // =========================
+        $expiredAt = Carbon::now(self::TZ)->addDays($days);   // <- TANGGAL EXPIRED RESMI
+
         $instance = QuestionnaireInstance::create([
             'template_id' => $template->questionnaire_id,
             'external_id' => $data['external_id'],
@@ -67,7 +73,7 @@ class QuestionnaireInstanceService
             'redirect_url' => $data['redirect_url'] ?? null,
             'phone_number' => null,
             'is_answered' => false,
-            'expired_at' => now()->addDays($days),
+            'expired_at' => $expiredAt,        // <- simpan yang sama persis
         ]);
 
         if (empty($instance->qnr_id)) {
@@ -113,10 +119,14 @@ class QuestionnaireInstanceService
             /** @var ComoEmailClient $como */
             $como = app(ComoEmailClient::class);
 
+            // format tanggal yang diharapkan oleh template COMO (ubah jika butuh d/m/Y)
+            $expiredDateForComo = $expiredAt->format('Y-m-d');
+
             $sendRes = $como->sendQuestionnaireEmail(
                 toEmail: $data['email_to'],
                 questionnaireUrl: $accessUrl,
-                subject: 'Pengisian Questionnaire'
+                subject: 'Pengisian Questionnaire',
+                expiredDateForComo: $expiredDateForComo // <- tanggal expired dikirim ke COMO (body param ke-4)
             );
 
             $notification = [
@@ -128,6 +138,7 @@ class QuestionnaireInstanceService
                 'remark' => $sendRes['remark'] ?? 'OK',
             ];
 
+            // simpan meta pengiriman (best-effort)
             try {
                 $instance->update([
                     'send_channel' => 'email_como',
@@ -136,6 +147,7 @@ class QuestionnaireInstanceService
                         'como_activity_id' => $sendRes['activityId'] ?? null,
                         'stat_code' => $sendRes['statCode'] ?? null,
                         'remark' => $sendRes['remark'] ?? null,
+                        'expired_at' => $expiredAt->toIso8601String(),
                     ],
                 ]);
             } catch (\Throwable $ignore) {
@@ -149,6 +161,7 @@ class QuestionnaireInstanceService
                 'email_to' => $data['email_to'],
                 'questionnaire' => $template->questionnaire_name,
                 'url' => $accessUrl,
+                'expired_at' => $expiredAt->toIso8601String(),
                 'como_activity_id' => $sendRes['activityId'] ?? null,
                 'stat_code' => $sendRes['statCode'] ?? null,
                 'remark' => $sendRes['remark'] ?? null,
@@ -171,7 +184,7 @@ class QuestionnaireInstanceService
             'questionnaire_url' => $accessUrl,
             'callback_url' => $data['callback_url'] ?? null,
             'redirect_url' => $data['redirect_url'] ?? null,
-            'expired_at' => $instance->expired_at->toDateTimeString(),
+            'expired_at' => $instance->expired_at->timezone(self::TZ)->toDateTimeString(),
             'notification' => $notification,
         ];
     }

@@ -42,23 +42,51 @@ class ComoEmailClient
     }
   }
 
-  public function sendQuestionnaireEmail(string $toEmail, string $questionnaireUrl, ?string $subject = null): array
-  {
+  /**
+   * Kirim e-mail questionnaire via COMO.
+   *
+   * Urutan bodyParams pada template COMO (WAJIB sama):
+   *   1. companyName (header)
+   *   2. subject
+   *   3. questionnaireUrl
+   *   4. expiredDateForComo (tanggal expired yang di-render di e-mail)
+   *   5. companyName (footer/signature)
+   *
+   * @param  string      $toEmail
+   * @param  string      $questionnaireUrl
+   * @param  string|null $subject
+   * @param  string|null $expiredDateForComo  // format sesuai template, contoh "Y-m-d" atau "d/m/Y"
+   * @param  string|null $companyNameOverride // opsional override nama perusahaan
+   * @return array
+   */
+  public function sendQuestionnaireEmail(
+    string $toEmail,
+    string $questionnaireUrl,
+    ?string $subject = null,
+    ?string $expiredDateForComo = null,
+    ?string $companyNameOverride = null,
+  ): array {
     // --- guard & normalisasi input
     $toEmail = strtolower(trim($toEmail));
     if ($toEmail === '') {
       throw new RuntimeException('COMO send failed: "toEmail" empty');
     }
+
     $subject = $subject ?: $this->subjectDefault;
+    $companyName = $companyNameOverride ?: $this->companyName;
+
+    // Jika tanggal expired tidak diberikan, fallback ke hari ini (tetap boleh di-override dari service)
+    $expiredDateForComo = $expiredDateForComo ?: now()->format('Y-m-d');
+
     $fullUrl = $this->baseUrl . '/' . ltrim($this->path, '/');
 
-    // --- bodyParams harus match urutan template COMO
+    // --- bodyParams HARUS match urutan template COMO
     $bodyParams = [
-      $this->companyName,            // 1 header/nama perusahaan
-      $subject,                      // 2 judul/subject di body
-      $questionnaireUrl,             // 3 link questionnaire
-      now()->format('Y-m-d'),        // 4 tanggal
-      $this->companyName,            // 5 footer/signature
+      $companyName,           // 1 header/nama perusahaan
+      $subject,               // 2 judul/subject di body
+      $questionnaireUrl,      // 3 link questionnaire
+      $expiredDateForComo,    // 4 TANGGAL EXPIRED (ikut API)
+      $companyName,           // 5 footer/signature
     ];
 
     $payload = [
@@ -71,16 +99,17 @@ class ComoEmailClient
         'to' => $toEmail,
         'templateName' => $this->templateName,
         'templateVer' => $this->templateVer,
-        'subjectParams' => [],          // siapkan jika nanti template butuh
-        'bodyParams' => $bodyParams, // urutan WAJIB sesuai template COMO
+        'subjectParams' => [],         // kalau nanti subjek butuh param
+        'bodyParams' => $bodyParams,
       ],
     ];
 
     // --- call COMO
-    $resp = Http::retry(1, 300)               // retry ringan
+    $resp = Http::retry(1, 300)
       ->timeout(20)
       ->withHeaders([
-        'Authorization' => 'apikey ' . $this->apiKey,   // penting: "apikey " (lowercase + spasi)
+        // penting: "apikey " (lowercase + spasi) sesuai gateway COMO
+        'Authorization' => 'apikey ' . $this->apiKey,
         'Accept' => 'application/json',
       ])
       ->post($fullUrl, $payload)
@@ -97,7 +126,7 @@ class ComoEmailClient
     $activity = data_get($json, 'data.activityId');
     $remark = data_get($json, 'data.remark') ?? data_get($json, 'message');
 
-    // COMO kadang 200 walau gagal → cek statCode
+    // COMO kadang 200 walau gagal → cek statCode bisnis
     if ($statCode !== '00') {
       Log::error('COMO email failed', [
         'to' => $toEmail,
@@ -105,6 +134,7 @@ class ComoEmailClient
         'statCode' => $statCode,
         'remark' => $remark,
         'resp_json' => $json,
+        'payload' => $payload,
       ]);
       throw new RuntimeException('COMO send failed (statCode=' . ($statCode ?? 'null') . ', remark=' . ($remark ?? 'null') . ')');
     }
@@ -117,7 +147,7 @@ class ComoEmailClient
       'remark' => $remark,
     ]);
 
-    // --- kembalikan info lengkap (dipakai controller untuk blok "notification")
+    // --- response ke caller
     return [
       'ok' => true,
       'activityId' => $activity,
