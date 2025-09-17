@@ -10,6 +10,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthenticateBroker
 {
+    /**
+     * Handle an incoming request.
+     *
+     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     */
     public function handle(Request $request, Closure $next): Response
     {
         $auth = $request->header('Authorization');
@@ -45,58 +50,12 @@ class AuthenticateBroker
 
         [$username, $password] = explode(':', $decoded, 2);
 
-        // ✅ Override username jadi fixed email
-        $fixedEmail = 'facinsurances@testing.com';
-        if ($username !== $fixedEmail) {
-            return response()->json([
-                'meta' => [
-                    'code' => 401,
-                    'status' => 'fail',
-                    'message' => 'Unauthorized',
-                ],
-                'errors' => [
-                    'credentials' => ['Username Basic Auth harus pakai email fixed.'],
-                ]
-            ], 401);
-        }
-
-        // ✅ Cari user fixed (misalnya disimpan di brokers table juga)
-        $fixedUser = Broker::where('email', $fixedEmail)->first();
-        if (!$fixedUser || !Hash::check($password, (string) $fixedUser->password)) {
-            return response()->json([
-                'meta' => [
-                    'code' => 401,
-                    'status' => 'fail',
-                    'message' => 'Unauthorized',
-                ],
-                'errors' => [
-                    'credentials' => ['Email fixed atau password Basic Auth tidak sesuai.'],
-                ]
-            ], 401);
-        }
-
-        // =======================
-        // 🔑 Validasi pakai Headers
-        // =======================
-        $apiKey = $request->header('X-Api-Key');
-        $secretKey = $request->header('X-Secret-Key');
-
-        if (!$apiKey || !$secretKey) {
-            return response()->json([
-                'meta' => [
-                    'code' => 401,
-                    'status' => 'fail',
-                    'message' => 'X-Api-Key & X-Secret-Key wajib dikirim.',
-                ]
-            ], 401);
-        }
-
+        // ✅ Cari broker berdasarkan email
         /** @var \App\Models\Broker|null $broker */
-        $broker = Broker::where('api_key', $apiKey)
-            ->where('secret_key', $secretKey)
-            ->first();
+        $broker = Broker::where('email', $username)->first();
 
-        if (!$broker) {
+        // ❌ Kalau username/password salah
+        if (!$broker || !Hash::check($password, (string) $broker->password)) {
             return response()->json([
                 'meta' => [
                     'code' => 401,
@@ -104,12 +63,12 @@ class AuthenticateBroker
                     'message' => 'Unauthorized',
                 ],
                 'errors' => [
-                    'credentials' => ['Api Key atau Secret Key tidak valid.'],
+                    'credentials' => ['Email atau password Basic Auth tidak sesuai.'],
                 ]
-            ], 401);
+            ], 401)->header('WWW-Authenticate', 'Basic realm="Broker API"');
         }
 
-        // ✅ Inject broker ke request
+        // ✅ Inject broker ke request & user resolver
         $request->merge(['broker' => $broker]);
         $request->setUserResolver(fn() => $broker);
 
