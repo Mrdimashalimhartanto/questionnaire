@@ -4,10 +4,10 @@ use App\Http\Controllers\API\BrokerApiController;
 use App\Http\Controllers\API\BrokerController;
 use App\Http\Controllers\Api\CallbackController;
 use App\Http\Controllers\API\KtpOcrController;
+use App\Http\Controllers\API\KtpOcrGeminiController;
 use App\Http\Controllers\API\QuestionnaireTemplateController;
 use App\Http\Controllers\PDFGeneratorController;
 use App\Http\Controllers\QuestionnaireInstanceController;
-use App\Http\Middleware\AuthenticateBroker;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -73,10 +73,13 @@ Route::prefix('v1')->group(function () {
     Route::get('questionnaire-templates', [QuestionnaireTemplateController::class, 'index']);
     Route::get('questionnaire-templates/{idOrCode}', [QuestionnaireTemplateController::class, 'show']);
 
-    
+
     // Callbacks
     Route::post('callbacks', [CallbackController::class, 'store'])->middleware('callback.secret');
     Route::get('callbacks', [CallbackController::class, 'index']);
     Route::get('callbacks/{id}', [CallbackController::class, 'show']);
     Route::get('callbacks/by-qnr/{qnr_id}', [CallbackController::class, 'showByQnr']);
+
+    // API OCR
+    Route::post('ocr/ktp-gemini', [KtpOcrGeminiController::class, 'extract']);
 });

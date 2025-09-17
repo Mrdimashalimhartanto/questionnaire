@@ -9,6 +9,7 @@
         <p class="text-sm text-gray-500">Periksa tampilan sebelum menyimpan template.</p>
     </div>
 
+    <br>
     <div class="bg-white dark:bg-gray-900 border rounded-xl">
         <div class="p-6 border-b">
             <h3 class="text-2xl font-semibold">{{ $questionnaire_name ?: 'Untitled Questionnaire' }}</h3>
@@ -18,34 +19,33 @@
         </div>
 
         <div class="p-6 space-y-6">
-            @forelse ($questions as $index => $question)
+            @forelse ($questions as $question)
                 <div class="space-y-3">
-                    <p class="font-medium text-lg">{{ $index + 1 }}.
-                        {{ $question['question_desc'] ?? ($question['question'] ?? '-') }}</p>
+                    <p class="font-medium text-lg">
+                        {{ $loop->iteration }}.
+                        {{ $question['question_desc'] ?? ($question['question'] ?? '-') }}
+                    </p>
 
                     @php
                         $type = (int) ($question['question_type'] ?? 0);
                     @endphp
 
-                    {{-- ====== RENDERER TYPE 1–8 (ringkas, sama seperti yg sudah kita pakai) ====== --}}
                     @switch($type)
                         @case(1)
-                            {{-- Simple Text --}}
                             <input type="text" class="w-full px-3 py-2 text-sm border rounded-md bg-gray-50"
                                 placeholder="Jawaban singkat...">
                         @break
 
                         @case(2)
-                            {{-- Format Date --}}
                             <input type="date" class="w-full px-3 py-2 text-sm border rounded-md bg-gray-50">
                         @break
 
                         @case(3)
-                            {{-- Single Choice --}}
                             <div class="flex flex-wrap gap-4">
-                                @foreach ($question['single_choice_options'] ?? [] as $opt)
+                                @foreach ((array) ($question['single_choice_options'] ?? []) as $opt)
                                     <label class="inline-flex items-center text-sm text-gray-700">
-                                        <input type="radio" class="form-radio text-primary" name="single_{{ $index }}">
+                                        <input type="radio" class="form-radio text-primary"
+                                            name="single_{{ $loop->parent->iteration }}">
                                         <span class="ml-2">{{ $opt['option_text'] ?? '-' }}</span>
                                     </label>
                                 @endforeach
@@ -53,9 +53,8 @@
                         @break
 
                         @case(4)
-                            {{-- Multiple Choice --}}
                             <div class="flex flex-col gap-2">
-                                @foreach ($question['multiple_choice_options'] ?? [] as $opt)
+                                @foreach ((array) ($question['multiple_choice_options'] ?? []) as $opt)
                                     <label class="inline-flex items-center text-sm text-gray-700">
                                         <input type="checkbox" class="form-checkbox text-primary mr-2">
                                         <span>{{ $opt['option_text'] ?? '-' }}</span>
@@ -65,8 +64,7 @@
                         @break
 
                         @case(5)
-                            {{-- Yes/No with additional question (two branches) --}}
-                            @php $qid = 'q_yn_'.$index; @endphp
+                            @php $qid = 'q_yn_'.$loop->iteration; @endphp
                             <div x-data="{ a: null }" x-cloak class="space-y-3">
                                 <div class="flex gap-6">
                                     <label class="inline-flex items-center text-sm">
@@ -120,7 +118,6 @@
                         @break
 
                         @case(6)
-                            {{-- Question with child question --}}
                             <input type="text" class="w-full px-3 py-2 text-sm border rounded-md bg-gray-50"
                                 placeholder="{{ $question['question_additional_type_with_child_question'] ?? 'Pertanyaan tambahan' }}">
                             @if (!empty($question['question_additional_type_with_child_question_options']))
@@ -143,10 +140,14 @@
 
                         @case(7)
                             @php
-                                $showOn = strtolower($question['show_on'] ?? 'yes');
+                                // pakai nama field yang benar dari Filament
+                                $showOn = strtolower(
+                                    (string) ($question['for_answer_with_nested_questionnaire'] ?? 'yes'),
+                                );
+
                                 $nestedId = (string) ($question['questionnaire_id'] ?? '');
-                                // cari langsung by code, kalau tidak ketemu coba translasi id numeric → code
                                 $nestedQuestions = [];
+
                                 if ($nestedId !== '') {
                                     if (isset($nestedMap[$nestedId])) {
                                         $nestedQuestions = is_array($nestedMap[$nestedId]) ? $nestedMap[$nestedId] : [];
@@ -158,8 +159,22 @@
                                 }
                             @endphp
 
-                            <div x-data="{ s: null, trigger: '{{ $showOn }}' }" x-cloak class="space-y-3">
-                                <!-- radio yes/no kamu -->
+                            {{-- default-kan s ke trigger agar preview langsung kelihatan; user masih bisa toggle --}}
+                            <div x-data="{ s: '{{ $showOn }}', trigger: '{{ $showOn }}' }" x-cloak class="space-y-3">
+                                {{-- control Yes/No supaya s berubah --}}
+                                <div class="flex gap-6">
+                                    <label class="inline-flex items-center text-sm">
+                                        <input type="radio" class="form-radio text-primary"
+                                            name="yn_nested_{{ $loop->iteration }}" value="yes" x-model="s">
+                                        <span class="ml-2">Yes</span>
+                                    </label>
+                                    <label class="inline-flex items-center text-sm">
+                                        <input type="radio" class="form-radio text-primary"
+                                            name="yn_nested_{{ $loop->iteration }}" value="no" x-model="s">
+                                        <span class="ml-2">No</span>
+                                    </label>
+                                </div>
+
                                 @if ($nestedId !== '' && empty($nestedQuestions))
                                     <p class="text-xs text-red-500" x-show="s === trigger">
                                         Nested questionnaire (ID: {{ $nestedId }}) kosong / tidak ditemukan.
@@ -172,18 +187,21 @@
                                             Pertanyaan Tambahan (Nested Questionnaire ID: {{ $nestedId }})
                                         </h4>
 
-                                        @foreach ($nestedQuestions as $nestedIndex => $nestedQ)
+                                        @foreach ($nestedQuestions as $nestedQ)
                                             @php
                                                 $nestedDesc = $nestedQ['question_desc'] ?? '-';
                                                 $nestedType = (int) ($nestedQ['question_type'] ?? 0);
                                             @endphp
 
                                             <div class="mt-4 space-y-2">
-                                                <p class="text-sm">{{ $nestedIndex + 1 }}. {{ $nestedDesc }}</p>
-                                                @include('filament.questionnaires.partials.nested-switch', [
-                                                    'index' => $index,
-                                                    'nestedIndex' => $nestedIndex,
+                                                <p class="text-sm">{{ $loop->iteration }}. {{ $nestedDesc }}</p>
+
+                                                {{-- renderer nested per type --}}
+                                                @includeIf('filament.questionnaires.partials.nested-switch', [
+                                                    'index' => $loop->parent->iteration,
+                                                    'nestedIndex' => $loop->iteration,
                                                     'nestedQ' => $nestedQ,
+                                                    'nestedType' => $nestedType,
                                                 ])
                                             </div>
                                         @endforeach
@@ -193,7 +211,6 @@
                         @break
 
                         @case(8)
-                            {{-- KTP Upload / File Upload --}}
                             <input type="file"
                                 class="block w-full text-sm text-gray-700 file:mr-4 file:py-2 file:px-3 file:rounded-md file:border file:bg-gray-100"
                                 accept="image/*,application/pdf">

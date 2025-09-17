@@ -234,16 +234,18 @@ class QuestionnaireResource extends Resource
                                             Select::make('questionnaire_id')
                                                 ->label('Questionnaire')
                                                 ->options(function (Get $get) {
+                                                    // $options = Questionnaire::all()->pluck('questionnaire_name', 'questionnaire_id');
+                                        
                                                     $options = Questionnaire::all()->pluck('questionnaire_name', 'questionnaire_id');
 
-                                                    // Tambahkan value yang sedang aktif kalau belum masuk opsi
                                                     $selectedId = $get('questionnaire_id');
                                                     if ($selectedId && !$options->has($selectedId)) {
-                                                        $selected = Questionnaire::find($selectedId);
+                                                        $selected = Questionnaire::where('questionnaire_id', $selectedId)->first(); // cari by code
                                                         if ($selected) {
-                                                            $options->put($selected->id, $selected->questionnaire_name);
+                                                            $options->put($selected->questionnaire_id, $selected->questionnaire_name);
                                                         }
                                                     }
+
 
                                                     return $options;
                                                 })
