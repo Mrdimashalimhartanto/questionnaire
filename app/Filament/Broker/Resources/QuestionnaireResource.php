@@ -354,21 +354,21 @@ class QuestionnaireResource extends Resource
     }
 
 
-    public static function getEloquentQuery(): Builder
-    {
-        $query = parent::getEloquentQuery()
-            ->withoutGlobalScopes([SoftDeletingScope::class]); // kalau model pakai SoftDeletes
+    // public static function getEloquentQuery(): Builder
+    // {
+    //     $query = parent::getEloquentQuery()
+    //         ->withoutGlobalScopes([SoftDeletingScope::class]); // kalau model pakai SoftDeletes
 
-        // Jika ini di Broker Panel → tampilkan hanya milik broker login
-        if (auth('broker')->check()) {
-            $brokerId = auth('broker')->id();          // guard 'broker'
-            // ganti kolom di bawah sesuai skema Anda: broker_id / author_id / created_by
-            $query->where('broker_id', $brokerId);
-        }
+    //     // Jika ini di Broker Panel → tampilkan hanya milik broker login
+    //     if (auth('broker')->check()) {
+    //         $brokerId = auth('broker')->id();          // guard 'broker'
+    //         // ganti kolom di bawah sesuai skema Anda: broker_id / author_id / created_by
+    //         $query->where('broker_id', $brokerId);
+    //     }
 
-        // Jika di Admin Panel (guard web) → biarkan semua
-        return $query;
-    }
+    //     // Jika di Admin Panel (guard web) → biarkan semua
+    //     return $query;
+    // }
 
 
 
