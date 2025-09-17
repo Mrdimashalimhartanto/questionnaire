@@ -13,49 +13,39 @@ class AuthenticateBroker
     /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * Header yang dipakai:
+     * - X-Api-Key: string (unik per broker)
+     * - X-Secret-Key: string (plain saat kirim; disarankan disimpan hashed di DB)
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $auth = $request->header('Authorization');
+        // --- Ambil header kunci ---
+        $apiKey = trim((string) $request->header('X-Api-Key', ''));
+        $secretKey = (string) $request->header('X-Secret-Key', '');
 
-        // ✅ Harus ada Authorization: Basic ...
-        if (!$auth || !str_starts_with($auth, 'Basic ')) {
+        // --- Wajib ada keduanya ---
+        if ($apiKey === '' || $secretKey === '') {
             return response()->json([
                 'meta' => [
                     'code' => 401,
                     'status' => 'fail',
-                    'message' => 'Basic Auth credentials are required.',
+                    'message' => 'API credentials are required.',
                 ],
                 'errors' => [
-                    'authorization' => ['Authorization header dengan Basic Auth wajib dikirim.'],
-                ]
-            ], 401)->header('WWW-Authenticate', 'Basic realm="Broker API"');
-        }
-
-        // ✅ Decode "Basic base64(username:password)"
-        $decoded = base64_decode(substr($auth, 6), true);
-        if (!$decoded || !str_contains($decoded, ':')) {
-            return response()->json([
-                'meta' => [
-                    'code' => 400,
-                    'status' => 'fail',
-                    'message' => 'Malformed Basic Auth header.',
+                    'headers' => [
+                        'Header X-Api-Key dan X-Secret-Key wajib dikirim.',
+                    ],
                 ],
-                'errors' => [
-                    'authorization' => ['Format Authorization tidak valid. Harus "Basic base64(username:password)".'],
-                ]
-            ], 400);
+            ], 401);
         }
 
-        [$username, $password] = explode(':', $decoded, 2);
-
-        // ✅ Cari broker berdasarkan email
+        // --- Cari broker by api_key ---
         /** @var \App\Models\Broker|null $broker */
-        $broker = Broker::where('email', $username)->first();
+        $broker = Broker::query()
+            ->where('api_key', $apiKey)
+            ->first();
 
-        // ❌ Kalau username/password salah
-        if (!$broker || !Hash::check($password, (string) $broker->password)) {
+        if (!$broker) {
             return response()->json([
                 'meta' => [
                     'code' => 401,
@@ -63,12 +53,65 @@ class AuthenticateBroker
                     'message' => 'Unauthorized',
                 ],
                 'errors' => [
-                    'credentials' => ['Email atau password Basic Auth tidak sesuai.'],
-                ]
-            ], 401)->header('WWW-Authenticate', 'Basic realm="Broker API"');
+                    'credentials' => ['Api Key tidak dikenal.'],
+                ],
+            ], 401);
         }
 
-        // ✅ Inject broker ke request & user resolver
+        // --- Cek status aktif (opsional, sesuaikan kolom Anda) ---
+        if (property_exists($broker, 'is_active') && (int) $broker->is_active !== 1) {
+            return response()->json([
+                'meta' => [
+                    'code' => 403,
+                    'status' => 'fail',
+                    'message' => 'Broker is inactive.',
+                ],
+                'errors' => [
+                    'broker' => ['Status broker tidak aktif.'],
+                ],
+            ], 403);
+        }
+
+        if (property_exists($broker, 'revoked_at') && !is_null($broker->revoked_at)) {
+            return response()->json([
+                'meta' => [
+                    'code' => 403,
+                    'status' => 'fail',
+                    'message' => 'API credentials revoked.',
+                ],
+                'errors' => [
+                    'broker' => ['Kredensial broker sudah dicabut.'],
+                ],
+            ], 403);
+        }
+
+        // --- Validasi secret key ---
+        // Rekomendasi: simpan secret_key hashed di DB (mis. bcrypt).
+        // Jika Anda simpan plain, ganti ke perbandingan ===.
+        $dbSecret = (string) ($broker->secret_key ?? '');
+
+        $secretOk = $dbSecret !== ''
+            ? (Hash::needsRehash($dbSecret) ? hash_equals($dbSecret, $secretKey) : Hash::check($secretKey, $dbSecret))
+            : false;
+
+        // Catatan:
+        // - Jika Anda PASTI simpan hashed: cukup pakai Hash::check($secretKey, $dbSecret)
+        // - Jika Anda PASTI simpan plain: gunakan hash_equals($dbSecret, $secretKey)
+
+        if (!$secretOk) {
+            return response()->json([
+                'meta' => [
+                    'code' => 401,
+                    'status' => 'fail',
+                    'message' => 'Unauthorized',
+                ],
+                'errors' => [
+                    'credentials' => ['Secret Key tidak sesuai.'],
+                ],
+            ], 401);
+        }
+
+        // --- Inject broker ke request & user resolver ---
         $request->merge(['broker' => $broker]);
         $request->setUserResolver(fn() => $broker);
 
