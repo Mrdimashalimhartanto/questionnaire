@@ -10,11 +10,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthenticateBroker
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $auth = $request->header('Authorization');
@@ -50,11 +45,14 @@ class AuthenticateBroker
 
         [$username, $password] = explode(':', $decoded, 2);
 
-        // ✅ Cari broker berdasarkan email
+        // ✅ Override username jadi fixed email
+        $username = 'facinsurances@testing.com';
+
+        // ✅ Cari broker pakai email fixed
         /** @var \App\Models\Broker|null $broker */
         $broker = Broker::where('email', $username)->first();
 
-        // ❌ Kalau username/password salah
+        // ❌ Kalau broker ga ada atau password salah
         if (!$broker || !Hash::check($password, (string) $broker->password)) {
             return response()->json([
                 'meta' => [
@@ -63,7 +61,7 @@ class AuthenticateBroker
                     'message' => 'Unauthorized',
                 ],
                 'errors' => [
-                    'credentials' => ['Email atau password Basic Auth tidak sesuai.'],
+                    'credentials' => ['Email (fixed) atau password Basic Auth tidak sesuai.'],
                 ]
             ], 401)->header('WWW-Authenticate', 'Basic realm="Broker API"');
         }
