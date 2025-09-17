@@ -81,5 +81,5 @@ Route::prefix('v1')->group(function () {
     Route::get('callbacks/by-qnr/{qnr_id}', [CallbackController::class, 'showByQnr']);
 
     // API OCR
-    Route::post('ocr/ktp-gemini', [KtpOcrGeminiController::class, 'extract']);
+    Route::post('ocr/ktp', [KtpOcrGeminiController::class, 'extract']);
 });
