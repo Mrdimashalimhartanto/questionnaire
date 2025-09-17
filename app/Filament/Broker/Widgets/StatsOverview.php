@@ -14,6 +14,7 @@ class StatsOverview extends BaseWidget
 
         $countQuestionnaire = QuestionnaireInstance::where('status', 'answered')->count();
         $countQuestionnairePending = QuestionnaireInstance::where('status', 'pending')->count();
+        $countQuestionnaireInstance = QuestionnaireInstance::count();
 
         return [
             Stat::make('Answered', $countQuestionnaire)
@@ -25,8 +26,8 @@ class StatsOverview extends BaseWidget
                 ->description('Questionnaire Pending')
                 ->descriptionIcon('heroicon-m-arrow-trending-down')
                 ->color('danger'),
-            Stat::make('Average time on page', '3:12')
-                ->description('3% increase')
+            Stat::make('Questionnaire Instances', $countQuestionnaireInstance)
+                ->description('Questionnaire Instances')
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->color('success'),
         ];
