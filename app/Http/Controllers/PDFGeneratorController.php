@@ -214,7 +214,6 @@ class PDFGeneratorController extends Controller
 
     public function downloadPDF(Request $request, $qnr_id)
     {
-        // Cek apakah QNR ID valid dan ada di database
         $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->first();
 
         if (!$instance) {
@@ -226,11 +225,19 @@ class PDFGeneratorController extends Controller
             ], 404);
         }
 
-        // Path ke folder PDF
-        $storagePath = public_path('pdf');
+        $storagePath = public_path('pdf'); // SAMA seperti di job
 
-        // Jika file_name diberikan, gunakan langsung
-        if ($request->has('file_name')) {
+        if (!File::exists($storagePath)) {
+            Log::warning("Folder PDF belum ada", ['path' => $storagePath]);
+            return response()->json([
+                'code' => 404,
+                'status' => 'pending',
+                'message' => "PDF belum tersedia untuk QNR ID: {$qnr_id}."
+            ], 404);
+        }
+
+        // Pilih file_name kalau disediakan
+        if ($request->filled('file_name')) {
             $fileName = $request->query('file_name') . '.pdf';
             $filePath = $storagePath . '/' . $fileName;
 
@@ -238,32 +245,39 @@ class PDFGeneratorController extends Controller
                 Log::warning("File PDF tidak ditemukan berdasarkan nama file", ['file_name' => $fileName]);
                 return response()->json([
                     'code' => 404,
-                    'status' => 'error',
-                    'message' => "PDF file dengan nama {$fileName} tidak ditemukan."
+                    'status' => 'pending',
+                    'message' => "PDF belum tersedia (nama: {$fileName})."
                 ], 404);
             }
 
             return response()->download($filePath, $fileName, [
                 'Content-Type' => 'application/pdf',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'X-Accel-Buffering' => 'no', // nginx streaming friendly
             ]);
         }
 
-        // Jika file_name tidak diberikan, cari berdasarkan QNR ID di nama file
+        // Tanpa file_name → cari yang match QNR ID
         $matchedFile = collect(File::files($storagePath))->first(function ($file) use ($qnr_id) {
-            return str_contains(strtolower($file->getFilename()), strtolower($qnr_id));
+            return str_contains(strtolower($file->getFilename()), strtolower($qnr_id))
+                && $file->getExtension() === 'pdf';
         });
 
         if (!$matchedFile) {
-            Log::warning("File PDF tidak ditemukan berdasarkan QNR ID", ['qnr_id' => $qnr_id]);
+            Log::info("PDF belum tersedia untuk QNR ID", ['qnr_id' => $qnr_id]);
             return response()->json([
                 'code' => 404,
-                'status' => 'error',
-                'message' => "PDF file tidak ditemukan untuk QNR ID: {$qnr_id}."
+                'status' => 'pending',
+                'message' => "PDF belum tersedia untuk QNR ID: {$qnr_id}."
             ], 404);
         }
 
         return response()->download($matchedFile->getRealPath(), $matchedFile->getFilename(), [
             'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'X-Accel-Buffering' => 'no',
         ]);
     }
 
