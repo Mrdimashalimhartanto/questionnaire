@@ -11,7 +11,6 @@
         <ol>
             <li>Konfirmasi Data Kesehatan</li>
             <li>Persetujuan Pinjaman Premi Otomatis</li>
-            <li>…</li>
         </ol>
 
         {{-- contoh blok jawaban --}}
