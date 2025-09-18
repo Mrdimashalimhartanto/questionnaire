@@ -5,82 +5,78 @@
 <head>
     <meta charset="UTF-8">
     <title>PDF Questionnaire</title>
-
-    {{-- Opsional: aktifkan jika file CSS eksternal kamu tersedia --}}
-    {{-- <link rel="stylesheet" href="{{ public_path('css/questionnaire-pdf-2.css') }}"> --}}
-
     <style>
-        /* ===== CSS aman untuk DOMPDF (semua in-line, no @page named) ===== */
         html,
         body {
             margin: 0;
             padding: 0;
             font-family: DejaVu Sans, Arial, sans-serif;
-            font-size: 11pt;
+            font-size: 11pt
         }
 
         .page {
             page-break-after: always;
             position: relative;
-            padding: 24pt 28pt 56pt 28pt;
+            /* tambahin ruang untuk footer */
+            padding: 24pt 28pt 110pt 28pt;
         }
 
         .page:last-child {
-            page-break-after: auto;
+            page-break-after: auto
         }
 
         .page-full img.full-width {
             width: 100%;
             height: auto;
-            display: block;
+            display: block
         }
 
         .banner-wrapper {
             max-width: 90%;
             margin: 0 auto;
-            padding-top: 12pt;
+            padding-top: 12pt
         }
 
         .banner-wrapper .full-width {
             width: 100% !important;
             height: auto !important;
-            display: block;
+            display: block
         }
 
         .container {
-            width: 100%;
+            width: 100%
         }
 
         .divider {
             margin: 10pt 0;
-            border-top: 2px solid #0C8160;
+            border-top: 2px solid #0C8160
         }
 
         .question-title {
             color: #0C8160;
-            font-weight: bold;
+            font-weight: 700;
             font-size: 13pt;
-            margin: 8pt 0;
+            margin: 8pt 0
         }
 
         .box {
             border: 1px solid #ddd;
             padding: 8pt;
             border-radius: 4pt;
-            margin: 4pt 0;
+            margin: 4pt 0
         }
 
         .q-answers {
             display: flex;
             flex-wrap: wrap;
             gap: 10pt;
-            margin: 4pt 0;
+            margin: 4pt 0
         }
 
         .radio-label {
             display: inline-flex;
             align-items: center;
-            gap: 6pt;
+            gap: 6pt
         }
 
         .radio {
@@ -88,81 +84,91 @@
             height: 12pt;
             border: 1pt solid #555;
             border-radius: 50%;
-            display: inline-block;
+            display: inline-block
         }
 
         .radio.is-checked {
-            background: #0C8160;
+            background: #0C8160
         }
 
-        .radio-text {
-            font-size: 10.5pt;
-        }
-
+        .radio-text,
         .checkbox-label {
-            font-size: 10.5pt;
+            font-size: 10.5pt
         }
 
         .image-and-text {
             display: inline-flex;
             align-items: center;
             gap: 6pt;
-            margin-top: 6pt;
+            margin-top: 6pt
         }
 
         .approve-icon {
             width: 20pt;
-            height: auto;
+            height: auto
         }
 
         .declaration {
-            margin-top: 10pt;
+            margin-top: 10pt
         }
 
         .declaration-text {
-            text-align: justify;
+            text-align: justify
         }
 
         .agree-text {
-            margin: 0;
+            margin: 0
         }
 
-        .footer-bg {
+        /* ===== Footer dinamis TANPA <img> ===== */
+        .page-footer {
             position: absolute;
             left: 0;
             right: 0;
             bottom: 0;
-            width: 100%;
-            height: auto;
+            height: 85pt;
             z-index: 0;
+            background-repeat: no-repeat;
+            background-position: right bottom;
+            background-size: contain;
         }
 
+        /* Set gambar per halaman */
+        .page.page-1 .page-footer {
+            background-image: url('{{ public_path('assets/images/footer-image-page-1.png') }}');
+        }
+
+        .page.page-2 .page-footer {
+            background-image: url('{{ public_path('assets/images/footer-image-page-2.png') }}');
+        }
+
+        /* pastikan konten di atas footer */
         .content-foreground {
             position: relative;
-            z-index: 10;
+            z-index: 10
         }
 
         ol.custom-ordered {
-            margin: 6pt 0 6pt 18pt;
+            margin: 6pt 0 6pt 18pt
         }
 
         ol.lower-alpha {
             list-style-type: lower-alpha;
-            margin: 6pt 0 6pt 22pt;
+            margin: 6pt 0 6pt 22pt
         }
 
         .no-page-break {
-            page-break-inside: avoid;
+            page-break-inside: avoid
         }
 
         table {
             width: 100%;
-            border-collapse: collapse;
+            border-collapse: collapse
         }
 
         td {
             vertical-align: top;
-            padding: 2pt 0;
+            padding: 2pt 0
         }
     </style>
 </head>
@@ -180,9 +186,9 @@
     </div>
 
     {{-- ================= PAGE 1 ================= --}}
-    <div class="page">
-        {{-- Footer background PAGE 1 --}}
-        <img class="footer-bg" src="{{ public_path('assets/images/footer-image-page-1.png') }}" alt="Footer Page 1">
+    <div class="page page-1">
+        {{-- Footer dinamis --}}
+        <div class="page-footer"></div>
 
         <div class="content-foreground">
             <div class="container">
@@ -194,12 +200,10 @@
                 </ol>
 
                 <div class="divider"></div>
-
                 <h2 class="question-title">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
 
-                {{-- ===== Questions Loop ===== --}}
+                {{-- ===== Questions Loop (kode kamu tetap) ===== --}}
                 @php
-                    // Jaga-jaga: kalau $answers string JSON, decode dulu
                     if (
                         !isset($answers) ||
                         (!is_array($answers) && !($answers instanceof \Illuminate\Support\Collection))
@@ -208,7 +212,6 @@
                     } elseif ($answers instanceof \Illuminate\Support\Collection) {
                         $answers = $answers->toArray();
                     }
-
                     $norm = fn($s) => strtolower(trim((string) $s));
                     $aliasYN = function ($s, $yes = 'yes', $no = 'no') {
                         $x = strtolower(trim((string) $s));
@@ -244,17 +247,14 @@
                         $answer = $item['answer'] ?? '';
                         $lowerAnswer = strtolower(is_string($answer) ? $answer : '');
                     @endphp
-
                     <div style="margin-bottom:16pt;">
                         <p><strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}</p>
 
                         @switch($type)
-                            {{-- 1. Text --}}
                             @case('1')
                                 <div class="box">{{ $answer }}</div>
                             @break
 
-                            {{-- 2. Date --}}
                             @case('2')
                                 @php
                                     try {
@@ -266,11 +266,9 @@
                                 <div class="box">{{ $formatted }}</div>
                             @break
 
-                            {{-- 3. Single Choice --}}
                             @case('3')
                                 @php
-                                    $optSource = $item['single_choice_options'] ?? ($item['options'] ?? []);
-                                    $rawOptions = $toArray($optSource);
+                                    $rawOptions = $toArray($item['single_choice_options'] ?? ($item['options'] ?? []));
                                     $options = [];
                                     $valueToLabel = [];
                                     foreach ($rawOptions as $row) {
@@ -295,7 +293,6 @@
                                         }
                                     }
                                     $options = array_values(array_unique($options));
-
                                     $rawVal =
                                         $item['answer'] ??
                                         ($item['answer_value'] ??
@@ -312,7 +309,6 @@
                                     } else {
                                         $currentRaw = is_bool($rawVal) ? ($rawVal ? 'ya' : 'tidak') : (string) $rawVal;
                                     }
-
                                     if ($currentRaw !== '' && is_numeric($currentRaw)) {
                                         $idx = (int) $currentRaw;
                                         if (isset($options[$idx])) {
@@ -343,28 +339,24 @@
                                     $currentAliased = $aliasYN($currentRaw, 'ya', 'tidak');
                                 @endphp
                                 <div class="q-answers">
-                                    @forelse ($options as $label)
-                                        @php $checked = $aliasYN($label, 'ya', 'tidak') === $currentAliased; @endphp
-                                        <span class="radio-label">
-                                            <span class="radio {{ $checked ? 'is-checked' : '' }}" aria-hidden="true"></span>
-                                            <span class="radio-text">{{ $label !== '' ? $label : '-' }}</span>
-                                        </span>
+                                    @forelse($options as $label)
+                                        @php $checked=$aliasYN($label,'ya','tidak')===$currentAliased; @endphp
+                                        <span class="radio-label"><span
+                                                class="radio {{ $checked ? 'is-checked' : '' }}"></span><span
+                                                class="radio-text">{{ $label !== '' ? $label : '-' }}</span></span>
                                     @empty
                                         @php
                                             $isYes = $currentAliased === 'ya';
                                             $isNo = $currentAliased === 'tidak';
                                         @endphp
-                                        <span class="radio-label"><span
-                                                class="radio {{ $isYes ? 'is-checked' : '' }}"></span><span
+                                        <span class="radio-label"><span class="radio {{ $isYes ? 'is-checked' : '' }}"></span><span
                                                 class="radio-text">Ya</span></span>
-                                        <span class="radio-label"><span
-                                                class="radio {{ $isNo ? 'is-checked' : '' }}"></span><span
+                                        <span class="radio-label"><span class="radio {{ $isNo ? 'is-checked' : '' }}"></span><span
                                                 class="radio-text">Tidak</span></span>
                                     @endforelse
                                 </div>
                             @break
 
-                            {{-- 4. Multiple Choice --}}
                             @case('4')
                                 @php
                                     $opts = [];
@@ -383,14 +375,12 @@
                                     }
                                 @endphp
                                 @foreach ($opts as $opt)
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }} disabled>
-                                        <span>{{ $opt['option_text'] ?? '-' }}</span>
-                                    </label><br>
+                                    <label class="checkbox-label"><input type="checkbox"
+                                            {{ !empty($opt['selected']) ? 'checked' : '' }} disabled>
+                                        <span>{{ $opt['option_text'] ?? '-' }}</span></label><br>
                                 @endforeach
                             @break
 
-                            {{-- 5. Yes/No with Additional --}}
                             @case('5')
                                 @php
                                     $raw =
@@ -416,7 +406,7 @@
                                         <p><strong>Pertanyaan Tambahan:</strong> {{ $qYes ?: '-' }}</p>
                                         <p><strong>Jawaban:</strong> {{ $aYes === '' || $aYes === null ? '-' : $aYes }}</p>
                                     </div>
-                                @elseif ($normYN === 'no')
+                                @elseif($normYN === 'no')
                                     <div class="q-additional">
                                         <p><strong>Pertanyaan Tambahan (No):</strong> {{ $qNo ?: '-' }}</p>
                                         <p><strong>Jawaban:</strong> {{ $aNo === '' || $aNo === null ? '-' : $aNo }}</p>
@@ -424,7 +414,6 @@
                                 @endif
                             @break
 
-                            {{-- 6. With Child Question --}}
                             @case('6')
                                 @php
                                     $mainAnswer = is_array($answer)
@@ -516,7 +505,6 @@
                                 @endif
                             @break
 
-                            {{-- 7. Nested Yes/No --}}
                             @case('7')
                                 <label class="radio-label"><input type="radio" disabled
                                         {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya</label>
@@ -532,7 +520,6 @@
                                 @endif
                             @break
 
-                            {{-- 8. Upload KTP / OCR --}}
                             @case('8')
                                 @php
                                     $ans = $answer;
@@ -651,27 +638,23 @@
     </div>
 
     {{-- ================= PAGE 2 ================= --}}
-    <div class="page">
-        {{-- Footer background PAGE 2 --}}
-        <img class="footer-bg" src="{{ public_path('assets/images/footer-image-page-2.png') }}" alt="Footer Page 2">
+    <div class="page page-2">
+        <div class="page-footer"></div>
 
         <div class="content-foreground">
             <div class="container">
                 <div class="no-page-break">
-                    <div style="margin-top:24px; margin-bottom:8px; border-top:2px solid #0C8160;"></div>
-                    <p style="color:#0C8160; font-weight:bold; font-size:13px;">
-                        Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis
-                    </p>
+                    <div style="margin-top:24px;margin-bottom:8px;border-top:2px solid #0C8160;"></div>
+                    <p style="color:#0C8160;font-weight:bold;font-size:13px;">Proses 2 : Persetujuan terkait Ketentuan
+                        Pinjaman Premi Otomatis</p>
 
                     <ol class="custom-ordered">
                         <li>Apabila pembayaran Premi tidak diterima sampai dengan berakhirnya Masa Leluasa, dan</li>
                         <li>Polis sudah memiliki Nilai Tunai,</li>
                     </ol>
 
-                    <p style="margin-top:10px;">
-                        Maka Penanggung akan memberlakukan Pinjaman Premi Otomatis untuk menjaga Polis tetap aktif
-                        dengan ketentuan sebagai berikut:
-                    </p>
+                    <p style="margin-top:10px;">Maka Penanggung akan memberlakukan Pinjaman Premi Otomatis untuk menjaga
+                        Polis tetap aktif dengan ketentuan sebagai berikut:</p>
 
                     <ol class="lower-alpha">
                         <li>Hanya berlaku dengan jumlah tunggakan premi lebih kecil atau sama dengan 80% dari Nilai
