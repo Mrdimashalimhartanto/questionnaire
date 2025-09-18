@@ -17,7 +17,7 @@
         .page {
             page-break-after: always;
             position: relative;
-            /* tambahin ruang untuk footer */
+            /* ruang untuk footer bar */
             padding: 24pt 28pt 110pt 28pt;
         }
 
@@ -120,29 +120,69 @@
             margin: 0
         }
 
-        /* ===== Footer dinamis TANPA <img> ===== */
-        .page-footer {
+        /* ===== FOOTER BAR DINAMIS (tanpa <img>) ===== */
+        .page-footerbar {
             position: absolute;
             left: 0;
             right: 0;
             bottom: 0;
             height: 85pt;
-            z-index: 0;
-            background-repeat: no-repeat;
-            background-position: right bottom;
-            background-size: contain;
         }
 
-        /* Set gambar per halaman */
-        .page.page-1 .page-footer {
-            background-image: url('{{ public_path('assets/images/footer-image-page-1.png') }}');
+        .page-footerbar .brand {
+            position: absolute;
+            left: 28pt;
+            bottom: 26pt;
+            right: 170pt;
+            font-size: 10pt;
+            color: #1a1a1a;
         }
 
-        .page.page-2 .page-footer {
-            background-image: url('{{ public_path('assets/images/footer-image-page-2.png') }}');
+        /* badge hijau kanan */
+        .page-footerbar .count {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 160pt;
+            height: 85pt;
+            background: #0C8160;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16pt;
         }
 
-        /* pastikan konten di atas footer */
+        .page-footerbar .count:before {
+            content: "";
+            position: absolute;
+            left: -36pt;
+            bottom: 0;
+            width: 0;
+            height: 0;
+            border-top: 85pt solid transparent;
+            border-right: 36pt solid #0C8160;
+        }
+
+        /* === Kustom per halaman (ubah warna/tinggi kalau perlu) === */
+        .page.page-1 .page-footerbar .count {
+            background: #0C8160;
+        }
+
+        .page.page-1 .page-footerbar .count:before {
+            border-right-color: #0C8160;
+        }
+
+        .page.page-2 .page-footerbar .count {
+            background: #0C8160;
+        }
+
+        /* ganti kalau mau beda */
+        .page.page-2 .page-footerbar .count:before {
+            border-right-color: #0C8160;
+        }
+
         .content-foreground {
             position: relative;
             z-index: 10
@@ -187,9 +227,6 @@
 
     {{-- ================= PAGE 1 ================= --}}
     <div class="page page-1">
-        {{-- Footer dinamis --}}
-        <div class="page-footer"></div>
-
         <div class="content-foreground">
             <div class="container">
 
@@ -202,7 +239,7 @@
                 <div class="divider"></div>
                 <h2 class="question-title">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
 
-                {{-- ===== Questions Loop (kode kamu tetap) ===== --}}
+                {{-- ===== Questions Loop (tetap) ===== --}}
                 @php
                     if (
                         !isset($answers) ||
@@ -635,12 +672,18 @@
 
             </div>
         </div>
+
+        {{-- FOOTER BAR --}}
+        <div class="page-footerbar">
+            <div class="brand">
+                PT. Asuransi Ciputra Indonesia (Ciputra Life) berizin dan diawasi oleh Otoritas Jasa Keuangan.
+            </div>
+            <div class="count"></div>
+        </div>
     </div>
 
     {{-- ================= PAGE 2 ================= --}}
     <div class="page page-2">
-        <div class="page-footer"></div>
-
         <div class="content-foreground">
             <div class="container">
                 <div class="no-page-break">
@@ -691,8 +734,34 @@
                 </div>
             </div>
         </div>
+
+        {{-- FOOTER BAR --}}
+        <div class="page-footerbar">
+            <div class="brand">
+                PT. Asuransi Ciputra Indonesia (Ciputra Life) berizin dan diawasi oleh Otoritas Jasa Keuangan.
+            </div>
+            <div class="count"></div>
+        </div>
     </div>
 
+    {{-- ===== Tulis nomor halaman di badge (DOMPDF) ===== --}}
+    <script type="text/php">
+    if (isset($pdf)) {
+        $font = $fontMetrics->get_font("DejaVu Sans", "bold");
+        $size = 16;
+        $badgeWidth = 160;  // harus sama dengan CSS .count width (pt)
+        $badgeHeight = 85;  // harus sama dengan CSS .count height (pt)
+
+        // Koordinat kira-kira tengah badge (koreksi kecil biar visual pas)
+        $x = $pdf->get_width() - ($badgeWidth / 2) - 10;
+        $y = $pdf->get_height() - ($badgeHeight / 2) - 6;
+
+        // putih (range 0..1)
+        $color = array(1, 1, 1);
+
+        $pdf->page_text($x, $y, "{PAGE_NUM}", $font, $size, $color);
+    }
+  </script>
 </body>
 
 </html>
