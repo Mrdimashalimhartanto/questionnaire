@@ -13,7 +13,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\File;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Str;
 
 class GeneratePdfJob implements ShouldQueue
 {
@@ -54,67 +53,31 @@ class GeneratePdfJob implements ShouldQueue
         Carbon::setLocale('id');
         $formattedDate = Carbon::now()->translatedFormat('d F Y') . ' pukul ' . Carbon::now()->format('H:i');
 
-        // Pastikan answers berupa array
-        $answers = $answer->answers_json;
-        if (is_string($answers)) {
-            $answers = json_decode($answers, true);
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                Log::error("answers_json invalid JSON untuk QNR ID: {$this->qnrId}", [
-                    'raw' => Str::limit((string) $answer->answers_json, 500),
-                ]);
-                $answers = [];
-            }
-        } elseif (!is_array($answers)) {
-            $answers = [];
-        }
-
         $data = [
             'qnr_id' => $instance->qnr_id,
             'questionnaire_name' => $instance->questionnaire->questionnaire_name,
             'questionnaire_description' => $instance->questionnaire->questionnaire_description ?? '-',
-            'answers' => $answers,
+            'answers' => json_decode($answer->answers_json, true),
             'formatted_date' => $formattedDate,
         ];
 
-        // === Lokasi penyimpanan: KONSISTEN dengan controller download ===
-        $storagePath = public_path('pdf');                 // <- kamu saat ini baca dari sini
-        File::ensureDirectoryExists($storagePath, 0755, true);
+        $storagePath = public_path('pdf');
+        if (!File::exists($storagePath)) {
+            File::makeDirectory($storagePath, 0755, true);
+        }
 
-        $fileName = "{$this->fileName}.pdf";               // ex: QNR-00082.pdf
-        $pdfPath = $storagePath . '/' . $fileName;
-
+        $pdfPath = $storagePath . '/' . $this->fileName . '.pdf';
         if (File::exists($pdfPath)) {
             File::delete($pdfPath);
         }
 
         try {
-            // Preflight: render Blade ke HTML dulu biar error kebaca jelas di log
-            $html = view('pdf.questionnaire', $data)->render();
-
-            // Opsi yang bikin dompdf lebih stabil
-            Pdf::setOptions([
-                'isRemoteEnabled' => true,
-                'isHtml5ParserEnabled' => true,
-                'chroot' => base_path(), // amanin path
-                // 'tempDir'           => storage_path('app/temp'), // opsional
-            ]);
-
-            $pdf = Pdf::loadHTML($html)->setPaper('A4', 'portrait');
-
-            // Simpan dengan output() (lebih kompatibel lintas versi)
-            File::put($pdfPath, $pdf->output());
-
-            Log::info("PDF sukses digenerate", [
-                'qnr_id' => $this->qnrId,
-                'path' => $pdfPath,
-            ]);
+            $pdf = Pdf::loadView('pdf.questionnaire', $data)->setPaper('A4', 'portrait');
+            $pdf->save($pdfPath);
         } catch (\Throwable $e) {
             Log::error("Gagal generate PDF untuk QNR ID: {$this->qnrId}", [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
+                'error' => $e->getMessage()
             ]);
-            // Boleh throw lagi kalau mau mem-fail job
-            // throw $e;
         }
     }
 }
