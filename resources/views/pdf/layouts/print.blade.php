@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <title>@yield('title','PDF')</title>
 
-  <link rel="stylesheet" href="{{ public_path('css/questionnaire-pdf.css') }}">
+  <link rel="stylesheet" href="{{ public_path('css/questionnaire-pdf-2.css') }}">
 
   <style>
     /* A4 tanpa margin printer */
