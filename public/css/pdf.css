@@ -84,12 +84,12 @@ p {
     color: #334155;
 }
 
-.question-title {
-    color: var(--brand);
-    font-weight: 700;
-    font-size: 13pt; /* <<< kecilin ukuran judul */
-    line-height: 1.35; /* biar rapih */
-    margin: calc(var(--rh) * 2) 0 calc(var(--rh) * 1.5);
+.question-title{
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 13pt;       /* <<< kecilin ukuran judul */
+  line-height: 1.35;     /* biar rapih */
+  margin: calc(var(--rh)*2) 0 calc(var(--rh)*1.5);
 }
 /* ---- Header Info Card ---- */
 .header-card {
@@ -361,33 +361,3 @@ p {
     margin-top: 8pt;
     page-break-inside: avoid;
 }
-
-/* PDF QUESTIONNAIRE */
-.width-10 {
-    width: 10%;
-}
-.width-60 {
-    width: 60%;
-}
-.width-30 {
-    width: 30%;
-}
-table.table {
-    width: 100%;
-    border-collapse: collapse;
-    border-spacing: 0;
-    font-size: 10.5pt;
-}
-.table th,
-.table td {
-    border: 1px solid #e5e7eb;
-    padding: 6pt 8pt;
-    vertical-align: top;
-}
-.table thead th {
-    background: #f8fafc;
-    font-weight: 700;
-}
-.ans-line {
-    margin: 0 0 2pt;
-} /* untuk baris jawaban multi-line */

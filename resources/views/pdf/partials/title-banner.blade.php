@@ -102,7 +102,7 @@
         <p class="subtitle">{{ $subtitle ?? 'Asuransi Ciputra Indonesia' }}</p>
     </div>
 
-    <img class="logo" src="{{ $logoPath ?? public_path('assets/images/ciputra-life.png') }}" alt="Ciputra Life" />
+    <img class="logo" src="{{ $logoPath ?? public_path('assets/images/logo.png') }}" alt="Ciputra Life" />
 
     <div class="underline"></div>
 </div>
