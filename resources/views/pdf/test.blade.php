@@ -1,27 +1,245 @@
+{{-- resources/views/pdf/questionnaire.blade.php --}}
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <title>PDF Questionnaire</title>
-    <link rel="stylesheet" href="{{ asset('pdf.css') }}">
-    <link rel="stylesheet" href="{{ asset('pdf2.css') }}">
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: DejaVu Sans, Arial, sans-serif;
+            font-size: 11pt
+        }
+
+        .page {
+            page-break-after: always;
+            position: relative;
+            /* ruang untuk footer bar */
+            padding: 24pt 28pt 110pt 28pt;
+        }
+
+        .page:last-child {
+            page-break-after: auto
+        }
+
+        .page-full img.full-width {
+            width: 100%;
+            height: auto;
+            display: block
+        }
+
+        .banner-wrapper {
+            max-width: 90%;
+            margin: 0 auto;
+            padding-top: 12pt
+        }
+
+        .banner-wrapper .full-width {
+            width: 100% !important;
+            height: auto !important;
+            display: block
+        }
+
+        .container {
+            width: 100%
+        }
+
+        .divider {
+            margin: 10pt 0;
+            border-top: 2px solid #0C8160
+        }
+
+        .question-title {
+            color: #0C8160;
+            font-weight: 700;
+            font-size: 13pt;
+            margin: 8pt 0
+        }
+
+        .box {
+            border: 1px solid #ddd;
+            padding: 8pt;
+            border-radius: 4pt;
+            margin: 4pt 0
+        }
+
+        .q-answers {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10pt;
+            margin: 4pt 0
+        }
+
+        .radio-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6pt
+        }
+
+        .radio {
+            width: 12pt;
+            height: 12pt;
+            border: 1pt solid #555;
+            border-radius: 50%;
+            display: inline-block
+        }
+
+        .radio.is-checked {
+            background: #0C8160
+        }
+
+        .radio-text,
+        .checkbox-label {
+            font-size: 10.5pt
+        }
+
+        .image-and-text {
+            display: inline-flex;
+            align-items: center;
+            gap: 6pt;
+            margin-top: 6pt
+        }
+
+        .approve-icon {
+            width: 20pt;
+            height: auto
+        }
+
+        .declaration {
+            margin-top: 10pt
+        }
+
+        .declaration-text {
+            text-align: justify
+        }
+
+        .agree-text {
+            margin: 0
+        }
+
+        /* ===== FOOTER BAR DINAMIS (tanpa <img>) ===== */
+        .page-footerbar {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 85pt;
+        }
+
+        .page-footerbar .brand {
+            position: absolute;
+            left: 28pt;
+            bottom: 26pt;
+            right: 170pt;
+            font-size: 10pt;
+            color: #1a1a1a;
+        }
+
+        /* badge hijau kanan */
+        .page-footerbar .count {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 160pt;
+            height: 85pt;
+            background: #0C8160;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16pt;
+        }
+
+        .page-footerbar .count:before {
+            content: "";
+            position: absolute;
+            left: -36pt;
+            bottom: 0;
+            width: 0;
+            height: 0;
+            border-top: 85pt solid transparent;
+            border-right: 36pt solid #0C8160;
+        }
+
+        /* === Kustom per halaman (ubah warna/tinggi kalau perlu) === */
+        .page.page-1 .page-footerbar .count {
+            background: #0C8160;
+        }
+
+        .page.page-1 .page-footerbar .count:before {
+            border-right-color: #0C8160;
+        }
+
+        .page.page-2 .page-footerbar .count {
+            background: #0C8160;
+        }
+
+        /* ganti kalau mau beda */
+        .page.page-2 .page-footerbar .count:before {
+            border-right-color: #0C8160;
+        }
+
+        .content-foreground {
+            position: relative;
+            z-index: 10
+        }
+
+        ol.custom-ordered {
+            margin: 6pt 0 6pt 18pt
+        }
+
+        ol.lower-alpha {
+            list-style-type: lower-alpha;
+            margin: 6pt 0 6pt 22pt
+        }
+
+        .no-page-break {
+            page-break-inside: avoid
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        td {
+            vertical-align: top;
+            padding: 2pt 0
+        }
+    </style>
 </head>
 
-<body> {{-- Hero (full bleed) --}} <div class="page-full"> <img class="full-width"
-            src="{{ asset('assets/images/banner-questionnaire.png') }}" alt="Hero Banner"> </div> {{-- Title banner --}}
-    <div class="banner-wrapper"> <img class="full-width"
-            src="{{ asset('assets/images/banner_title_questionnaire.png') }}" alt="Title Banner"> </div>
-    {{-- ================= PAGE 1 ================= --}} <div class="page page-1">
+<body>
+
+    {{-- Hero (full bleed) --}}
+    <div class="page-full">
+        <img class="full-width" src="{{ public_path('assets/images/banner-questionnaire.png') }}" alt="Hero Banner">
+    </div>
+
+    {{-- Title banner --}}
+    <div class="banner-wrapper">
+        <img class="full-width" src="{{ public_path('assets/images/banner_title_questionnaire.png') }}" alt="Title Banner">
+    </div>
+
+    {{-- ================= PAGE 1 ================= --}}
+    <div class="page page-1">
         <div class="content-foreground">
             <div class="container">
+
                 <p class="question-title">Program yang Anda ambil membutuhkan tambahan informasi berikut:</p>
                 <ol>
                     <li>Konfirmasi Data Kesehatan</li>
                     <li>Persetujuan Pinjaman Premi Otomatis</li>
                 </ol>
+
                 <div class="divider"></div>
-                <h2 class="question-title">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2> {{-- ===== Questions Loop (tetap) ===== --}}
+                <h2 class="question-title">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
+
+                {{-- ===== Questions Loop (tetap) ===== --}}
                 @php
                     if (
                         !isset($answers) ||
@@ -58,14 +276,17 @@
                         }
                         return is_array($maybe) ? $maybe : [];
                     };
-                @endphp 
+                @endphp
+
                 @foreach ($answers as $index => $item)
                     @php
                         $type = $item['type'] ?? null;
                         $answer = $item['answer'] ?? '';
                         $lowerAnswer = strtolower(is_string($answer) ? $answer : '');
-                    @endphp <div style="margin-bottom:16pt;">
+                    @endphp
+                    <div style="margin-bottom:16pt;">
                         <p><strong>{{ $index + 1 }}.</strong> {{ $item['question'] ?? '-' }}</p>
+
                         @switch($type)
                             @case('1')
                                 <div class="box">{{ $answer }}</div>
@@ -78,7 +299,8 @@
                                     } catch (\Exception $e) {
                                         $formatted = $answer;
                                     }
-                                @endphp <div class="box">{{ $formatted }}</div>
+                                @endphp
+                                <div class="box">{{ $formatted }}</div>
                             @break
 
                             @case('3')
@@ -152,17 +374,22 @@
                                         }
                                     }
                                     $currentAliased = $aliasYN($currentRaw, 'ya', 'tidak');
-                                @endphp <div class="q-answers">
+                                @endphp
+                                <div class="q-answers">
                                     @forelse($options as $label)
-                                        @php $checked=$aliasYN($label,'ya','tidak')===$currentAliased; @endphp <span class="radio-label"><span
+                                        @php $checked=$aliasYN($label,'ya','tidak')===$currentAliased; @endphp
+                                        <span class="radio-label"><span
                                                 class="radio {{ $checked ? 'is-checked' : '' }}"></span><span
-                                            class="radio-text">{{ $label !== '' ? $label : '-' }}</span></span> @empty
+                                                class="radio-text">{{ $label !== '' ? $label : '-' }}</span></span>
+                                    @empty
                                         @php
                                             $isYes = $currentAliased === 'ya';
                                             $isNo = $currentAliased === 'tidak';
-                                        @endphp <span class="radio-label"><span
+                                        @endphp
+                                        <span class="radio-label"><span
                                                 class="radio {{ $isYes ? 'is-checked' : '' }}"></span><span
-                                                class="radio-text">Ya</span></span> <span class="radio-label"><span
+                                                class="radio-text">Ya</span></span>
+                                        <span class="radio-label"><span
                                                 class="radio {{ $isNo ? 'is-checked' : '' }}"></span><span
                                                 class="radio-text">Tidak</span></span>
                                     @endforelse
@@ -185,7 +412,8 @@
                                             );
                                         }
                                     }
-                                @endphp @foreach ($opts as $opt)
+                                @endphp
+                                @foreach ($opts as $opt)
                                     <label class="checkbox-label"><input type="checkbox"
                                             {{ !empty($opt['selected']) ? 'checked' : '' }} disabled>
                                         <span>{{ $opt['option_text'] ?? '-' }}</span></label><br>
@@ -203,11 +431,15 @@
                                     $aYes = $item['answer_additional'] ?? ($item['answer_yes'] ?? null);
                                     $qNo = $item['question_additional_no'] ?? ($item['question_no'] ?? null);
                                     $aNo = $item['answer_additional_no'] ?? ($item['answer_no'] ?? null);
-                                @endphp <div class="q-answers"> <span class="radio-label"><span
+                                @endphp
+                                <div class="q-answers">
+                                    <span class="radio-label"><span
                                             class="radio {{ $normYN === 'yes' ? 'is-checked' : '' }}"></span><span
-                                            class="radio-text">Ya</span></span> <span class="radio-label"><span
+                                            class="radio-text">Ya</span></span>
+                                    <span class="radio-label"><span
                                             class="radio {{ $normYN === 'no' ? 'is-checked' : '' }}"></span><span
-                                            class="radio-text">Tidak</span></span> </div>
+                                            class="radio-text">Tidak</span></span>
+                                </div>
                                 @if ($normYN === 'yes')
                                     <div class="q-additional">
                                         <p><strong>Pertanyaan Tambahan:</strong> {{ $qYes ?: '-' }}</p>
@@ -287,7 +519,8 @@
                                                         : (string) $childRaw);
                                             break;
                                     }
-                                @endphp <div class="box">{{ $mainAnswer }}</div>
+                                @endphp
+                                <div class="box">{{ $mainAnswer }}</div>
                                 @if ($childQ)
                                     <div style="margin-top:8pt;">
                                         <p><strong>Pertanyaan Tambahan:</strong> {{ $childQ }}</p>
@@ -295,11 +528,15 @@
                                             @php
                                                 $isYes = $childYN === 'yes';
                                                 $isNo = $childYN === 'no';
-                                            @endphp <div class="q-answers"> <span class="radio-label"><span
+                                            @endphp
+                                            <div class="q-answers">
+                                                <span class="radio-label"><span
                                                         class="radio {{ $isYes ? 'is-checked' : '' }}"></span><span
-                                                        class="radio-text">Ya</span></span> <span class="radio-label"><span
+                                                        class="radio-text">Ya</span></span>
+                                                <span class="radio-label"><span
                                                         class="radio {{ $isNo ? 'is-checked' : '' }}"></span><span
-                                                        class="radio-text">Tidak</span></span> </div>
+                                                        class="radio-text">Tidak</span></span>
+                                            </div>
                                         @else
                                             <p><strong>Jawaban:</strong> {{ $childView }}</p>
                                         @endif
@@ -309,8 +546,8 @@
 
                             @case('7')
                                 <label class="radio-label"><input type="radio" disabled
-                                        {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya</label> <label
-                                    class="radio-label"><input type="radio" disabled
+                                        {{ $lowerAnswer === 'yes' ? 'checked' : '' }}> Ya</label>
+                                <label class="radio-label"><input type="radio" disabled
                                         {{ $lowerAnswer === 'no' ? 'checked' : '' }}> Tidak</label>
                                 @if (!empty($item['nested']) && is_array($item['nested']))
                                     <div style="margin-left:20px;">
@@ -349,7 +586,8 @@
                                     $pekerjaan = $ans['pekerjaan'] ?? '-';
                                     $kewarganegaraan = $ans['kewarganegaraan'] ?? ($ans['kwn'] ?? '-');
                                     $berlaku_hingga = $ans['berlaku_hingga'] ?? ($ans['berlaku'] ?? '-');
-                                @endphp <div class="box">
+                                @endphp
+                                <div class="box">
                                     <table>
                                         <tr>
                                             <td style="width:38%;">NIK</td>
@@ -415,37 +653,54 @@
                                 <div class="box">{{ $answer }}</div>
                         @endswitch
                     </div>
-                @endforeach {{-- Pernyataan 1 --}} <div class="declaration no-page-break">
-                    <p class="declaration-text"> Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca,
-                        memahami informasi dan manfaat asuransi ini serta telah menjawab dengan lengkap, benar dan
-                        sejujur-jujurnya seluruh pertanyaan di atas, serta menyetujui bahwa Penanggung berhak untuk
-                        membatalkan perjanjian asuransi ini sejak awal dan tidak wajib membayar klaim manfaat asuransi
-                        dan ganti rugi apapun, apabila pernyataan dan jawaban yang saya sampaikan tidak benar dan tidak
-                        sesuai dengan kondisi yang sebenarnya. </p>
-                    <div class="image-and-text"> <img src="{{ asset('assets/images/check-approve.png') }}"
-                            alt="logo approve" class="approve-icon">
+                @endforeach
+
+                {{-- Pernyataan 1 --}}
+                <div class="declaration no-page-break">
+                    <p class="declaration-text">
+                        Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan
+                        manfaat asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh
+                        pertanyaan di atas, serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian
+                        asuransi ini sejak awal dan tidak wajib membayar klaim manfaat asuransi dan ganti rugi apapun,
+                        apabila pernyataan dan jawaban yang saya sampaikan tidak benar dan tidak sesuai dengan kondisi
+                        yang sebenarnya.
+                    </p>
+                    <div class="image-and-text">
+                        <img src="{{ public_path('assets/images/check-approve.png') }}" alt="logo approve"
+                            class="approve-icon">
                         <p class="agree-text"><b>Setuju</b></p>
                     </div>
                 </div>
+
             </div>
-        </div> {{-- FOOTER BAR --}} <div class="page-footerbar">
-            <div class="brand"> PT. Asuransi Ciputra Indonesia (Ciputra Life) berizin dan diawasi oleh Otoritas Jasa
-                Keuangan. </div>
+        </div>
+
+        {{-- FOOTER BAR --}}
+        <div class="page-footerbar">
+            <div class="brand">
+                PT. Asuransi Ciputra Indonesia (Ciputra Life) berizin dan diawasi oleh Otoritas Jasa Keuangan.
+            </div>
             <div class="count"></div>
         </div>
-    </div> {{-- ================= PAGE 2 ================= --}} <div class="page page-2">
+    </div>
+
+    {{-- ================= PAGE 2 ================= --}}
+    <div class="page page-2">
         <div class="content-foreground">
             <div class="container">
                 <div class="no-page-break">
                     <div style="margin-top:24px;margin-bottom:8px;border-top:2px solid #0C8160;"></div>
                     <p style="color:#0C8160;font-weight:bold;font-size:13px;">Proses 2 : Persetujuan terkait Ketentuan
                         Pinjaman Premi Otomatis</p>
+
                     <ol class="custom-ordered">
                         <li>Apabila pembayaran Premi tidak diterima sampai dengan berakhirnya Masa Leluasa, dan</li>
                         <li>Polis sudah memiliki Nilai Tunai,</li>
                     </ol>
+
                     <p style="margin-top:10px;">Maka Penanggung akan memberlakukan Pinjaman Premi Otomatis untuk menjaga
                         Polis tetap aktif dengan ketentuan sebagai berikut:</p>
+
                     <ol class="lower-alpha">
                         <li>Hanya berlaku dengan jumlah tunggakan premi lebih kecil atau sama dengan 80% dari Nilai
                             Tunai setelah dikurangi kewajiban lain;</li>
@@ -472,19 +727,43 @@
                             di Ketentuan Polis dan juga di Ringkasan Informasi Produk dan Layanan yang kami kirimkan
                             setelah Polis aktif.</li>
                     </ol>
-                    <div class="image-and-text"> <img src="{{ asset('assets/images/check-approve.png') }}"
-                            alt="logo approve" width="20">
+
+                    <div class="image-and-text">
+                        <img src="{{ public_path('assets/images/check-approve.png') }}" alt="logo approve"
+                            width="20">
                         <p><b>Setuju</b></p>
                     </div>
                 </div>
             </div>
-        </div> {{-- FOOTER BAR --}} <div class="page-footerbar">
-            <div class="brand"> PT. Asuransi Ciputra Indonesia (Ciputra Life) berizin dan diawasi oleh Otoritas Jasa
-                Keuangan. </div>
+        </div>
+
+        {{-- FOOTER BAR --}}
+        <div class="page-footerbar">
+            <div class="brand">
+                PT. Asuransi Ciputra Indonesia (Ciputra Life) berizin dan diawasi oleh Otoritas Jasa Keuangan.
+            </div>
             <div class="count"></div>
         </div>
-    </div> {{-- ===== Tulis nomor halaman di badge (DOMPDF) ===== --}}
-    <script type="text/php"> if (isset($pdf)) { $font = $fontMetrics->get_font("DejaVu Sans", "bold"); $size = 16; $badgeWidth = 160; // harus sama dengan CSS .count width (pt) $badgeHeight = 85; // harus sama dengan CSS .count height (pt) // Koordinat kira-kira tengah badge (koreksi kecil biar visual pas) $x = $pdf->get_width() - ($badgeWidth / 2) - 10; $y = $pdf->get_height() - ($badgeHeight / 2) - 6; // putih (range 0..1) $color = array(1, 1, 1); $pdf->page_text($x, $y, "{PAGE_NUM}", $font, $size, $color); } </script>
+    </div>
+
+    {{-- ===== Tulis nomor halaman di badge (DOMPDF) ===== --}}
+    <script type="text/php">
+    if (isset($pdf)) {
+        $font = $fontMetrics->get_font("DejaVu Sans", "bold");
+        $size = 16;
+        $badgeWidth = 160;  // harus sama dengan CSS .count width (pt)
+        $badgeHeight = 85;  // harus sama dengan CSS .count height (pt)
+
+        // Koordinat kira-kira tengah badge (koreksi kecil biar visual pas)
+        $x = $pdf->get_width() - ($badgeWidth / 2) - 10;
+        $y = $pdf->get_height() - ($badgeHeight / 2) - 6;
+
+        // putih (range 0..1)
+        $color = array(1, 1, 1);
+
+        $pdf->page_text($x, $y, "{PAGE_NUM}", $font, $size, $color);
+    }
+  </script>
 </body>
 
 </html>
