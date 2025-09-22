@@ -1,20 +1,18 @@
 {{-- resources/views/pdf/layouts/base.blade.php --}}
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
-    <meta charset="UTF-8">
-    <title>{{ $title ?? 'PDF Questionnaire' }}</title>
+  <meta charset="UTF-8">
+  <title>{{ $title ?? 'PDF Questionnaire' }}</title>
 
-    {{-- CSS utama --}}
-    <link rel="stylesheet" href="{{ public_path('css/pdf.css') }}">
+  {{-- CSS utama --}}
+  <link rel="stylesheet" href="{{ public_path('css/pdf.css') }}">
 </head>
-
 <body>
-    @yield('body')
+  @yield('body')
 
-    {{-- Nomor halaman di badge (DOMPDF) --}}
-    <script type="text/php">
+  {{-- Nomor halaman di badge (DOMPDF) --}}
+  <script type="text/php">
   if (isset($pdf)) {
       $font = $fontMetrics->get_font("DejaVu Sans", "bold");
       $size = 16;
@@ -26,5 +24,4 @@
   }
   </script>
 </body>
-
 </html>
