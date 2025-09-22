@@ -3,7 +3,7 @@
 
 @section('body')
     {{-- Hero + Title banner (di luar page agar full-bleed stabil) --}}
-    @include('pdf.partials.hero')
+    {{-- @include('pdf.partials.hero') --}}
     @include('pdf.partials.title-banner')
 
     {{-- Halaman 1 --}}
