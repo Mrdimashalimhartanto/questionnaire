@@ -1,27 +1,6 @@
 {{-- resources/views/pdf/pages/page-1.blade.php --}}
-<table class="table table-text" cellspacing=0 cellpadding=0>
-    <tr>
-        <td colspan="2" style="width:250mm;">Program yang Anda ambil membutuhkan tambahan kelengkapan informasi berikut
-            ini untuk dapat diproses lebih lanjut:</td>
-    </tr>
-    <tr>
-        <td style="width:2.5mm">1.</td>
-        <td style="width:247.5mm;">Konfirmasi Data Kesehatan</td>
-    </tr>
-    <tr>
-        <td style="width:2.5mm">2.</td>
-        <td style="width:247.5mm;">Persetujuan terkait Ketentuan Pinjaman Premi Otomatis</td>
-    </tr>
-</table>
-<div style="margin-top:10px;">
-    <img src="https://esim.ciputralife.com/assets/images/target-dana/list-td.png" style="width:100%;">
-    <div style="position:absolute;margin-left:5mm;top:94.5mm;">
-        <p style="font:16px 'Arial';color:white;">
-            Proses 1 : Konfirmasi Data Kesehatan</p>
-    </div>
-    @include('pdf.partials.questions-loop')
-</div>
-{{-- <div class="page page-1">
+
+<div class="page page-1">
     <div class="content-foreground">
         <div class="container">
 
@@ -58,4 +37,4 @@
     </div>
 
     @include('pdf.partials.footerbar')
-</div> --}}
+</div>
