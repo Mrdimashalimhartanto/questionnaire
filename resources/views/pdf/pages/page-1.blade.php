@@ -1,5 +1,4 @@
 {{-- resources/views/pdf/pages/page-1.blade.php --}}
-
 <div class="page page-1">
     <div class="content-foreground">
         <div class="container">
