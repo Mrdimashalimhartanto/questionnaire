@@ -84,12 +84,12 @@ p {
     color: #334155;
 }
 
-.question-title{
-  color: var(--brand);
-  font-weight: 700;
-  font-size: 13pt;       /* <<< kecilin ukuran judul */
-  line-height: 1.35;     /* biar rapih */
-  margin: calc(var(--rh)*2) 0 calc(var(--rh)*1.5);
+.question-title {
+    color: var(--brand);
+    font-weight: 700;
+    font-size: 13pt; /* <<< kecilin ukuran judul */
+    line-height: 1.35; /* biar rapih */
+    margin: calc(var(--rh) * 2) 0 calc(var(--rh) * 1.5);
 }
 /* ---- Header Info Card ---- */
 .header-card {
@@ -360,4 +360,11 @@ p {
 .q-additional {
     margin-top: 8pt;
     page-break-inside: avoid;
+}
+
+.table-text {
+    line-height: 1.5;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    text-align: justify;
 }

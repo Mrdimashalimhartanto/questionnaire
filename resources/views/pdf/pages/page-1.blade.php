@@ -2,7 +2,19 @@
 <div class="page page-1">
     <div class="content-foreground">
         <div class="container">
+            <table class="table table-text" cellspacing=0 cellpadding=0>
+                <tr>
+                    <td style="width:70mm">NAMA PEMEGANG POLIS</td>
+                    <td style="width:1mm">:</td>
+                    <td style="width:179mm;">Dimas Halim Hartanto</td>
 
+                </tr>
+                <tr>
+                    <td style="width:70mm">NAMA TERTANGGUNG</td>
+                    <td style="width:1mm;">:</td>
+                    <td style="width:179mm;">Asuransi Target Dana</td>
+                </tr>
+            </table>
             <p class="question-title">Program yang Anda ambil membutuhkan tambahan informasi berikut:</p>
             <ol>
                 <li>Konfirmasi Data Kesehatan</li>
