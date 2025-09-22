@@ -2,14 +2,20 @@
 @extends('pdf.layouts.base', ['title' => $questionnaire_name ?? 'PDF Questionnaire'])
 
 @section('body')
-    {{-- Hero + Title banner (di luar page agar full-bleed stabil) --}}
-    {{-- @include('pdf.partials.hero') --}}
-    @include('pdf.partials.title-banner')
+    {{-- ===== Title Banner Header ===== --}}
+    @include('pdf.partials.title-banner', [
+        'title' => 'Form Pengisian Questionnaire',
+        'subtitle' => 'Asuransi Ciputra Indonesia',
+        // 'logoPath' => public_path('assets/images/ciputra-life.png'), // opsional override
+    ])
 
-    {{-- Halaman 1 --}}
+    {{-- Spacer sekali supaya konten tidak ketutup header --}}
+    <div class="pdf-header-spacer"></div>
+
+    {{-- ===== Halaman 1 ===== --}}
     @include('pdf.pages.page-1')
 
-    {{-- Halaman 2 --}}
+    {{-- ===== Halaman 2 ===== --}}
     @include('pdf.pages.page-2')
 
     {{-- (Opsional) Halaman T&C tambahan — kalau perlu tampilkan pakai includeWhen --}}
