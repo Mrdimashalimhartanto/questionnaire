@@ -1,4 +1,4 @@
-resources/views/pdf/pages/page-1.blade.php
+{{-- resources/views/pdf/pages/page-1.blade.php --}}
 <div class="page page-1">
     <div class="content-foreground">
         <div class="container">
@@ -12,8 +12,10 @@ resources/views/pdf/pages/page-1.blade.php
             <div class="divider"></div>
             <h2 class="question-title">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
 
+            {{-- Loop Q&A --}}
             @include('pdf.partials.questions-loop')
 
+            {{-- Pernyataan --}}
             <div class="declaration no-page-break">
                 <p class="declaration-text">
                     Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
@@ -38,4 +40,3 @@ resources/views/pdf/pages/page-1.blade.php
 
     @include('pdf.partials.footerbar')
 </div>
-
