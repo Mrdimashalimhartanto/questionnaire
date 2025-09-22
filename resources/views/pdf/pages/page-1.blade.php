@@ -10,7 +10,7 @@
 
                 </tr>
                 <tr>
-                    <td style="width:70mm">NAMA TERTANGGUNG</td>
+                    <td style="width:70mm">Produk</td>
                     <td style="width:1mm;">:</td>
                     <td style="width:179mm;">Asuransi Target Dana</td>
                 </tr>
@@ -21,7 +21,6 @@
                 <li>Persetujuan Pinjaman Premi Otomatis</li>
             </ol>
 
-            <div class="divider"></div>
             <h2 class="question-title">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
 
             {{-- Loop Q&A --}}

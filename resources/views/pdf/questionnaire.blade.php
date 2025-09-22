@@ -3,13 +3,7 @@
 
 @section('body')
     {{-- ===== Title Banner Header ===== --}}
-    @include('pdf.partials.title-banner', [
-        'title' => 'Form Pengisian Questionnaire',
-        'subtitle' => 'Asuransi Ciputra Indonesia',
-        // 'logoPath' => public_path('assets/images/ciputra-life.png'), // opsional override
-    ])
-
-    {{-- Spacer sekali supaya konten tidak ketutup header --}}
+    @include('pdf.partials.title-banner')
     <div class="pdf-header-spacer"></div>
 
     {{-- ===== Halaman 1 ===== --}}
