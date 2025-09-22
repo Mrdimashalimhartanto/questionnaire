@@ -83,12 +83,14 @@ p {
     font-size: 9pt;
     color: #334155;
 }
-.question-title {
-    color: var(--brand);
-    font-weight: 700; /* FIX: tebal (bukan 100) */
-    margin: calc(var(--rh) * 2) 0 calc(var(--rh) * 2);
-}
 
+.question-title{
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 13pt;       /* <<< kecilin ukuran judul */
+  line-height: 1.35;     /* biar rapih */
+  margin: calc(var(--rh)*2) 0 calc(var(--rh)*1.5);
+}
 /* ---- Header Info Card ---- */
 .header-card {
     border: 1px solid #d5dce5;
