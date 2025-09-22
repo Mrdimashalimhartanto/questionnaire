@@ -12,8 +12,10 @@
             <div class="divider"></div>
             <h2 class="question-title">Proses 1: Questionnaire Asuransi Ciputra Indonesia</h2>
 
+            {{-- Loop Q&A --}}
             @include('pdf.partials.questions-loop')
 
+            {{-- Pernyataan --}}
             <div class="declaration no-page-break">
                 <p class="declaration-text">
                     Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
@@ -32,6 +34,7 @@
                     <p class="agree-text"><b>Setuju</b></p>
                 </div>
             </div>
+
         </div>
     </div>
 
