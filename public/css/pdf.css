@@ -5,11 +5,8 @@
 /* ---- Baseline ---- */
 html,
 body {
-    margin: 0;
-    padding: 0;
-    font-family: DejaVu Sans, Arial, sans-serif;
-    font-size: 10.5pt;
-    color: #1f2937; /* slate-800 */
+    font: 24px "Arial";
+    color: #333; /* slate-800 */
 }
 img {
     max-width: 100%;
@@ -30,12 +27,15 @@ img {
 
 /* ---- Page ---- */
 .page {
-    position: relative;
+    padding-top: 140px;
+    padding-left: 70px;
+    padding-right: 70px;
+    /* position: relative; */
     /* top | right | bottom | left  (space bawah utk footer bar) */
-    padding: calc(var(--rh) * 6) calc(var(--rh) * 7) calc(var(--rh) * 28)
+    /* padding: calc(var(--rh) * 6) calc(var(--rh) * 7) calc(var(--rh) * 28)
         calc(var(--rh) * 7);
     page-break-after: always;
-    background: var(--paper);
+    background: var(--paper); */
 }
 .page:last-child {
     page-break-after: auto;
