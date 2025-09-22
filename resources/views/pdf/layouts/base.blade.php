@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{{ public_path('css/pdf.css') }}">
 </head>
 
-<body>
+<body class="content">
     @yield('body')
 
     {{-- Nomor halaman di badge (DOMPDF) --}}
