@@ -7,7 +7,7 @@ html,
 body {
     margin: 0;
     padding: 0;
-    font-family: Arial;
+    font-family: DejaVu Sans, Arial, sans-serif;
     font-size: 10.5pt;
     color: #333; /* slate-800 */
 }
@@ -85,7 +85,7 @@ p {
 }
 .question-title {
     color: var(--brand);
-    font-weight: 200; /* FIX: tebal (bukan 100) */
+    font-weight: 700; /* FIX: tebal (bukan 100) */
     margin: calc(var(--rh) * 2) 0 calc(var(--rh) * 2);
 }
 
