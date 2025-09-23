@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Helpers\ResponseFormatter;
 use App\Http\Controllers\Controller;
 use App\Models\Questionnaire;
 use App\Models\QuestionnaireInstance;
@@ -94,20 +95,44 @@ class QuestionnaireTemplateController extends Controller
      */
     public function showByCode(string $template_id)
     {
+        // Normalisasi & validasi format (contoh: FCI-00001)
+        $template_id = strtoupper(trim($template_id));
+        if (!preg_match('/^FCI-\d{5}$/', $template_id)) {
+            return ResponseFormatter::error(
+                null,
+                'Format template_id tidak valid. Contoh benar: FCI-00001',
+                400
+            );
+        }
+
         try {
+            // Ambil instance terbaru berdasarkan template_id
             $inst = $this->findLatestInstanceByTemplateId($template_id);
 
+            // Bentuk payload ke struktur yang diinginkan konsumen API
             $payload = $this->formatFromInstance($inst);
 
-            return response()->json([
-                'status' => 'success',
-                'data' => $payload,
-            ]);
-        } catch (ModelNotFoundException) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Questionnaire template instance not found.',
-            ], 404);
+            return ResponseFormatter::success(
+                $payload,
+                'Success',
+            );
+
+        } catch (ModelNotFoundException $e) {
+            // LogsHelper::info('TEMPLATE_INSTANCE_NOT_FOUND', $e->getMessage(), json_encode(['template_id' => $template_id]));
+            return ResponseFormatter::error(
+                null,
+                'Questionnaire template instance not found.',
+                404
+            );
+
+        } catch (\Throwable $e) {
+            // AlertHelper::error('SHOW_BY_CODE_FAIL', ['template_id' => $template_id, 'error' => $e->getMessage()]);
+            // LogsHelper::error('SHOW_BY_CODE_FAIL', $e->getMessage(), json_encode(['template_id' => $template_id]));
+            return ResponseFormatter::error(
+                null,
+                'Terjadi kesalahan saat mengambil data.',
+                500
+            );
         }
     }
 
