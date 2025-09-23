@@ -205,13 +205,66 @@ class BrokerApiController extends Controller
                 ], 200);
             }
 
+            // === helper lokal untuk konversi ke STRING JSON ===
+            $toJsonString = function ($val): string {
+                // normalisasi arrayable/object -> array
+                if ($val instanceof \Illuminate\Contracts\Support\Arrayable) {
+                    $val = $val->toArray();
+                } elseif (is_object($val) && method_exists($val, 'toArray')) {
+                    $val = $val->toArray();
+                }
+
+                if (is_array($val) || is_object($val)) {
+                    return json_encode($val, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                }
+
+                if (is_string($val)) {
+                    $trim = ltrim($val);
+                    // kalau sudah string JSON ({ atau [) biarkan apa adanya
+                    if ($trim !== '' && in_array($trim[0], ['{', '['])) {
+                        return $val;
+                    }
+                    // string biasa -> jadikan JSON string yang valid
+                    return json_encode($val, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                }
+
+                // tipe lain/null -> kosong
+                return '';
+            };
+
+            // === konversi setiap item di result['data'] ===
+            $items = collect($result['data'])->map(function ($row) use ($toJsonString) {
+                // pastikan bentuk array
+                if ($row instanceof \Illuminate\Contracts\Support\Arrayable) {
+                    $arr = $row->toArray();
+                } elseif (is_object($row)) {
+                    // Eloquent model / stdClass
+                    $arr = method_exists($row, 'toArray') ? $row->toArray() : (array) $row;
+                } else {
+                    $arr = (array) $row;
+                }
+
+                // konversi field kandidat JSON ke STRING JSON bila ada
+                if (array_key_exists('questionnaire_json', $arr)) {
+                    $arr['questionnaire_json'] = $toJsonString($arr['questionnaire_json']);
+                }
+                if (array_key_exists('answers_json', $arr)) {
+                    $arr['answers_json'] = $toJsonString($arr['answers_json']);
+                }
+                if (array_key_exists('survey_answer', $arr)) {
+                    $arr['survey_answer'] = $toJsonString($arr['survey_answer']);
+                }
+
+                return $arr;
+            })->values();
+
             // Versi standar JSON:
             return response()->json([
                 'code' => 200,
                 'status' => 'success',
                 'message' => 'Daftar questionnaire milik broker berhasil diambil',
-                'data' => $result['data'],
-            ], 200);
+                'data' => $items,
+            ], 200, [], JSON_UNESCAPED_SLASHES);
 
         } catch (Throwable $e) {
             Log::error('listByBroker_error', [
@@ -227,6 +280,7 @@ class BrokerApiController extends Controller
             ], 500);
         }
     }
+
 
     public function listbroker()
     {
