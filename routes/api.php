@@ -67,8 +67,8 @@ Route::prefix('v1')->group(function () {
         });
 
         // Questionnaire Answers API
-        Route::get('questionnaire-answer/search', [QuestionnaireAnswerController::class, 'search']);
-        Route::get('questionnaire-answer/{qnr_id}', [QuestionnaireAnswerController::class, 'getByQnrId']);
+        Route::get('questionnaire-answer/search/{qnr_id}', [QuestionnaireAnswerController::class, 'getByQnrId']);
+
     });
 
 

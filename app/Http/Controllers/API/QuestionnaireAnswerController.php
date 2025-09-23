@@ -23,11 +23,7 @@ class QuestionnaireAnswerController extends Controller
         }
 
         // 🔍 Ambil data berdasarkan QNR ID
-        $answers = QuestionnaireAnswer::query()
-            ->where('qnr_id', $qnr_id)
-            ->orderByDesc('answered_at')
-            ->orderByDesc('created_at')
-            ->get();
+        $answers = QuestionnaireAnswer::where('qnr_id', $qnr_id)->get();
 
         if ($answers->isEmpty()) {
             return response()->json([
@@ -41,7 +37,7 @@ class QuestionnaireAnswerController extends Controller
             'status' => 'success',
             'qnr_id' => $qnr_id,
             'count' => $answers->count(),
-            'items' => $answers,   // sudah array (Model->toArray di-serialize otomatis)
+            'answers' => $answers,
         ]);
     }
 
