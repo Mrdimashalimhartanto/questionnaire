@@ -99,14 +99,49 @@ class QuestionnaireTemplateController extends Controller
 
             $payload = $this->formatFromInstance($inst);
 
-            // 👉 ubah payload ke format target (array of data)
+            // --- NORMALISASI payload ke array ---
+            $arr = is_array($payload)
+                ? $payload
+                : (is_object($payload) && method_exists($payload, 'toArray') ? $payload->toArray() : (array) $payload);
+
+            // --- SURVEY ID: ambil dari kandidat yang mungkin ada ---
+            $surveyId = $arr['qnr_id']
+                ?? $arr['survey_id']
+                ?? $arr['template_id']
+                ?? $arr['code']
+                ?? ($arr['questionnaire']['template_id'] ?? null)
+                ?? ($arr['questionnaire']['code'] ?? null)
+                ?? ($inst->template_id ?? null);
+
+            // --- JSON CONTENT: answers_json atau questionnaire_json atau questions ---
+            // bisa string JSON mentah, bisa array/obj -> encode
+            $jsonCandidate =
+                $arr['answers_json']
+                ?? $arr['survey_answer']
+                ?? $arr['questionnaire_json']
+                ?? $arr['questions']
+                ?? ($arr['questionnaire']['questionnaire_json'] ?? null);
+
+            // convert ke STRING JSON
+            $surveyAnswer = '';
+            if (is_string($jsonCandidate)) {
+                // kalau sudah string JSON, pakai apa adanya
+                $trim = ltrim($jsonCandidate);
+                if ($trim !== '' && (str_starts_with($trim, '{') || str_starts_with($trim, '['))) {
+                    $surveyAnswer = $jsonCandidate;
+                } else {
+                    // bukan JSON, biarkan string kosong supaya aman
+                    $surveyAnswer = '';
+                }
+            } elseif (is_array($jsonCandidate) || is_object($jsonCandidate)) {
+                $surveyAnswer = json_encode($jsonCandidate, JSON_UNESCAPED_UNICODE);
+            }
+
             $data = [
                 [
-                    'id' => $payload['id'] ?? null,
-                    'survey_id' => $payload['qnr_id'] ?? $payload['survey_id'] ?? null,
-                    'survey_answer' => isset($payload['answers_json'])
-                        ? json_encode($payload['answers_json'], JSON_UNESCAPED_UNICODE)
-                        : (string) ($payload['survey_answer'] ?? ''),
+                    'id' => $arr['id'] ?? ($inst->id ?? null),
+                    'survey_id' => $surveyId,
+                    'survey_answer' => $surveyAnswer,
                 ]
             ];
 
@@ -124,6 +159,7 @@ class QuestionnaireTemplateController extends Controller
             ], 404);
         }
     }
+
 
     // ====================== helpers ======================
 
