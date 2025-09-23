@@ -35,8 +35,6 @@ class QuestionnaireTemplateController extends Controller
 
         $items = $q->latest('id')->get($fields);
 
-        // format: kalau instances punya questionnaire_json, pakai itu.
-        // kalau tidak, dan ada questionnaire_id, ambil dari tabel questionnaires.
         $data = $items->map(function ($inst) {
             $json = null;
 
@@ -47,18 +45,43 @@ class QuestionnaireTemplateController extends Controller
                 $json = $tpl?->questionnaire_json;
             }
 
+            // === Convert ke STRING JSON ===
+            $jsonString = '';
+            if ($json !== null) {
+                // normalize arrayable/object -> array
+                if ($json instanceof \Illuminate\Contracts\Support\Arrayable) {
+                    $json = $json->toArray();
+                } elseif (is_object($json) && method_exists($json, 'toArray')) {
+                    $json = $json->toArray();
+                }
+
+                if (is_array($json) || is_object($json)) {
+                    $jsonString = json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                } elseif (is_string($json)) {
+                    $trim = ltrim($json);
+                    // jika sudah string JSON ({ atau [) biarkan; jika bukan, jadikan JSON string
+                    $jsonString = ($trim !== '' && in_array($trim[0], ['{', '[']))
+                        ? $json
+                        : json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                } else {
+                    // tipe lain (int/bool/null) -> kosong saja biar aman
+                    $jsonString = '';
+                }
+            }
+
             return [
-                'id' => $inst->id,             // id instance
-                'template_id' => $inst->template_id,    // dari instances
-                'questionnaire_json' => $json,                 // dari instances atau fallback template
+                'id' => $inst->id,
+                'template_id' => $inst->template_id,
+                'questionnaire_json' => $jsonString, // selalu STRING JSON
             ];
         });
 
         return response()->json([
             'status' => 'success',
             'data' => $data,
-        ]);
+        ], 200, [], JSON_UNESCAPED_SLASHES);
     }
+
 
     /**
      * GET /api/v1/questionnaire-templates/{idOrCode}
@@ -97,7 +120,7 @@ class QuestionnaireTemplateController extends Controller
         try {
             $inst = $this->findLatestInstanceByTemplateId($template_id);
             $payload = $this->formatFromInstance($inst);
-            
+
             if ($payload instanceof \Illuminate\Contracts\Support\Arrayable) {
                 $payload = $payload->toArray();
             } elseif (is_object($payload) && method_exists($payload, 'toArray')) {
@@ -115,8 +138,8 @@ class QuestionnaireTemplateController extends Controller
             }
             return response()->json([
                 'status' => 'success',
+                'message' => 'Successfully retrieved questionnaire template by code.',
                 'data' => $payload, // sekarang selalu STRING JSON
-                'message' => 'Response Success',
             ], 200, [], JSON_UNESCAPED_SLASHES);
         } catch (ModelNotFoundException) {
             return response()->json([
