@@ -13,7 +13,6 @@ class QuestionnaireAnswer extends Model
 
     protected $casts = [
         'answers_json' => 'array', // otomatis decode JSON ke array
-        'answered_at' => 'datetime',
     ];
     protected $fillable = [
         'qnr_id',

@@ -27,7 +27,6 @@ class QuestionnaireAnswerController extends Controller
         // ✅ Ambil data berdasarkan QNR ID (urutkan agar konsisten)
         $answers = QuestionnaireAnswer::query()
             ->where('qnr_id', $qnr_id)
-            ->orderByDesc('answered_at')
             ->orderByDesc('created_at')
             ->get();
 
