@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Helpers\ResponseFormatter;
 use App\Http\Controllers\Controller;
 use App\Models\QuestionnaireAnswer;
 use Illuminate\Http\Request;
@@ -14,31 +15,56 @@ class QuestionnaireAnswerController extends Controller
      */
     public function getByQnrId(string $qnr_id)
     {
-        // 🔍 Validasi format QNR ID (contoh: QNR-00047)
+        // ✅ Validasi format QNR ID (contoh: QNR-00047)
         if (!preg_match('/^QNR-\d{5}$/', $qnr_id)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Format QNR ID tidak valid. Contoh: QNR-00047',
-            ], 400);
+            return ResponseFormatter::error(
+                null,
+                'Format QNR ID tidak valid. Contoh: QNR-00047',
+                400
+            );
         }
 
-        // 🔍 Ambil data berdasarkan QNR ID
-        $answers = QuestionnaireAnswer::where('qnr_id', $qnr_id)->get();
+        // ✅ Ambil data berdasarkan QNR ID (urutkan agar konsisten)
+        $answers = QuestionnaireAnswer::query()
+            ->where('qnr_id', $qnr_id)
+            ->orderByDesc('answered_at')
+            ->orderByDesc('created_at')
+            ->get();
 
         if ($answers->isEmpty()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Jawaban tidak ditemukan untuk QNR ID tersebut.',
-            ], 404);
+            return ResponseFormatter::error(
+                null,
+                'Jawaban tidak ditemukan untuk QNR ID tersebut.',
+                404
+            );
         }
 
-        // ✅ Response sukses
-        return response()->json([
-            'status' => 'success',
-            'qnr_id' => $qnr_id,
-            'count' => $answers->count(),
-            'answers' => $answers,
-        ]);
+        // ✅ Map ke format target: id, survey_id, survey_answer (string JSON)
+        $data = $answers->map(function ($row) {
+            // Ambil raw JSON dari kolom untuk memastikan tetap STRING
+            // (kalau model di-cast ke array, raw akan menjamin tetap string)
+            $raw = $row->getRawOriginal('answers_json');
+
+            // Fallback: bila raw kosong tapi cast ada (array/object), encode manual
+            if ($raw === null || $raw === '' || $raw === 'null') {
+                $raw = is_array($row->answers_json) || is_object($row->answers_json)
+                    ? json_encode($row->answers_json, JSON_UNESCAPED_UNICODE)
+                    : (string) $row->answers_json;
+            }
+
+            return [
+                'id' => (int) $row->id,
+                'survey_id' => (string) $row->qnr_id,   // mapping QNR-ID -> survey_id
+                'survey_answer' => (string) $raw,           // STRING of JSON (sesuai contoh)
+            ];
+        })->values();
+
+        // ✅ Response sukses (biar formatter kamu yang set "code" & "status")
+        return ResponseFormatter::success(
+            $data,
+            'Success', // atau 'Data jawaban berhasil diambil.'
+
+        );
     }
 
     /**
