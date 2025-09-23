@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Helpers\ResponseFormatter;
 use App\Http\Controllers\Controller;
 use App\Models\Questionnaire;
 use App\Models\QuestionnaireInstance;
@@ -95,44 +94,34 @@ class QuestionnaireTemplateController extends Controller
      */
     public function showByCode(string $template_id)
     {
-        // Normalisasi & validasi format (contoh: FCI-00001)
-        $template_id = strtoupper(trim($template_id));
-        if (!preg_match('/^FCI-\d{5}$/', $template_id)) {
-            return ResponseFormatter::error(
-                null,
-                'Format template_id tidak valid. Contoh benar: FCI-00001',
-                400
-            );
-        }
-
         try {
-            // Ambil instance terbaru berdasarkan template_id
             $inst = $this->findLatestInstanceByTemplateId($template_id);
 
-            // Bentuk payload ke struktur yang diinginkan konsumen API
             $payload = $this->formatFromInstance($inst);
 
-            return ResponseFormatter::success(
-                $payload,
-                'Success',
-            );
+            // 👉 ubah payload ke format target (array of data)
+            $data = [
+                [
+                    'id' => $payload['id'] ?? null,
+                    'survey_id' => $payload['qnr_id'] ?? $payload['survey_id'] ?? null,
+                    'survey_answer' => isset($payload['answers_json'])
+                        ? json_encode($payload['answers_json'], JSON_UNESCAPED_UNICODE)
+                        : (string) ($payload['survey_answer'] ?? ''),
+                ]
+            ];
 
-        } catch (ModelNotFoundException $e) {
-            // LogsHelper::info('TEMPLATE_INSTANCE_NOT_FOUND', $e->getMessage(), json_encode(['template_id' => $template_id]));
-            return ResponseFormatter::error(
-                null,
-                'Questionnaire template instance not found.',
-                404
-            );
+            return response()->json([
+                'code' => 200,
+                'status' => 'Success',
+                'data' => $data,
+            ], 200, [], JSON_UNESCAPED_SLASHES);
 
-        } catch (\Throwable $e) {
-            // AlertHelper::error('SHOW_BY_CODE_FAIL', ['template_id' => $template_id, 'error' => $e->getMessage()]);
-            // LogsHelper::error('SHOW_BY_CODE_FAIL', $e->getMessage(), json_encode(['template_id' => $template_id]));
-            return ResponseFormatter::error(
-                null,
-                'Terjadi kesalahan saat mengambil data.',
-                500
-            );
+        } catch (ModelNotFoundException) {
+            return response()->json([
+                'code' => 404,
+                'status' => 'Error',
+                'message' => 'Questionnaire template instance not found.',
+            ], 404);
         }
     }
 
