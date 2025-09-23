@@ -205,9 +205,9 @@ class BrokerApiController extends Controller
                 ], 200);
             }
 
-            // === helper lokal untuk konversi ke STRING JSON ===
+            // ===== helper: konversi apapun ke STRING JSON =====
             $toJsonString = function ($val): string {
-                // normalisasi arrayable/object -> array
+                // normalize arrayable/object -> array
                 if ($val instanceof \Illuminate\Contracts\Support\Arrayable) {
                     $val = $val->toArray();
                 } elseif (is_object($val) && method_exists($val, 'toArray')) {
@@ -220,7 +220,7 @@ class BrokerApiController extends Controller
 
                 if (is_string($val)) {
                     $trim = ltrim($val);
-                    // kalau sudah string JSON ({ atau [) biarkan apa adanya
+                    // sudah JSON? (diawali { atau [) -> biarkan
                     if ($trim !== '' && in_array($trim[0], ['{', '['])) {
                         return $val;
                     }
@@ -228,37 +228,75 @@ class BrokerApiController extends Controller
                     return json_encode($val, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 }
 
-                // tipe lain/null -> kosong
+                // tipe lain / null -> string kosong
                 return '';
             };
 
-            // === konversi setiap item di result['data'] ===
-            $items = collect($result['data'])->map(function ($row) use ($toJsonString) {
-                // pastikan bentuk array
-                if ($row instanceof \Illuminate\Contracts\Support\Arrayable) {
-                    $arr = $row->toArray();
-                } elseif (is_object($row)) {
-                    // Eloquent model / stdClass
-                    $arr = method_exists($row, 'toArray') ? $row->toArray() : (array) $row;
-                } else {
-                    $arr = (array) $row;
-                }
+            // ===== helper: deteksi "list" sederhana (fallback untuk PHP < 8.1) =====
+            $isList = function ($arr): bool {
+                if (!is_array($arr))
+                    return false;
+                if (function_exists('array_is_list'))
+                    return array_is_list($arr);
+                // fallback: cek numeric keys berurutan mulai 0
+                return $arr === [] || array_keys($arr) === range(0, count($arr) - 1);
+            };
 
-                // konversi field kandidat JSON ke STRING JSON bila ada
-                if (array_key_exists('questionnaire_json', $arr)) {
-                    $arr['questionnaire_json'] = $toJsonString($arr['questionnaire_json']);
-                }
-                if (array_key_exists('answers_json', $arr)) {
-                    $arr['answers_json'] = $toJsonString($arr['answers_json']);
-                }
-                if (array_key_exists('survey_answer', $arr)) {
-                    $arr['survey_answer'] = $toJsonString($arr['survey_answer']);
-                }
+            // ===== normalisasi raw data dari service =====
+            $raw = $result['data'] ?? [];
 
-                return $arr;
-            })->values();
+            $items = collect(is_array($raw) ? $raw : [$raw])
+                // flatten 1 level bila item berupa list of objects/arrays
+                ->flatMap(function ($row) use ($isList) {
+                    if (
+                        is_array($row) && $isList($row) && !empty($row)
+                        && (is_array($row[0]) || is_object($row[0]))
+                    ) {
+                        return $row; // pecah elemen di dalamnya
+                    }
+                    return [$row];
+                })
+                // buang scalar (angka/string acak) supaya data rapi
+                ->filter(fn($row) => is_array($row) || is_object($row))
+                // map tiap item -> array + konversi kandidat JSON ke STRING JSON
+                ->map(function ($row) use ($toJsonString) {
+                    // pastikan jadi array
+                    if ($row instanceof \Illuminate\Contracts\Support\Arrayable) {
+                        $arr = $row->toArray();
+                    } elseif (is_object($row)) {
+                        $arr = method_exists($row, 'toArray') ? $row->toArray() : (array) $row;
+                    } else {
+                        $arr = (array) $row;
+                    }
 
-            // Versi standar JSON:
+                    // 1) konversi key spesifik yang sering dipakai
+                    foreach (['questionnaire_json', 'answers_json', 'survey_answer'] as $key) {
+                        if (array_key_exists($key, $arr)) {
+                            $arr[$key] = $toJsonString($arr[$key]);
+                        }
+                    }
+
+                    // 2) konversi SEMUA key yang berakhiran "_json" (biar generik)
+                    foreach ($arr as $k => $v) {
+                        if (is_string($k) && str_ends_with($k, '_json')) {
+                            $arr[$k] = $toJsonString($v);
+                        }
+                    }
+
+                    // 3) handle nested umum seperti $arr['questionnaire']['questionnaire_json']
+                    if (isset($arr['questionnaire']) && is_array($arr['questionnaire'])) {
+                        foreach ($arr['questionnaire'] as $k => $v) {
+                            if ($k === 'questionnaire_json' || (is_string($k) && str_ends_with($k, '_json'))) {
+                                $arr['questionnaire'][$k] = $toJsonString($v);
+                            }
+                        }
+                    }
+
+                    return $arr;
+                })
+                ->values();
+
+            // ===== response standar kamu =====
             return response()->json([
                 'code' => 200,
                 'status' => 'success',
@@ -280,6 +318,7 @@ class BrokerApiController extends Controller
             ], 500);
         }
     }
+
 
 
     public function listbroker()
