@@ -5,6 +5,7 @@ use App\Http\Controllers\API\BrokerController;
 use App\Http\Controllers\Api\CallbackController;
 use App\Http\Controllers\API\KtpOcrController;
 use App\Http\Controllers\API\KtpOcrGeminiController;
+use App\Http\Controllers\API\QuestionnaireAnswerController;
 use App\Http\Controllers\API\QuestionnaireTemplateController;
 use App\Http\Controllers\PDFGeneratorController;
 use App\Http\Controllers\QuestionnaireInstanceController;
@@ -51,7 +52,6 @@ Route::prefix('v1')->group(function () {
     // Register Broker
     Route::post('register/broker', [BrokerController::class, 'registerBroker']);
 
-
     // Download PDF 
     Route::get('generator/pdf/download/{qnr_id}', [PDFGeneratorController::class, 'downloadPDF']);
 
@@ -65,6 +65,10 @@ Route::prefix('v1')->group(function () {
         Route::controller(KtpOcrController::class)->group(function (): void {
             Route::post('ocr/ktp', 'upload');
         });
+
+        // Questionnaire Answers API
+        Route::get('questionnaire-answer/search', [QuestionnaireAnswerController::class, 'search']);
+        Route::get('questionnaire-answer/{qnr_id}', [QuestionnaireAnswerController::class, 'getByQnrId']);
     });
 
 

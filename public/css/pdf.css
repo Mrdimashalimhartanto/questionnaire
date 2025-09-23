@@ -81,15 +81,14 @@ p {
 }
 .small {
     font-size: 9pt;
-    color: #334155;
+    color: #333;
 }
 
 .question-title {
-    color: var(--brand);
-    font-weight: 700;
-    font-size: 13pt; /* <<< kecilin ukuran judul */
-    line-height: 1.35; /* biar rapih */
-    margin: calc(var(--rh) * 2) 0 calc(var(--rh) * 1.5);
+    color: #333;
+    font-weight: 100;
+    font-size: 13pt;
+    margin: 8pt 0;
 }
 /* ---- Header Info Card ---- */
 .header-card {

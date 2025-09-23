@@ -10,11 +10,18 @@ class QuestionnaireAnswer extends Model
     use HasFactory;
 
     protected $table = 'questionnaire_answers';
+
+    protected $casts = [
+        'answers_json' => 'array', // otomatis decode JSON ke array
+        'answered_at' => 'datetime',
+    ];
     protected $fillable = [
         'qnr_id',
         'questionnaire_id',
         'answers_json',
     ];
+
+
 
     public function questionnaire()
     {

@@ -10,10 +10,16 @@
 
                 </tr>
                 <tr>
-                    <td style="width:70mm">Produk</td>
+                    <td style="width:70mm">PRODUK</td>
                     <td style="width:1mm;">:</td>
                     <td style="width:179mm;">Asuransi Target Dana</td>
                 </tr>
+                <tr>
+                    <td style="width:70mm">NOMOR POLIS</td>
+                    <td style="width:1mm;">:</td>
+                    <td style="width:179mm;">Asuransi Target Dana</td>
+                </tr>
+
             </table>
             <p class="question-title">Program yang Anda ambil membutuhkan tambahan informasi berikut:</p>
             <ol>
@@ -25,7 +31,7 @@
 
             {{-- Loop Q&A --}}
             @include('pdf.partials.questions-loop')
-
+            
             {{-- Pernyataan --}}
             <div class="declaration no-page-break">
                 <p class="declaration-text">
