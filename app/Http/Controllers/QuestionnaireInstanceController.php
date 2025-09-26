@@ -12,6 +12,7 @@ use App\Services\Questionnaire\QuestionnaireCancellationService;
 use App\Services\Questionnaire\QuestionnaireInstanceService;
 use App\Services\Questionnaire\QuestionnaireStatusService;
 use App\Services\Questionnaire\QuestionnaireSubmissionService;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -248,10 +249,49 @@ class QuestionnaireInstanceController extends Controller
     public function getQuestionnaireId(string $qnr_id, QuestionnaireInstanceService $service)
     {
         try {
-            $data = $service->getByQnrId($qnr_id);
+            $instance = $service->getByQnrId($qnr_id);
+
+            // pastikan $instance adalah model QuestionnaireInstance atau array with expired_at
+            // normalize expired_at ke Carbon (model cast sudah ada)
+            $expiredAt = data_get($instance, 'expired_at');
+            if ($expiredAt instanceof Carbon === false && !empty($expiredAt)) {
+                try {
+                    $expiredAt = Carbon::parse($expiredAt);
+                } catch (\Throwable $e) {
+                    $expiredAt = null;
+                }
+            }
+
+            $now = now();
+            $isExpired = $expiredAt ? $now->greaterThan($expiredAt) : false;
+
+            // Jika model punya status/answered flag, cek juga
+            $isAnswered = (bool) data_get($instance, 'status') && data_get($instance, 'status') === 'answered';
+            // atau jika ada answered_at
+            if (!$isAnswered && data_get($instance, 'answered_at')) {
+                $isAnswered = true;
+            }
+
+            $timeRemaining = null;
+            if ($expiredAt) {
+                $timeRemaining = max(0, $expiredAt->timestamp - $now->timestamp); // detik
+            }
+
+            // Penyusunan response: sertakan data instance + flags
+            $payload = [
+                'instance' => $instance,
+                'meta' => [
+                    'is_expired' => $isExpired,
+                    'can_submit' => !$isExpired && !$isAnswered,
+                    'is_answered' => $isAnswered,
+                    'expired_at' => $expiredAt ? $expiredAt->toIso8601String() : null,
+                    'time_remaining_seconds' => $timeRemaining,
+                    'expired_message' => $isExpired ? 'Kuesioner telah kedaluwarsa dan tidak dapat disubmit.' : null,
+                ],
+            ];
 
             return ResponseFormatter::success(
-                data: $data,
+                data: $payload,
                 message: 'Instance loaded'
             );
         } catch (ModelNotFoundException $e) {
@@ -260,12 +300,34 @@ class QuestionnaireInstanceController extends Controller
                 'message' => 'Instance tidak ditemukan.',
             ], 404);
         } catch (\Exception $e) {
+            Log::error('getQuestionnaireId error: ' . $e->getMessage(), ['qnr_id' => $qnr_id]);
             return response()->json([
                 'status' => 'error',
                 'message' => $e->getMessage(),
             ], $e->getCode() ?: 500);
         }
     }
+    // public function getQuestionnaireId(string $qnr_id, QuestionnaireInstanceService $service)
+    // {
+    //     try {
+    //         $data = $service->getByQnrId($qnr_id);
+
+    //         return ResponseFormatter::success(
+    //             data: $data,
+    //             message: 'Instance loaded'
+    //         );
+    //     } catch (ModelNotFoundException $e) {
+    //         return response()->json([
+    //             'status' => 'error',
+    //             'message' => 'Instance tidak ditemukan.',
+    //         ], 404);
+    //     } catch (\Exception $e) {
+    //         return response()->json([
+    //             'status' => 'error',
+    //             'message' => $e->getMessage(),
+    //         ], $e->getCode() ?: 500);
+    //     }
+    // }
 
 
     /**
