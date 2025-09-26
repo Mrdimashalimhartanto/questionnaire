@@ -27,9 +27,10 @@ class CreateQuestionnaireInstance extends CreateRecord
     protected function handleRecordCreation(array $data): Model
     {
         // Ambil user dari guard panel Filament (lebih akurat untuk multi-guard)
-        $broker = Filament::auth()->user() ?? Auth::guard('broker')->user();
+        // Ensure $broker is an instance of App\Models\Broker
+        $broker = Auth::guard('broker')->user();
 
-        if (!$broker) {
+        if (!$broker || !($broker instanceof \App\Models\Broker)) {
             abort(403, 'Not authenticated as broker.');
         }
 

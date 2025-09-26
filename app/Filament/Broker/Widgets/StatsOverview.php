@@ -2,6 +2,7 @@
 
 namespace App\Filament\Broker\Widgets;
 
+use App\Models\Questionnaire;
 use App\Models\QuestionnaireInstance;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -15,6 +16,7 @@ class StatsOverview extends BaseWidget
         $countQuestionnaire = QuestionnaireInstance::where('status', 'answered')->count();
         $countQuestionnairePending = QuestionnaireInstance::where('status', 'pending')->count();
         $countQuestionnaireInstance = QuestionnaireInstance::count();
+        $countQuestionnaire = Questionnaire::count();
 
         return [
             Stat::make('Answered', $countQuestionnaire)
@@ -22,6 +24,10 @@ class StatsOverview extends BaseWidget
                 ->descriptionIcon('heroicon-o-chevron-up', 'before')
                 ->descriptionColor('success')
                 ->color('success'),
+            Stat::make('Questionnaire', $countQuestionnaire)
+                ->description('Questionnaire Pending')
+                ->descriptionIcon('heroicon-m-arrow-trending-down')
+                ->color('danger'),
             Stat::make('Pending', $countQuestionnairePending)
                 ->description('Questionnaire Pending')
                 ->descriptionIcon('heroicon-m-arrow-trending-down')
