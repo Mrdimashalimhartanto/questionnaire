@@ -104,13 +104,13 @@ class ComoEmailClient
       ];
     }
 
-    // Prepare values keyed by logical name
+    // Prepare values keyed by logical name (sanitize each)
     $values = [
-      'companyName' => $companyName,
-      'subject' => $subject,
-      'questionnaireUrl' => $questionnaireUrl,
-      'createdDate' => $createdDateForComo,
-      'expiredDate' => $expiredDateForComo,
+      'companyName' => $this->sanitizeForComo($companyName),
+      'subject' => $this->sanitizeForComo($subject),
+      'questionnaireUrl' => $this->sanitizeForComo($questionnaireUrl),
+      'createdDate' => $this->sanitizeForComo($createdDateForComo),
+      'expiredDate' => $this->sanitizeForComo($expiredDateForComo),
     ];
 
     // Build bodyParams following mapping and pad/truncate to expected count
@@ -119,6 +119,27 @@ class ComoEmailClient
     for ($i = 0; $i < $this->expectedBodyParamsCount; $i++) {
       $key = $mapping[$i] ?? null;
       $val = $key ? ($values[$key] ?? '') : '';
+
+      // final safeguard: if value still contains a placeholder like {{p4}}, replace or strip
+      if ($this->containsPlaceholder($val)) {
+        Log::warning("COMO value contains unresolved placeholder; sanitizing", [
+          'index' => $i,
+          'key' => $key,
+          'original' => $val,
+        ]);
+        if (stripos($val, 'p4') !== false) {
+          // force expiredDate value
+          $val = $values['expiredDate'] ?? '';
+        } else {
+          // remove any {{...}} leftover
+          $val = preg_replace('/\{\{.*?\}\}/', '', $val);
+        }
+        $val = trim((string) $val);
+      }
+
+      // ensure string type
+      $val = (string) $val;
+
       $bodyParams[] = $val;
       $keyedByIndex['p' . $i] = [
         'key' => $key,
@@ -131,6 +152,21 @@ class ComoEmailClient
     foreach ($essential_keys as $ek) {
       if (empty($values[$ek])) {
         Log::warning("COMO essential value empty", ['key' => $ek, 'provided' => $values[$ek] ?? null]);
+      }
+    }
+
+    // final assert: no bodyParams should contain '{{'
+    foreach ($bodyParams as $idx => $bp) {
+      if (preg_match('/\{\{/', $bp)) {
+        Log::error('COMO bodyParams still contains curly braces after sanitize', ['index' => $idx, 'value' => $bp]);
+        // replace with explicit expiredDate fallback if p4 or else remove braces
+        if (strpos($bp, 'p4') !== false) {
+          $bodyParams[$idx] = $values['expiredDate'] ?? $this->sanitizeForComo(now()->addDays(30)->format('Y-m-d'));
+        } else {
+          $bodyParams[$idx] = preg_replace('/\{\{.*?\}\}/', '', $bp);
+        }
+        $bodyParams[$idx] = trim((string) $bodyParams[$idx]);
+        $keyedByIndex['p' . $idx]['value'] = $bodyParams[$idx];
       }
     }
 
@@ -244,5 +280,36 @@ class ComoEmailClient
     } catch (\Exception $e) {
       return false;
     }
+  }
+
+  /**
+   * Convert mixed value to safe string for COMO and strip accidental template braces.
+   */
+  protected function sanitizeForComo(mixed $v): string
+  {
+    if ($v instanceof \Stringable) {
+      $s = (string) $v;
+    } elseif (is_object($v)) {
+      $s = method_exists($v, '__toString') ? (string) $v : '';
+    } elseif (is_array($v)) {
+      // arrays unlikely here, but convert to compact JSON to avoid placeholders
+      $s = json_encode($v);
+    } else {
+      $s = (string) $v;
+    }
+
+    // remove accidental template snippets like {{p4}} or any {{...}}
+    $s = preg_replace('/\{\{.*?\}\}/', '', $s);
+
+    // normalize whitespace and trim
+    return trim($s);
+  }
+
+  /**
+   * Detect whether a string still contains placeholder-like patterns {{p0}}, {{ p4 }}, etc.
+   */
+  protected function containsPlaceholder(string $s): bool
+  {
+    return (bool) preg_match('/\{\{\s*p\d+\s*\}\}/i', $s);
   }
 }
