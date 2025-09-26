@@ -54,17 +54,17 @@ return [
         'subject_default' => env('COMO_SUBJECT_DEFAULT', 'Pengisian Questionnaire'),
         'company_name' => env('COMO_COMPANY_NAME', 'Asuransi Ciputra Indonesia'),
 
-        // mapping: these keys will be used to fill p0..p5 in order.
-        // Make sure mapping length >= 6. Keys used must be among: companyName, subject, questionnaireUrl, createdDate, expiredDate
+        // mapping: these keys will be used to fill p0..p5 in order (exactly 6 items).
         'body_params_order' => [
             'companyName',      // p0
             'subject',          // p1
             'questionnaireUrl', // p2
             'createdDate',      // p3
-            'expiredDate',      // p4
+            'expiredDate',      // p4   <- this is the one template uses {{p4}}
             'companyName',      // p5
         ],
     ],
+
 
 
 

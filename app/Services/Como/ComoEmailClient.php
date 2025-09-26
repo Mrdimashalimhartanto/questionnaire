@@ -88,12 +88,9 @@ class ComoEmailClient
       'companyName',      // p5
     ]);
 
-    // Ensure mapping is at least expected count (we will respect first N)
-    if (!is_array($mapping) || count($mapping) < $this->expectedBodyParamsCount) {
-      Log::warning('COMO mapping too short or invalid; using default mapping', [
-        'mapping_provided' => $mapping,
-        'expected_count' => $this->expectedBodyParamsCount,
-      ]);
+    // Normalize mapping: ensure it's an array
+    if (!is_array($mapping)) {
+      Log::warning('COMO body_params_order invalid type; using default mapping.');
       $mapping = [
         'companyName',
         'subject',
@@ -102,6 +99,32 @@ class ComoEmailClient
         'expiredDate',
         'companyName',
       ];
+    }
+
+    // If mapping too long => slice to expected count. If too short => pad with empty/default keys.
+    if (count($mapping) > $this->expectedBodyParamsCount) {
+      Log::warning('COMO mapping has more items than expected; truncating to expected count.', [
+        'provided_count' => count($mapping),
+        'expected_count' => $this->expectedBodyParamsCount,
+        'mapping' => $mapping,
+      ]);
+      $mapping = array_values(array_slice($mapping, 0, $this->expectedBodyParamsCount));
+    } elseif (count($mapping) < $this->expectedBodyParamsCount) {
+      Log::warning('COMO mapping has fewer items than expected; padding with companyName.', [
+        'provided_count' => count($mapping),
+        'expected_count' => $this->expectedBodyParamsCount,
+        'mapping' => $mapping,
+      ]);
+      // pad with companyName to avoid missing entries
+      while (count($mapping) < $this->expectedBodyParamsCount) {
+        $mapping[] = 'companyName';
+      }
+    }
+
+    // Log duplicate keys in mapping (helps detect double expiredDate)
+    $duplicates = $this->findDuplicates($mapping);
+    if (!empty($duplicates)) {
+      Log::warning('COMO mapping contains duplicate keys.', ['duplicates' => $duplicates, 'mapping' => $mapping]);
     }
 
     // Prepare values keyed by logical name (sanitize each)
@@ -258,6 +281,7 @@ class ComoEmailClient
       'raw' => $json,
       'bodyParams_sent' => $bodyParams,
       'bodyParams_keyed' => $keyedByIndex,
+      'mapping_used' => $mapping,
     ];
   }
 
@@ -311,5 +335,19 @@ class ComoEmailClient
   protected function containsPlaceholder(string $s): bool
   {
     return (bool) preg_match('/\{\{\s*p\d+\s*\}\}/i', $s);
+  }
+
+  /**
+   * Find duplicate values in mapping array
+   */
+  protected function findDuplicates(array $arr): array
+  {
+    $counts = array_count_values($arr);
+    $dups = [];
+    foreach ($counts as $k => $c) {
+      if ($c > 1)
+        $dups[$k] = $c;
+    }
+    return $dups;
   }
 }
