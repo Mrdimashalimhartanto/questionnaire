@@ -208,6 +208,7 @@ class QuestionnaireInstanceResource extends Resource
                     ->label('URL')
                     ->url(fn($record) => $record->brokerQuestionnaire?->questionnaire_url, true) // <- pakai $record
                     ->copyable()
+                    ->searchable()
                     ->placeholder('-'),
 
                 TextColumn::make('template_id')->label('Template id'),
