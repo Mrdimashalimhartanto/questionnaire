@@ -82,11 +82,11 @@ class ComoEmailClient
 
     // --- bodyParams HARUS match urutan template COMO
     $bodyParams = [
-      $companyName,           // 1 header/nama perusahaan
-      $subject,               // 2 judul/subject di body
-      $questionnaireUrl,      // 3 link questionnaire
-      $expiredDateForComo,    // 4 TANGGAL EXPIRED (ikut API)
-      $companyName,           // 5 footer/signature
+      $companyName,
+      $subject,
+      $questionnaireUrl,
+      $companyName,
+      $expiredDateForComo,
     ];
 
     $payload = [
