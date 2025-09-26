@@ -45,17 +45,27 @@ class ComoEmailClient
   /**
    * Kirim e-mail questionnaire via COMO.
    *
-   * Urutan bodyParams pada template COMO (WAJIB sama):
-   *   1. companyName (header)
-   *   2. subject
-   *   3. questionnaireUrl
-   *   4. expiredDateForComo (tanggal expired)
-   *   5. companyName (footer/signature)
+   * Default mapping (sesuaikan di config jika template COMO beda):
+   *  p0 = companyName (header)
+   *  p1 = subject
+   *  p2 = questionnaireUrl
+   *  p3 = createdDate (tanggal pembuatan/issued)
+   *  p4 = expiredDate (tanggal expired)
+   *  p5 = companyName (footer/signature)
+   *
+   * @param string      $toEmail
+   * @param string      $questionnaireUrl
+   * @param string|null $subject
+   * @param string|null $createdDateForComo // e.g. Y-m-d or d/m/Y
+   * @param string|null $expiredDateForComo // e.g. Y-m-d or d/m/Y
+   * @param string|null $companyNameOverride
+   * @return array
    */
   public function sendQuestionnaireEmail(
     string $toEmail,
     string $questionnaireUrl,
     ?string $subject = null,
+    ?string $createdDateForComo = null,
     ?string $expiredDateForComo = null,
     ?string $companyNameOverride = null,
   ): array {
@@ -67,19 +77,35 @@ class ComoEmailClient
     $subject = $subject ?: $this->subjectDefault;
     $companyName = $companyNameOverride ?: $this->companyName;
 
-    // fallback expired date → default +30 hari
+    // fallback tanggal jika tidak diberikan
+    $createdDateForComo = $createdDateForComo ?: now()->format('Y-m-d');
     $expiredDateForComo = $expiredDateForComo ?: now()->addDays(30)->format('Y-m-d');
 
     $fullUrl = $this->baseUrl . '/' . ltrim($this->path, '/');
 
-    // bodyParams sesuai urutan template
-    $bodyParams = [
-      $companyName,         // p0
-      $subject,             // p1
-      $questionnaireUrl,    // p2
-      $expiredDateForComo,  // p3
-      $companyName,         // p4
+    // Ambil mapping dari config jika tersedia, kalau tidak gunakan default yang umum
+    $mapping = config('services.como.body_params_order', [
+      'companyName',      // p0
+      'subject',          // p1
+      'questionnaireUrl', // p2
+      'createdDate',      // p3
+      'expiredDate',      // p4
+      'companyName',      // p5
+    ]);
+
+    $values = [
+      'companyName' => $companyName,
+      'subject' => $subject,
+      'questionnaireUrl' => $questionnaireUrl,
+      'createdDate' => $createdDateForComo,
+      'expiredDate' => $expiredDateForComo,
     ];
+
+    // build bodyParams sesuai mapping (isi '' jika tidak ada)
+    $bodyParams = [];
+    foreach ($mapping as $k) {
+      $bodyParams[] = $values[$k] ?? '';
+    }
 
     $payload = [
       'ext' => [
@@ -96,8 +122,8 @@ class ComoEmailClient
       ],
     ];
 
-    // log payload sebelum call
-    Log::debug('COMO request payload', ['payload' => $payload]);
+    // log payload sebelum call untuk debugging (ubah level log sesuai kebutuhan)
+    Log::debug('COMO request payload', ['payload' => $payload, 'bodyParams' => $bodyParams]);
 
     $resp = Http::retry(1, 300)
       ->timeout(20)
@@ -146,7 +172,7 @@ class ComoEmailClient
       'subject' => $subject,
       'url' => $questionnaireUrl,
       'raw' => $json,
-      'bodyParams_sent' => $bodyParams, // tambahan buat debugging
+      'bodyParams_sent' => $bodyParams,
     ];
   }
 }
