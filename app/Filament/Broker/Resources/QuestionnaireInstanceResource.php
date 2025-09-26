@@ -26,6 +26,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 
 class QuestionnaireInstanceResource extends Resource
 {
@@ -226,6 +228,20 @@ class QuestionnaireInstanceResource extends Resource
                 TextColumn::make('external_id')->label('External id'),
                 TextColumn::make('questionnaire_name')->label('Questionnaire name'),
                 TextColumn::make('is_answered')->label('Is answered'),
+            ])
+            // tambah filter untuk pencarian status questionnaire 
+            ->filters([
+                SelectFilter::make('status')->options([
+                    'pending' => 'Pending',
+                    'active' => 'Active',
+                    'cancel' => 'Cancel',
+                    'lapse' => 'Lapse',
+                    'maturity' => 'Maturity',
+                    'reinstate' => 'Reinstate',
+                    'surrender' => 'Surrender',
+                    'death' => 'Death'
+                ]),
+                TernaryFilter::make('is_answered')->label('Answered')
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
