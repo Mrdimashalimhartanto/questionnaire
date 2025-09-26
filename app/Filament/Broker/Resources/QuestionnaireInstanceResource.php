@@ -235,6 +235,7 @@ class QuestionnaireInstanceResource extends Resource
                     'pending' => 'Pending',
                     'active' => 'Active',
                     'cancel' => 'Cancel',
+                    'expired' => 'Expired',
                     'lapse' => 'Lapse',
                     'maturity' => 'Maturity',
                     'reinstate' => 'Reinstate',
