@@ -210,7 +210,18 @@ class QuestionnaireInstanceResource extends Resource
                     ->copyable()
                     ->searchable()
                     ->placeholder('-'),
-
+                TextColumn::make('status')
+                    ->label('Status')
+                    ->badge()
+                    ->colors([
+                        'success' => 'answered',
+                        'warning' => 'pending',
+                        'danger' => 'expired',
+                        'primary' => 'draft',
+                    ])
+                    ->sortable()
+                    ->searchable(),
+                TextColumn::make('created_at'),
                 TextColumn::make('template_id')->label('Template id'),
                 TextColumn::make('external_id')->label('External id'),
                 TextColumn::make('questionnaire_name')->label('Questionnaire name'),
