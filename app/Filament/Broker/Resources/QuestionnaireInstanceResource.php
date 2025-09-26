@@ -190,12 +190,12 @@ class QuestionnaireInstanceResource extends Resource
             })
             ->columns([
                 TextColumn::make('id')->label('No')->sortable(),
-                TextColumn::make('broker_id')
-                    ->badge()
-                    ->colors([
-                        'primary' => 'primary'
-                    ])
-                    ->label('Broker id'),
+                // TextColumn::make('broker_id')
+                //     ->badge()
+                //     ->colors([
+                //         'primary' => 'primary'
+                //     ])
+                //     ->label('Broker id'),
                 TextColumn::make('qnr_id')->label('QNR ID')
                     ->badge()
                     ->colors([
@@ -209,8 +209,7 @@ class QuestionnaireInstanceResource extends Resource
                     ->url(fn($record) => $record->brokerQuestionnaire?->questionnaire_url, true) // <- pakai $record
                     ->copyable()
                     ->searchable()
-                    ->placeholder('-')
-                    ->formatStateUsing(fn($state) => $state ? str($state)->limit(30) : '-'), // tampilkan singkat
+                    ->placeholder('-'),
 
                 TextColumn::make('template_id')->label('Template id'),
                 TextColumn::make('external_id')->label('External id'),
