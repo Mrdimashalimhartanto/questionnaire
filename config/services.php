@@ -46,14 +46,25 @@ return [
     // Service untuk kirim email como
 
     'como' => [
-        'base_url' => env('COMO_BASE_URL'),
+        'base_url' => env('COMO_BASE_URL', 'http://host.docker.internal:3500'),
         'send_email_path' => env('COMO_SEND_EMAIL_PATH', '/api/v1/send/email_2'),
         'api_key' => env('COMO_API_KEY'),
-        'from_email' => env('COMO_FROM_EMAIL'),
-        'template_name' => env('COMO_TEMPLATE_NAME'),
+        'from_email' => env('COMO_FROM_EMAIL', 'No Reply<noreply@ciputralife.com>'),
+        'template_name' => env('COMO_TEMPLATE_NAME', 'facinsurance_questionnaire'),
         'template_ver' => env('COMO_TEMPLATE_VER', 1),
         'subject_default' => env('COMO_SUBJECT_DEFAULT', 'Pengisian Questionnaire'),
         'company_name' => env('COMO_COMPANY_NAME', 'Asuransi Ciputra Indonesia'),
+
+        // URUTAN bodyParams sesuai template yang ada di COMO.
+        // Sesuaikan array ini berdasarkan posisi {{p0}}, {{p1}}, ... pada template COMO.
+        'body_params_order' => [
+            'companyName',       // akan menjadi {{p0}}
+            'subject',           // {{p1}}
+            'questionnaireUrl',  // {{p2}}
+            'createdDate',       // {{p3}}  <-- created / tanggal pembuatan questionnaire
+            'expiredDate',       // {{p4}}  <-- expired date yang ingin ditampilkan
+            'companyName',       // {{p5}}  <-- footer signature / company name lagi
+        ],
     ],
 
     'broker_api' => [

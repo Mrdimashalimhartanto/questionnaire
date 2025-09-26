@@ -49,15 +49,8 @@ class ComoEmailClient
    *   1. companyName (header)
    *   2. subject
    *   3. questionnaireUrl
-   *   4. expiredDateForComo (tanggal expired yang di-render di e-mail)
+   *   4. expiredDateForComo (tanggal expired)
    *   5. companyName (footer/signature)
-   *
-   * @param  string      $toEmail
-   * @param  string      $questionnaireUrl
-   * @param  string|null $subject
-   * @param  string|null $expiredDateForComo  // format sesuai template, contoh "Y-m-d" atau "d/m/Y"
-   * @param  string|null $companyNameOverride // opsional override nama perusahaan
-   * @return array
    */
   public function sendQuestionnaireEmail(
     string $toEmail,
@@ -66,7 +59,6 @@ class ComoEmailClient
     ?string $expiredDateForComo = null,
     ?string $companyNameOverride = null,
   ): array {
-    // --- guard & normalisasi input
     $toEmail = strtolower(trim($toEmail));
     if ($toEmail === '') {
       throw new RuntimeException('COMO send failed: "toEmail" empty');
@@ -75,18 +67,18 @@ class ComoEmailClient
     $subject = $subject ?: $this->subjectDefault;
     $companyName = $companyNameOverride ?: $this->companyName;
 
-    // Jika tanggal expired tidak diberikan, fallback ke hari ini (tetap boleh di-override dari service)
-    $expiredDateForComo = $expiredDateForComo ?: now()->format('Y-m-d');
+    // fallback expired date → default +30 hari
+    $expiredDateForComo = $expiredDateForComo ?: now()->addDays(30)->format('Y-m-d');
 
     $fullUrl = $this->baseUrl . '/' . ltrim($this->path, '/');
 
-    // --- bodyParams HARUS match urutan template COMO
+    // bodyParams sesuai urutan template
     $bodyParams = [
-      $companyName,
-      $subject,
-      $questionnaireUrl,
-      $companyName,
-      $expiredDateForComo,
+      $companyName,         // p0
+      $subject,             // p1
+      $questionnaireUrl,    // p2
+      $expiredDateForComo,  // p3
+      $companyName,         // p4
     ];
 
     $payload = [
@@ -99,23 +91,23 @@ class ComoEmailClient
         'to' => $toEmail,
         'templateName' => $this->templateName,
         'templateVer' => $this->templateVer,
-        'subjectParams' => [],         // kalau nanti subjek butuh param
+        'subjectParams' => [],
         'bodyParams' => $bodyParams,
       ],
     ];
 
-    // --- call COMO
+    // log payload sebelum call
+    Log::debug('COMO request payload', ['payload' => $payload]);
+
     $resp = Http::retry(1, 300)
       ->timeout(20)
       ->withHeaders([
-        // penting: "apikey " (lowercase + spasi) sesuai gateway COMO
         'Authorization' => 'apikey ' . $this->apiKey,
         'Accept' => 'application/json',
       ])
       ->post($fullUrl, $payload)
-      ->throw(); // throw jika 4xx/5xx
+      ->throw();
 
-    // --- parsing & validasi business response
     $json = $resp->json();
     if (!is_array($json)) {
       Log::error('COMO non-JSON response', ['body' => $resp->body()]);
@@ -126,7 +118,6 @@ class ComoEmailClient
     $activity = data_get($json, 'data.activityId');
     $remark = data_get($json, 'data.remark') ?? data_get($json, 'message');
 
-    // COMO kadang 200 walau gagal → cek statCode bisnis
     if ($statCode !== '00') {
       Log::error('COMO email failed', [
         'to' => $toEmail,
@@ -136,10 +127,9 @@ class ComoEmailClient
         'resp_json' => $json,
         'payload' => $payload,
       ]);
-      throw new RuntimeException('COMO send failed (statCode=' . ($statCode ?? 'null') . ', remark=' . ($remark ?? 'null') . ')');
+      throw new RuntimeException("COMO send failed (statCode={$statCode}, remark={$remark})");
     }
 
-    // --- success log
     Log::info('COMO email sent', [
       'to' => $toEmail,
       'activityId' => $activity,
@@ -147,7 +137,6 @@ class ComoEmailClient
       'remark' => $remark,
     ]);
 
-    // --- response ke caller
     return [
       'ok' => true,
       'activityId' => $activity,
@@ -157,6 +146,7 @@ class ComoEmailClient
       'subject' => $subject,
       'url' => $questionnaireUrl,
       'raw' => $json,
+      'bodyParams_sent' => $bodyParams, // tambahan buat debugging
     ];
   }
 }

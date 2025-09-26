@@ -119,14 +119,17 @@ class QuestionnaireInstanceService
             /** @var ComoEmailClient $como */
             $como = app(ComoEmailClient::class);
 
-            // format tanggal yang diharapkan oleh template COMO (ubah jika butuh d/m/Y)
+            // Ambil tanggal expired dari instance (atau fallback ke $expiredAt kalau dipassing manual)
+            $expiredAt = $expiredAt ?? $instance->expired_at;
+
+            // Format tanggal sesuai template COMO (ubah ke d/m/Y kalau butuh)
             $expiredDateForComo = $expiredAt->format('Y-m-d');
 
             $sendRes = $como->sendQuestionnaireEmail(
                 toEmail: $data['email_to'],
                 questionnaireUrl: $accessUrl,
                 subject: 'Pengisian Questionnaire',
-                expiredDateForComo: $expiredDateForComo // <- tanggal expired dikirim ke COMO (body param ke-4)
+                expiredDateForComo: $expiredDateForComo // <- tanggal expired dikirim ke COMO
             );
 
             $notification = [
@@ -187,6 +190,7 @@ class QuestionnaireInstanceService
             'expired_at' => $instance->expired_at->timezone(self::TZ)->toDateTimeString(),
             'notification' => $notification,
         ];
+
     }
 
     /**
