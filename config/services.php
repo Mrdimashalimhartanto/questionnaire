@@ -44,27 +44,28 @@ return [
     ],
 
     // Service untuk kirim email como
-
     'como' => [
         'base_url' => env('COMO_BASE_URL'),
         'send_email_path' => env('COMO_SEND_EMAIL_PATH', '/api/v1/send/email_2'),
         'api_key' => env('COMO_API_KEY'),
-        'from_email' => env('COMO_FROM_EMAIL'),
-        'template_name' => env('COMO_TEMPLATE_NAME'),
+        'from_email' => env('COMO_FROM_EMAIL', 'no-reply@ciputra-ins.co.id'),
+        'template_name' => env('COMO_TEMPLATE_NAME', 'questionnaire_template'),
         'template_ver' => env('COMO_TEMPLATE_VER', 1),
         'subject_default' => env('COMO_SUBJECT_DEFAULT', 'Pengisian Questionnaire'),
         'company_name' => env('COMO_COMPANY_NAME', 'Asuransi Ciputra Indonesia'),
+
+        // mapping: these keys will be used to fill p0..p5 in order.
+        // Make sure mapping length >= 6. Keys used must be among: companyName, subject, questionnaireUrl, createdDate, expiredDate
+        'body_params_order' => [
+            'companyName',      // p0
+            'subject',          // p1
+            'questionnaireUrl', // p2
+            'createdDate',      // p3
+            'expiredDate',      // p4
+            'companyName',      // p5
+        ],
     ],
 
-    // Sesuaikan body params untuk template como 
-    'body_params_order' => [
-        'companyName',
-        'subject',
-        'questionnaireUrl',
-        'createdDate',
-        'expiredDate',
-        'companyName',
-    ],
 
 
     'broker_api' => [

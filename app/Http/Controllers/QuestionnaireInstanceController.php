@@ -138,6 +138,14 @@ class QuestionnaireInstanceController extends Controller
             $qnrId = data_get($answer, 'qnr_id', $request->input('qnr_id'));
             $instance = QuestionnaireInstance::where('qnr_id', $qnrId)->first();
 
+            // ✅ Tambahan: blok submit kalau expired
+            if ($instance && $instance->expired_at && now()->greaterThan($instance->expired_at)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Kuesioner sudah kedaluwarsa, jawaban tidak dapat disubmit.',
+                ], 403);
+            }
+
             // 3) Siapkan payload minimal untuk callback
             $payload = [
                 'qnr_id' => $qnrId,
@@ -195,6 +203,7 @@ class QuestionnaireInstanceController extends Controller
             ], $e->getCode() >= 100 && $e->getCode() < 600 ? $e->getCode() : 500);
         }
     }
+
 
 
     /**

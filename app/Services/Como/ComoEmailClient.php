@@ -2,6 +2,7 @@
 
 namespace App\Services\Como;
 
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -16,6 +17,7 @@ class ComoEmailClient
   protected int $templateVer;
   protected string $subjectDefault;
   protected string $companyName;
+  protected int $expectedBodyParamsCount = 6; // COMO template expects p0..p5
 
   public function __construct()
   {
@@ -45,20 +47,13 @@ class ComoEmailClient
   /**
    * Kirim e-mail questionnaire via COMO.
    *
-   * Default mapping (sesuaikan di config jika template COMO beda):
-   *  p0 = companyName (header)
-   *  p1 = subject
-   *  p2 = questionnaireUrl
-   *  p3 = createdDate (tanggal pembuatan/issued)
-   *  p4 = expiredDate (tanggal expired)
-   *  p5 = companyName (footer/signature)
+   * p0 = companyName (header)
+   * p1 = subject
+   * p2 = questionnaireUrl
+   * p3 = createdDate (Y-m-d by default)
+   * p4 = expiredDate (Y-m-d by default)
+   * p5 = companyName (footer)
    *
-   * @param string      $toEmail
-   * @param string      $questionnaireUrl
-   * @param string|null $subject
-   * @param string|null $createdDateForComo // e.g. Y-m-d or d/m/Y
-   * @param string|null $expiredDateForComo // e.g. Y-m-d or d/m/Y
-   * @param string|null $companyNameOverride
    * @return array
    */
   public function sendQuestionnaireEmail(
@@ -67,7 +62,7 @@ class ComoEmailClient
     ?string $subject = null,
     ?string $createdDateForComo = null,
     ?string $expiredDateForComo = null,
-    ?string $companyNameOverride = null,
+    ?string $companyNameOverride = null
   ): array {
     $toEmail = strtolower(trim($toEmail));
     if ($toEmail === '') {
@@ -77,13 +72,13 @@ class ComoEmailClient
     $subject = $subject ?: $this->subjectDefault;
     $companyName = $companyNameOverride ?: $this->companyName;
 
-    // fallback tanggal jika tidak diberikan
-    $createdDateForComo = $createdDateForComo ?: now()->format('Y-m-d');
-    $expiredDateForComo = $expiredDateForComo ?: now()->addDays(30)->format('Y-m-d');
+    // Use Carbon default/formats; accept already formatted strings too.
+    $createdDateForComo = $this->ensureDateString($createdDateForComo, now());
+    $expiredDateForComo = $this->ensureDateString($expiredDateForComo, now()->addDays(30));
 
     $fullUrl = $this->baseUrl . '/' . ltrim($this->path, '/');
 
-    // Ambil mapping dari config jika tersedia, kalau tidak gunakan default yang umum
+    // Ambil mapping dari config jika tersedia
     $mapping = config('services.como.body_params_order', [
       'companyName',      // p0
       'subject',          // p1
@@ -93,6 +88,23 @@ class ComoEmailClient
       'companyName',      // p5
     ]);
 
+    // Ensure mapping is at least expected count (we will respect first N)
+    if (!is_array($mapping) || count($mapping) < $this->expectedBodyParamsCount) {
+      Log::warning('COMO mapping too short or invalid; using default mapping', [
+        'mapping_provided' => $mapping,
+        'expected_count' => $this->expectedBodyParamsCount,
+      ]);
+      $mapping = [
+        'companyName',
+        'subject',
+        'questionnaireUrl',
+        'createdDate',
+        'expiredDate',
+        'companyName',
+      ];
+    }
+
+    // Prepare values keyed by logical name
     $values = [
       'companyName' => $companyName,
       'subject' => $subject,
@@ -101,10 +113,25 @@ class ComoEmailClient
       'expiredDate' => $expiredDateForComo,
     ];
 
-    // build bodyParams sesuai mapping (isi '' jika tidak ada)
+    // Build bodyParams following mapping and pad/truncate to expected count
     $bodyParams = [];
-    foreach ($mapping as $k) {
-      $bodyParams[] = $values[$k] ?? '';
+    $keyedByIndex = []; // for debug: p-index => key => value
+    for ($i = 0; $i < $this->expectedBodyParamsCount; $i++) {
+      $key = $mapping[$i] ?? null;
+      $val = $key ? ($values[$key] ?? '') : '';
+      $bodyParams[] = $val;
+      $keyedByIndex['p' . $i] = [
+        'key' => $key,
+        'value' => $val,
+      ];
+    }
+
+    // If any important expected field is empty, log warning (helps detect missing p4)
+    $essential_keys = ['questionnaireUrl', 'expiredDate', 'createdDate'];
+    foreach ($essential_keys as $ek) {
+      if (empty($values[$ek])) {
+        Log::warning("COMO essential value empty", ['key' => $ek, 'provided' => $values[$ek] ?? null]);
+      }
     }
 
     $payload = [
@@ -117,32 +144,53 @@ class ComoEmailClient
         'to' => $toEmail,
         'templateName' => $this->templateName,
         'templateVer' => $this->templateVer,
-        'subjectParams' => [],
+        'subjectParams' => [], // keep for compatibility
         'bodyParams' => $bodyParams,
       ],
     ];
 
-    // log payload sebelum call untuk debugging (ubah level log sesuai kebutuhan)
-    Log::debug('COMO request payload', ['payload' => $payload, 'bodyParams' => $bodyParams]);
+    // debug log: mapping -> p-index
+    Log::debug('COMO request building', [
+      'fullUrl' => $fullUrl,
+      'mapping' => $mapping,
+      'bodyParams_keyed' => $keyedByIndex,
+      'bodyParams' => $bodyParams,
+      'payload_preview' => $payload,
+    ]);
 
-    $resp = Http::retry(1, 300)
-      ->timeout(20)
-      ->withHeaders([
-        'Authorization' => 'apikey ' . $this->apiKey,
-        'Accept' => 'application/json',
-      ])
-      ->post($fullUrl, $payload)
-      ->throw();
+    try {
+      $resp = Http::retry(1, 300)
+        ->timeout(20)
+        ->withHeaders([
+          'Authorization' => 'apikey ' . $this->apiKey,
+          'Accept' => 'application/json',
+        ])
+        ->post($fullUrl, $payload);
 
-    $json = $resp->json();
+      // throw if network or 5xx
+      $resp->throw();
+
+      $json = $resp->json();
+    } catch (\Throwable $e) {
+      // Log full error & body if any
+      $body = isset($resp) ? $resp->body() : null;
+      Log::error('COMO request failed', [
+        'exception' => (string) $e,
+        'response_body' => $body,
+        'payload' => $payload,
+        'to' => $toEmail,
+      ]);
+      throw new RuntimeException('COMO send failed: ' . $e->getMessage());
+    }
+
     if (!is_array($json)) {
       Log::error('COMO non-JSON response', ['body' => $resp->body()]);
       throw new RuntimeException('COMO send failed: invalid JSON response');
     }
 
-    $statCode = data_get($json, 'data.statCode');
-    $activity = data_get($json, 'data.activityId');
-    $remark = data_get($json, 'data.remark') ?? data_get($json, 'message');
+    $statCode = data_get($json, 'data.statCode') ?? data_get($json, 'statCode') ?? null;
+    $activity = data_get($json, 'data.activityId') ?? data_get($json, 'activityId') ?? null;
+    $remark = data_get($json, 'data.remark') ?? data_get($json, 'message') ?? null;
 
     if ($statCode !== '00') {
       Log::error('COMO email failed', [
@@ -173,6 +221,28 @@ class ComoEmailClient
       'url' => $questionnaireUrl,
       'raw' => $json,
       'bodyParams_sent' => $bodyParams,
+      'bodyParams_keyed' => $keyedByIndex,
     ];
+  }
+
+  protected function ensureDateString(?string $dateString, Carbon $fallback): string
+  {
+    if ($dateString && $this->looksLikeDate($dateString)) {
+      return $dateString;
+    }
+
+    // return Y-m-d (change format if COMO expects other format)
+    return $fallback->format('Y-m-d');
+  }
+
+  protected function looksLikeDate(string $s): bool
+  {
+    // very permissive: try parse with Carbon
+    try {
+      Carbon::parse($s);
+      return true;
+    } catch (\Exception $e) {
+      return false;
+    }
   }
 }
