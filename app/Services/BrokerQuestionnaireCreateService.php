@@ -12,23 +12,24 @@ use App\Services\Como\ComoEmailClient;
 use Exception;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class BrokerQuestionnaireCreateService
 {
   /**
-   * Dipakai dari Filament Broker panel (tanpa ubah service lama).
+   * Dipakai dari Filament Broker panel.
    *
    * $data minimal:
    * - external_id, template_id, callback_url, redirect_url, expired_in_days, email_to
-   * - optional: questionnaire_name/description (kalau tidak diisi -> ambil dari template)
+   * - optional: questionnaire_name/description
    *
-   * Return: array seperti contohmu (ada blok notification).
+   * Return: array dengan blok notification.
    */
   public function createViaPanel(array $data, Broker $broker): array
   {
     $template = Questionnaire::where('questionnaire_id', $data['template_id'] ?? null)->firstOrFail();
 
-    // Cek duplikasi/answered seperti service lama, tapi tidak menyentuh implementasinya
+    // Cek duplikasi/answered seperti service lama
     $existing = QuestionnaireInstance::where('external_id', $data['external_id'])->get();
 
     $alreadyAnswered = $existing->contains(function ($instance) use ($broker) {
@@ -46,13 +47,18 @@ class BrokerQuestionnaireCreateService
       throw new Exception('External ID sudah pernah digunakan untuk pembuatan questionnaire.');
     }
 
+    // expired_in_days dari payload (sudah di-prepare di Request)
     $expiredDays = (int) ($data['expired_in_days'] ?? 7);
+
     $frontendUrl = env('FRONTEND_URL');
     if (empty($frontendUrl)) {
       throw new Exception('FRONTEND_URL tidak ditemukan di .env');
     }
 
     return DB::transaction(function () use ($data, $broker, $template, $expiredDays, $frontendUrl) {
+      // Hitung created_at & expired_at secara eksplisit (pakai addDays)
+      $createdAt = Carbon::now();
+      $expiredAt = $createdAt->copy()->addDays($expiredDays);
 
       // 1) Buat instance (ikut pola field service lama)
       $instance = QuestionnaireInstance::create([
@@ -66,7 +72,9 @@ class BrokerQuestionnaireCreateService
         'redirect_url' => $data['redirect_url'] ?? null,
         'phone_number' => $data['phone_number'] ?? null,
         'is_answered' => false,
-        'expired_at' => now()->addDays($expiredDays),
+        // Simpan expired_at yang benar
+        'expired_at' => $expiredAt,
+        // Pastikan created_at diset otomatis oleh Eloquent (biasanya sudah)
       ]);
 
       if (empty($instance->qnr_id)) {
@@ -88,7 +96,7 @@ class BrokerQuestionnaireCreateService
         'redirect_url' => $data['redirect_url'] ?? null,
       ]);
 
-      // 4) Kirim email COMO (opsional, tapi disarankan)
+      // 4) Notification default
       $notification = [
         'channel' => 'email_como',
         'sent' => false,
@@ -98,14 +106,24 @@ class BrokerQuestionnaireCreateService
         'remark' => null,
       ];
 
-      try {
-        if (!empty($data['email_to'])) {
+      // 5) Kirim email via COMO (jika ada email_to)
+      if (!empty($data['email_to'])) {
+        try {
           /** @var ComoEmailClient $como */
           $como = app(ComoEmailClient::class);
+
+          // Format tanggal yang akan dikirim ke template COMO.
+          // Ganti format di bawah jika template COMO mengharapkan 'd/m/Y' or lain.
+          $createdDateForComo = $createdAt->format('Y-m-d');
+          $expiredDateForComo = $expiredAt->format('Y-m-d');
+
+          // Kirim sekaligus created & expired agar template dapat menampilkan keduanya
           $sendRes = $como->sendQuestionnaireEmail(
             toEmail: $data['email_to'],
             questionnaireUrl: $accessUrl,
-            subject: 'Pengisian Questionnaire'
+            subject: 'Pengisian Questionnaire',
+            createdDateForComo: $createdDateForComo,
+            expiredDateForComo: $expiredDateForComo
           );
 
           $notification = [
@@ -126,21 +144,36 @@ class BrokerQuestionnaireCreateService
                 'como_activity_id' => $sendRes['activityId'] ?? null,
                 'stat_code' => $sendRes['statCode'] ?? null,
                 'remark' => $sendRes['remark'] ?? null,
+                'expired_at' => $expiredAt->toIso8601String(),
               ],
             ]);
           } catch (\Throwable $ignore) {
+            Log::warning('send_channel/send_meta tidak tersimpan.', [
+              'instance_id' => $instance->id,
+              'error' => $ignore->getMessage(),
+            ]);
           }
+        } catch (\Throwable $ex) {
+          Log::error('Gagal kirim email via COMO (non-blocking)', [
+            'email_to' => $data['email_to'] ?? null,
+            'url' => $accessUrl,
+            'error' => $ex->getMessage(),
+          ]);
+          $notification['remark'] = $ex->getMessage();
         }
-      } catch (\Throwable $ex) {
-        Log::error('Gagal kirim email via COMO (non-blocking)', [
-          'email_to' => $data['email_to'] ?? null,
-          'url' => $accessUrl,
-          'error' => $ex->getMessage(),
-        ]);
-        $notification['remark'] = $ex->getMessage();
       }
 
-      // 5) Response sesuai contoh
+      // Debug: log ringkasan
+      Log::debug('Questionnaire instance created', [
+        'instance_id' => $instance->id,
+        'qnr_id' => $instance->qnr_id,
+        'access_url' => $accessUrl,
+        'expired_at' => $expiredAt->toDateTimeString(),
+        'expired_in_days' => $expiredDays,
+        'notification' => $notification,
+      ]);
+
+      // 6) Response
       return [
         'id' => $instance->id,
         'external_id' => $data['external_id'],
