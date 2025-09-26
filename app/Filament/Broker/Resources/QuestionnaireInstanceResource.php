@@ -209,7 +209,8 @@ class QuestionnaireInstanceResource extends Resource
                     ->url(fn($record) => $record->brokerQuestionnaire?->questionnaire_url, true) // <- pakai $record
                     ->copyable()
                     ->searchable()
-                    ->placeholder('-'),
+                    ->placeholder('-')
+                    ->formatStateUsing(fn($state) => $state ? str($state)->limit(30) : '-'), // tampilkan singkat
 
                 TextColumn::make('template_id')->label('Template id'),
                 TextColumn::make('external_id')->label('External id'),
