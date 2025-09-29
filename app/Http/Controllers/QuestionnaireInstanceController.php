@@ -283,24 +283,6 @@ class QuestionnaireInstanceController extends Controller
                 'message' => $e->getMessage(),
             ], $e->getCode() ?: 500);
         }
-        // try {
-        //     $data = $service->getByQnrId($qnr_id);
-
-        //     return ResponseFormatter::success(
-        //         data: $data,
-        //         message: 'Instance loaded'
-        //     );
-        // } catch (ModelNotFoundException $e) {
-        //     return response()->json([
-        //         'status' => 'error',
-        //         'message' => 'Instance tidak ditemukan.',
-        //     ], 404);
-        // } catch (\Exception $e) {
-        //     return response()->json([
-        //         'status' => 'error',
-        //         'message' => $e->getMessage(),
-        //     ], $e->getCode() ?: 500);
-        // }
     }
     // public function getQuestionnaireId(string $qnr_id, QuestionnaireInstanceService $service)
     // {
