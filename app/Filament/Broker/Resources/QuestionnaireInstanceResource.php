@@ -213,7 +213,7 @@ class QuestionnaireInstanceResource extends Resource
                     ->label('Status')
                     ->badge()
                     ->colors([
-                        'success' => 'answered',
+                        'success' => 'answered',    
                         'warning' => 'pending',
                         'danger' => 'expired',
                         'primary' => 'draft',
