@@ -103,7 +103,8 @@ class BrokerController extends Controller
             // 1) VALIDASI
             $validator = Validator::make($request->all(), [
                 'broker_name' => ['required', 'string', 'max:150'],
-                'email' => ['required', 'email:rfc,dns', 'max:191', 'unique:brokers,email'],
+                'email' => ['required', 'email:rfc', 'max:191', 'unique:brokers,email'],
+                // 'email' => ['required', 'email:rfc,dns', 'max:191', 'unique:brokers,email'],
                 'password' => ['required', 'string', 'min:8'],
             ], [
                 'email.unique' => 'Email sudah terdaftar. Gunakan email lain.',

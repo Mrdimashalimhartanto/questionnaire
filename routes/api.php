@@ -28,6 +28,8 @@ Route::prefix('v1')->group(function () {
         Route::get('questionnaire-instances/{qnr_id}', 'getQuestionnaireId');
         Route::post('create-answers', 'submitQuestionnaire');
     });
+
+    // Broker Create Questionnaires
     Route::middleware(['broker.basic'])->group(function (): void {
         Route::controller(BrokerApiController::class)->group(function (): void {
             Route::post('questionnaire/create', 'brokerCreateTemplate');
@@ -40,6 +42,7 @@ Route::prefix('v1')->group(function () {
             Route::get('questionnaire-answer/search/{qnr_id}', [QuestionnaireAnswerController::class, 'getByQnrId']);
         });
     });
+    
     Route::post('register/broker', [BrokerController::class, 'registerBroker']);
     Route::get('generator/pdf/download/{qnr_id}', [PDFGeneratorController::class, 'downloadPDF']);
     Route::middleware('auth.basic')->group(function (): void {

@@ -435,4 +435,19 @@ class QuestionnaireInstanceController extends Controller
             ], 500);
         }
     }
+
+    public function show($id)
+    {
+        $instance = QuestionnaireInstance::findOrFail($id);
+
+        if ($instance->status === 'expired') {
+            return response()->json([
+                'message' => 'Kuesioner ini sudah tidak berlaku.',
+                'instructions' => 'Silakan hubungi broker untuk meminta reissue.'
+            ], 410); // 410 Gone
+        }
+
+        return response()->json($instance);
+    }
+
 }

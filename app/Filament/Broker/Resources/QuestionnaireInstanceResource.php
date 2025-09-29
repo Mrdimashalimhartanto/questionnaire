@@ -229,14 +229,14 @@ class QuestionnaireInstanceResource extends Resource
             ->filters([
                 SelectFilter::make('status')->options([
                     'pending' => 'Pending',
-                    'active' => 'Active',
-                    'cancel' => 'Cancel',
+                    // 'active' => 'Active',
+                    // 'cancel' => 'Cancel',
                     'expired' => 'Expired',
-                    'lapse' => 'Lapse',
-                    'maturity' => 'Maturity',
-                    'reinstate' => 'Reinstate',
-                    'surrender' => 'Surrender',
-                    'death' => 'Death'
+                    // 'lapse' => 'Lapse',
+                    // 'maturity' => 'Maturity',
+                    // 'reinstate' => 'Reinstate',
+                    // 'surrender' => 'Surrender',
+                    // 'death' => 'Death'
                 ]),
                 TernaryFilter::make('is_answered')->label('Answered')
             ])
