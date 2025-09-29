@@ -13,6 +13,7 @@ use App\Services\Questionnaire\QuestionnaireInstanceService;
 use App\Services\Questionnaire\QuestionnaireStatusService;
 use App\Services\Questionnaire\QuestionnaireSubmissionService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -250,6 +251,23 @@ class QuestionnaireInstanceController extends Controller
         try {
             $data = $service->getByQnrId($qnr_id);
 
+            // Pastikan model memiliki atribut expired_at
+            $expiredAtValue = is_array($data) ? ($data['expired_at'] ?? null) : ($data->expired_at ?? null);
+            if (!empty($expiredAtValue)) {
+                $expiredAt = Carbon::parse($expiredAtValue);
+
+                if (Carbon::now()->greaterThan($expiredAt)) {
+                    // Kuesioner sudah kadaluarsa — kembalikan 410 dan info kedaluwarsa
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Kuesioner sudah kadaluarsa.',
+                        'code' => 'questionnaire_expired',
+                        'expired_at' => $expiredAt->toDateTimeString(),
+                        'data' => $data, // opsional: tetap kirim data jika mau ditampilkan
+                    ], 410);
+                }
+            }
+
             return ResponseFormatter::success(
                 data: $data,
                 message: 'Instance loaded'
@@ -265,6 +283,24 @@ class QuestionnaireInstanceController extends Controller
                 'message' => $e->getMessage(),
             ], $e->getCode() ?: 500);
         }
+        // try {
+        //     $data = $service->getByQnrId($qnr_id);
+
+        //     return ResponseFormatter::success(
+        //         data: $data,
+        //         message: 'Instance loaded'
+        //     );
+        // } catch (ModelNotFoundException $e) {
+        //     return response()->json([
+        //         'status' => 'error',
+        //         'message' => 'Instance tidak ditemukan.',
+        //     ], 404);
+        // } catch (\Exception $e) {
+        //     return response()->json([
+        //         'status' => 'error',
+        //         'message' => $e->getMessage(),
+        //     ], $e->getCode() ?: 500);
+        // }
     }
     // public function getQuestionnaireId(string $qnr_id, QuestionnaireInstanceService $service)
     // {
