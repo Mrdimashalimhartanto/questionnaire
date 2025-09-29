@@ -182,22 +182,20 @@ class QuestionnaireInstanceResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            // set default sort supaya UI menampilkan data terbaru dulu
+            ->defaultSort('created_at', 'desc')
             ->modifyQueryUsing(function (Builder $query) {
                 $brokerId = Auth::guard('broker')->id();
 
                 $query->where('broker_id', $brokerId)
                     ->with([
                         'brokerQuestionnaire' => fn($q) => $q->where('broker_id', $brokerId),
-                    ]);
+                    ])
+                    // pastikan ordering: newest first
+                    ->orderBy('created_at', 'desc');
             })
             ->columns([
                 TextColumn::make('id')->label('No')->sortable(),
-                // TextColumn::make('broker_id')
-                //     ->badge()
-                //     ->colors([
-                //         'primary' => 'primary'
-                //     ])
-                //     ->label('Broker id'),
                 TextColumn::make('qnr_id')->label('QNR ID')
                     ->badge()
                     ->colors([
@@ -205,10 +203,9 @@ class QuestionnaireInstanceResource extends Resource
                     ])
                     ->searchable(),
 
-                // ambil URL dari relasi broker_questionnaires
                 TextColumn::make('brokerQuestionnaire.questionnaire_url')
                     ->label('URL')
-                    ->url(fn($record) => $record->brokerQuestionnaire?->questionnaire_url, true) // <- pakai $record
+                    ->url(fn($record) => $record->brokerQuestionnaire?->questionnaire_url, true)
                     ->copyable()
                     ->searchable()
                     ->placeholder('-'),
@@ -229,7 +226,6 @@ class QuestionnaireInstanceResource extends Resource
                 TextColumn::make('questionnaire_name')->label('Questionnaire name'),
                 TextColumn::make('is_answered')->label('Is answered'),
             ])
-            // tambah filter untuk pencarian status questionnaire 
             ->filters([
                 SelectFilter::make('status')->options([
                     'pending' => 'Pending',
@@ -253,6 +249,7 @@ class QuestionnaireInstanceResource extends Resource
                 ]),
             ]);
     }
+
 
     public static function getRelations(): array
     {
