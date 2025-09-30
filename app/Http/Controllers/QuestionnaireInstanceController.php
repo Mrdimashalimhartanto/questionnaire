@@ -133,26 +133,69 @@ class QuestionnaireInstanceController extends Controller
     public function submitQuestionnaire(SubmitQuestionnaireRequest $request, QuestionnaireSubmissionService $service)
     {
         try {
-            // 1) Simpan jawaban (punyamu sudah OK)
-            $answer = $service->submit($request->validated());
+            // Ambil qnr_id dari request dulu (service mungkin belum dipanggil)
+            $qnrIdFromRequest = data_get($request->validated(), 'qnr_id', $request->input('qnr_id'));
 
-            // 2) Ambil instance by qnr_id (pastikan field-nya ada)
-            $qnrId = data_get($answer, 'qnr_id', $request->input('qnr_id'));
-            $instance = QuestionnaireInstance::where('qnr_id', $qnrId)->first();
+            // Ambil instance dulu untuk cek expired sebelum menyimpan
+            $instance = null;
+            if ($qnrIdFromRequest) {
+                $instance = QuestionnaireInstance::where('qnr_id', $qnrIdFromRequest)->first();
+            }
 
-            // ✅ Tambahan: blok submit kalau expired
+            // Jika instance ada dan sudah expired -> log & blokir submit (sebelum menyimpan)
             if ($instance && $instance->expired_at && now()->greaterThan($instance->expired_at)) {
+                AuditLogger::log(
+                    $qnrIdFromRequest ?? ($request->input('qnr_id') ?? 'unknown'),
+                    'submit',
+                    [
+                        'status' => 'blocked',
+                        'reason' => 'expired',
+                        'user_id' => optional(auth()->user())->id,
+                        'broker_id' => $request->header('X-Broker-Id') ?? null,
+                        'payload' => $request->except(['password', 'ktp_image', 'file']),
+                        'route' => $request->path(),
+                    ],
+                    $request
+                );
+
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Kuesioner sudah kedaluwarsa, jawaban tidak dapat disubmit.',
                 ], 403);
             }
 
+            // 1) Simpan jawaban (service submit)
+            $answer = $service->submit($request->validated());
+
+            // 2) Ambil instance by qnr_id (service mungkin return qnr_id)
+            $qnrId = data_get($answer, 'qnr_id', $qnrIdFromRequest ?? $request->input('qnr_id'));
+            if (!$instance) {
+                $instance = QuestionnaireInstance::where('qnr_id', $qnrId)->first();
+            }
+
+            // Log: submit allowed (sukses menyimpan jawaban)
+            AuditLogger::log(
+                $qnrId ?? ($request->input('qnr_id') ?? 'unknown'),
+                'submit',
+                [
+                    'status' => 'allowed',
+                    'reason' => 'submitted_success',
+                    'user_id' => optional(auth()->user())->id,
+                    'broker_id' => $request->header('X-Broker-Id') ?? null,
+                    'payload' => [
+                        'answers_count' => is_array(data_get($answer, 'answers', [])) ? count(data_get($answer, 'answers', [])) : null,
+                        'summary' => is_array($answer) ? 'array_answer' : 'model_answer',
+                    ],
+                    'route' => $request->path(),
+                ],
+                $request
+            );
+
             // 3) Siapkan payload minimal untuk callback
             $payload = [
                 'qnr_id' => $qnrId,
-                'external_id' => optional($instance)->external_id, // <-- dari instance
-                'template_id' => optional($instance)->question_template_code ?? optional($instance)->template_id, // <-- dari instance
+                'external_id' => optional($instance)->external_id,
+                'template_id' => optional($instance)->question_template_code ?? optional($instance)->template_id,
                 'is_answered' => true,
                 'status' => 'answered',
                 'submitted_at' => now()->toIso8601String(),
@@ -169,19 +212,63 @@ class QuestionnaireInstanceController extends Controller
                         ->timeout(10)
                         ->post($instance->callback_url, $payload);
 
-                    // (opsional) catat status bila kolom ada
                     if ($res->successful()) {
                         @$instance->update(['delivery_status' => 'sent', 'delivered_at' => now()]);
+
+                        // Log callback success
+                        AuditLogger::log(
+                            $qnrId,
+                            'callback',
+                            [
+                                'status' => 'allowed',
+                                'reason' => 'callback_sent',
+                                'user_id' => optional(auth()->user())->id,
+                                'broker_id' => $request->header('X-Broker-Id') ?? null,
+                                'payload' => ['http_status' => $res->status()],
+                                'route' => $request->path(),
+                            ],
+                            $request
+                        );
                     } else {
                         @$instance->update([
                             'delivery_status' => 'failed',
                             'delivery_last_error' => 'HTTP ' . $res->status() . ' | ' . $res->body(),
                         ]);
                         Log::error('Callback failed: ' . $res->status() . ' | ' . $res->body());
+
+                        // Log callback failure
+                        AuditLogger::log(
+                            $qnrId,
+                            'callback',
+                            [
+                                'status' => 'blocked',
+                                'reason' => 'callback_http_error',
+                                'user_id' => optional(auth()->user())->id,
+                                'broker_id' => $request->header('X-Broker-Id') ?? null,
+                                'payload' => ['http_status' => $res->status(), 'body' => substr($res->body(), 0, 1000)],
+                                'route' => $request->path(),
+                            ],
+                            $request
+                        );
                     }
                 } catch (\Throwable $e) {
                     Log::error('Callback error: ' . $e->getMessage());
                     @$instance->update(['delivery_status' => 'failed', 'delivery_last_error' => $e->getMessage()]);
+
+                    // Log callback exception
+                    AuditLogger::log(
+                        $qnrId,
+                        'callback',
+                        [
+                            'status' => 'blocked',
+                            'reason' => 'callback_exception',
+                            'user_id' => optional(auth()->user())->id,
+                            'broker_id' => $request->header('X-Broker-Id') ?? null,
+                            'payload' => ['exception' => $e->getMessage()],
+                            'route' => $request->path(),
+                        ],
+                        $request
+                    );
                 }
             }
 
@@ -192,6 +279,21 @@ class QuestionnaireInstanceController extends Controller
             ], 201);
 
         } catch (ValidationException $e) {
+            // Log validation error attempt
+            AuditLogger::log(
+                $request->input('qnr_id') ?? ($qnrIdFromRequest ?? 'unknown'),
+                'submit',
+                [
+                    'status' => 'blocked',
+                    'reason' => 'validation_failed',
+                    'user_id' => optional(auth()->user())->id,
+                    'broker_id' => $request->header('X-Broker-Id') ?? null,
+                    'payload' => ['errors' => $e->errors()],
+                    'route' => $request->path(),
+                ],
+                $request
+            );
+
             return response()->json([
                 'status' => 'error',
                 'message' => $e->getMessage(),
@@ -199,6 +301,21 @@ class QuestionnaireInstanceController extends Controller
             ], $e->status ?? 422);
 
         } catch (\Exception $e) {
+            // Log general exception
+            AuditLogger::log(
+                $request->input('qnr_id') ?? ($qnrIdFromRequest ?? 'unknown'),
+                'submit',
+                [
+                    'status' => 'blocked',
+                    'reason' => 'exception',
+                    'user_id' => optional(auth()->user())->id,
+                    'broker_id' => $request->header('X-Broker-Id') ?? null,
+                    'payload' => ['exception' => $e->getMessage()],
+                    'route' => $request->path(),
+                ],
+                $request
+            );
+
             return response()->json([
                 'status' => 'error',
                 'message' => $e->getMessage(),
