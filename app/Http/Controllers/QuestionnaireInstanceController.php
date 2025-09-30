@@ -8,6 +8,7 @@ use App\Http\Requests\SubmitAnswerRequest;
 use App\Http\Requests\SubmitQuestionnaireRequest;
 use App\Models\QuestionnaireInstance;
 use App\Services\AnswerService;
+use App\Services\AuditLogger;
 use App\Services\Questionnaire\QuestionnaireCancellationService;
 use App\Services\Questionnaire\QuestionnaireInstanceService;
 use App\Services\Questionnaire\QuestionnaireStatusService;
@@ -257,6 +258,21 @@ class QuestionnaireInstanceController extends Controller
                 $expiredAt = Carbon::parse($expiredAtValue);
 
                 if (Carbon::now()->greaterThan($expiredAt)) {
+                    // Audit: blocked karena expired
+                    AuditLogger::log(
+                        $qnr_id,
+                        'access',
+                        [
+                            'status' => 'blocked',
+                            'reason' => 'expired',
+                            'user_id' => auth()->id(),
+                            'broker_id' => request()->header('X-Broker-Id') ?? null,
+                            'payload' => ['expired_at' => $expiredAt->toDateTimeString()],
+                            'route' => request()->path(),
+                        ],
+                        request()
+                    );
+
                     // Kuesioner sudah kadaluarsa — kembalikan 410 dan info kedaluwarsa
                     return response()->json([
                         'status' => 'error',
@@ -268,43 +284,65 @@ class QuestionnaireInstanceController extends Controller
                 }
             }
 
+            // Audit: allowed access (instance loaded)
+            AuditLogger::log(
+                $qnr_id,
+                'access',
+                [
+                    'status' => 'allowed',
+                    'user_id' => auth()->id(),
+                    'broker_id' => request()->header('X-Broker-Id') ?? null,
+                    'payload' => ['summary' => is_array($data) ? 'array' : 'model_loaded'],
+                    'route' => request()->path(),
+                ],
+                request()
+            );
+
             return ResponseFormatter::success(
                 data: $data,
                 message: 'Instance loaded'
             );
         } catch (ModelNotFoundException $e) {
+            // Audit: not found
+            AuditLogger::log(
+                $qnr_id,
+                'access',
+                [
+                    'status' => 'blocked',
+                    'reason' => 'not_found',
+                    'user_id' => auth()->id(),
+                    'payload' => ['qnr_id' => $qnr_id],
+                    'route' => request()->path(),
+                ],
+                request()
+            );
+
             return response()->json([
                 'status' => 'error',
                 'message' => 'Instance tidak ditemukan.',
             ], 404);
         } catch (\Exception $e) {
+            // Audit: exception
+            AuditLogger::log(
+                $qnr_id,
+                'access',
+                [
+                    'status' => 'blocked',
+                    'reason' => 'exception',
+                    'user_id' => auth()->id(),
+                    'payload' => ['exception' => $e->getMessage()],
+                    'route' => request()->path(),
+                ],
+                request()
+            );
+
             return response()->json([
                 'status' => 'error',
                 'message' => $e->getMessage(),
             ], $e->getCode() ?: 500);
         }
     }
-    // public function getQuestionnaireId(string $qnr_id, QuestionnaireInstanceService $service)
-    // {
-    //     try {
-    //         $data = $service->getByQnrId($qnr_id);
 
-    //         return ResponseFormatter::success(
-    //             data: $data,
-    //             message: 'Instance loaded'
-    //         );
-    //     } catch (ModelNotFoundException $e) {
-    //         return response()->json([
-    //             'status' => 'error',
-    //             'message' => 'Instance tidak ditemukan.',
-    //         ], 404);
-    //     } catch (\Exception $e) {
-    //         return response()->json([
-    //             'status' => 'error',
-    //             'message' => $e->getMessage(),
-    //         ], $e->getCode() ?: 500);
-    //     }
-    // }
 
 
     /**

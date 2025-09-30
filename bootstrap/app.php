@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\LogExpiredAttempt;
 use App\Http\Middleware\VerifyCallbackSecret;
 use Illuminate\Foundation\Application;
 use App\Http\Middleware\AuthenticateBroker;
@@ -19,7 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'broker.basic' => AuthenticateBroker::class,
             'broker.api' => BrokerApiKey::class,
-            'callback.secret' => VerifyCallbackSecret::class
+            'callback.secret' => VerifyCallbackSecret::class,
+            'log.expired' => LogExpiredAttempt::class
         ]);
 
         // ✅ Tambahkan CORS Middleware di sini
