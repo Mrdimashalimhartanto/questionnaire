@@ -21,7 +21,7 @@ class AuditLogger
   public static function log(string $qnrId, string $attemptType, array $options = [], $request = null)
   {
     try {
-      // Determine ip / ua from Request or array, then fallback to options
+      // ip / user agent dari Request atau array
       $ip = null;
       $ua = null;
       if ($request instanceof Request) {
@@ -31,7 +31,6 @@ class AuditLogger
         $ip = $request['ip'] ?? null;
         $ua = $request['user_agent'] ?? null;
       }
-
       $ip = $ip ?? ($options['ip'] ?? null);
       $ua = $ua ?? ($options['user_agent'] ?? null);
 
@@ -45,11 +44,11 @@ class AuditLogger
           'file',
           'full_nik',
           'nik',
-          'base64',
+          'base64'
         ]);
       }
 
-      // limit payload size
+      // stringify & limit size
       $payloadToStore = null;
       if (!is_null($payload)) {
         if (is_string($payload)) {
@@ -60,6 +59,7 @@ class AuditLogger
         }
       }
 
+      // prepare record data
       $data = [
         'qnr_id' => $qnrId,
         'user_id' => $options['user_id'] ?? null,
@@ -71,17 +71,32 @@ class AuditLogger
         'user_agent' => $ua,
         'payload' => $payloadToStore,
         'route' => $options['route'] ?? null,
-        // let Eloquent handle timestamps if enabled
       ];
+
+      // dedupe: jika ada record mirip dalam window, return existing
+      $dedupeSeconds = $options['dedupe_seconds'] ?? 5;
+      if ($dedupeSeconds > 0) {
+        $query = QuestionnaireAuditLog::where('qnr_id', $qnrId)
+          ->where('attempt_type', $attemptType)
+          ->where('status', $data['status'])
+          ->where('ip', $ip)
+          ->where('route', $data['route'] ?? null);
+
+        if ($payloadToStore !== null) {
+          $query->where('payload', $payloadToStore);
+        } else {
+          $query->whereNull('payload');
+        }
+
+        $recent = $query->where('created_at', '>=', now()->subSeconds($dedupeSeconds))->first();
+        if ($recent) {
+          return $recent;
+        }
+      }
 
       return QuestionnaireAuditLog::create($data);
     } catch (\Throwable $e) {
-      // if DB down or error, fallback to laravel log so app doesn't break
-      Log::warning('AuditLogger failed: ' . $e->getMessage(), [
-        'qnr_id' => $qnrId,
-        'attempt_type' => $attemptType,
-        'options' => $options,
-      ]);
+      Log::warning('AuditLogger failed: ' . $e->getMessage(), ['qnr_id' => $qnrId, 'attempt_type' => $attemptType]);
       return null;
     }
   }

@@ -221,6 +221,7 @@ class QuestionnaireInstanceResource extends Resource
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('created_at'),
+                TextColumn::make('expired_at'),
                 TextColumn::make('template_id')->label('Template id'),
                 TextColumn::make('external_id')->label('External id'),
                 TextColumn::make('questionnaire_name')->label('Questionnaire name'),
