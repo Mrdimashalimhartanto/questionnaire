@@ -27,7 +27,7 @@ class QuestionnaireInstanceService
     public function createFromTemplate(array $data, $broker)
     {
         // =========================
-        // 1) Validasi defensif expired_in_days
+        // 1) Validasi expired_in_days
         // =========================
         $days = $this->validateExpiredDays($data);
 
@@ -59,7 +59,7 @@ class QuestionnaireInstanceService
         }
 
         // =========================
-        // 4) Create instance (pakai $days yang sudah tervalidasi)
+        // 4) Buat instance
         // =========================
         $expiredAt = Carbon::now(self::TZ)->addDays($days);
 
@@ -72,7 +72,7 @@ class QuestionnaireInstanceService
             'questionnaire_json' => $template->questionnaire_json,
             'callback_url' => $data['callback_url'] ?? null,
             'redirect_url' => $data['redirect_url'] ?? null,
-            'phone_number' => $data['phone_number'] ?? null, // <--- simpan WA jika ada
+            'phone_number' => $data['contact_whatsapp'] ?? null, // FIX -> ambil dari form
             'is_answered' => false,
             'expired_at' => $expiredAt,
         ]);
@@ -82,7 +82,7 @@ class QuestionnaireInstanceService
         }
 
         // =========================
-        // 5) Build URL akses
+        // 5) URL akses
         // =========================
         $maskedQnrId = MaskHelper::encodeQnrId($instance->qnr_id);
         $frontendUrl = env('FRONTEND_URL');
@@ -105,7 +105,7 @@ class QuestionnaireInstanceService
         ]);
 
         // =========================
-        // 7) Kirim EMAIL via COMO (best-effort)
+        // 7) Notifikasi email (opsional COMO)
         // =========================
         $notification = [
             'channel' => 'email_como',
@@ -116,69 +116,48 @@ class QuestionnaireInstanceService
             'remark' => null,
         ];
 
-        try {
-            /** @var ComoEmailClient $como */
-            $como = app(ComoEmailClient::class);
-
-            $expiredDateForComo = $expiredAt->format('Y-m-d');
-
-            $sendRes = $como->sendQuestionnaireEmail(
-                toEmail: $data['email_to'],
-                questionnaireUrl: $accessUrl,
-                subject: 'Pengisian Questionnaire',
-                expiredDateForComo: $expiredDateForComo
-            );
-
-            $notification = [
-                'channel' => 'email_como',
-                'sent' => (bool) ($sendRes['ok'] ?? true),
-                'to' => $data['email_to'],
-                'activity_id' => $sendRes['activityId'] ?? null,
-                'stat_code' => $sendRes['statCode'] ?? '00',
-                'remark' => $sendRes['remark'] ?? 'OK',
-            ];
-
+        if (!empty($data['email_to'])) {
             try {
-                $instance->update([
-                    'send_channel' => 'email_como',
-                    'send_meta' => [
-                        'email_to' => $data['email_to'],
-                        'como_activity_id' => $sendRes['activityId'] ?? null,
-                        'stat_code' => $sendRes['statCode'] ?? null,
-                        'remark' => $sendRes['remark'] ?? null,
-                        'expired_at' => $expiredAt->toIso8601String(),
-                    ],
-                ]);
-            } catch (\Throwable $ignore) {
-                Log::warning('send_channel/send_meta tidak tersimpan.', [
-                    'instance_id' => $instance->id,
-                    'error' => $ignore->getMessage(),
-                ]);
-            }
+                /** @var ComoEmailClient $como */
+                $como = app(ComoEmailClient::class);
 
-            Log::info('✅ Email questionnaire terkirim via COMO', [
-                'email_to' => $data['email_to'],
-                'questionnaire' => $template->questionnaire_name,
-                'url' => $accessUrl,
-                'expired_at' => $expiredAt->toIso8601String(),
-                'como_activity_id' => $sendRes['activityId'] ?? null,
-                'stat_code' => $sendRes['statCode'] ?? null,
-                'remark' => $sendRes['remark'] ?? null,
-            ]);
-        } catch (\Throwable $ex) {
-            Log::error('❌ Gagal kirim email via COMO', [
-                'email_to' => $data['email_to'] ?? null,
-                'url' => $accessUrl,
-                'error' => $ex->getMessage(),
-            ]);
-            $notification['remark'] = $ex->getMessage();
+                $expiredDateForComo = $expiredAt->format('Y-m-d');
+
+                $sendRes = $como->sendQuestionnaireEmail(
+                    toEmail: $data['email_to'],
+                    questionnaireUrl: $accessUrl,
+                    subject: 'Pengisian Questionnaire',
+                    expiredDateForComo: $expiredDateForComo
+                );
+
+                $notification = [
+                    'channel' => 'email_como',
+                    'sent' => (bool) ($sendRes['ok'] ?? true),
+                    'to' => $data['email_to'],
+                    'activity_id' => $sendRes['activityId'] ?? null,
+                    'stat_code' => $sendRes['statCode'] ?? '00',
+                    'remark' => $sendRes['remark'] ?? 'OK',
+                ];
+
+                Log::info('✅ Email questionnaire terkirim via COMO', [
+                    'email_to' => $data['email_to'],
+                    'url' => $accessUrl,
+                ]);
+            } catch (\Throwable $ex) {
+                Log::error('❌ Gagal kirim email via COMO', [
+                    'email_to' => $data['email_to'],
+                    'url' => $accessUrl,
+                    'error' => $ex->getMessage(),
+                ]);
+                $notification['remark'] = $ex->getMessage();
+            }
         }
 
         // =========================
-        // 8) Kirim WhatsApp jika phone_number ada (best-effort)
+        // 8) Kirim WhatsApp
         // =========================
-        if (!empty($data['phone_number'])) {
-            Log::debug('📱 Phone number diterima', ['phone' => $data['phone_number']]);
+        if (!empty($data['contact_whatsapp'])) {
+            Log::debug('📱 Phone number diterima', ['phone' => $data['contact_whatsapp']]);
 
             try {
                 /** @var WhatsappClient $wa */
@@ -187,31 +166,18 @@ class QuestionnaireInstanceService
                 $waMessage = "Halo, berikut link pengisian questionnaire Anda:\n\n{$accessUrl}\n\nBerlaku sampai: {$expiredAt->format('d-m-Y H:i')} WIB.";
 
                 $waRes = $wa->sendMessage(
-                    to: $data['phone_number'],
+                    to: $data['contact_whatsapp'],
                     message: $waMessage
                 );
 
                 Log::info('✅ WA questionnaire terkirim', [
-                    'phone' => $data['phone_number'],
+                    'phone' => $data['contact_whatsapp'],
                     'response' => $waRes,
                     'url' => $accessUrl,
                 ]);
-
-                // update instance dengan meta WA
-                $sendMeta = $instance->send_meta ?? [];
-                $sendMeta['wa'] = [
-                    'phone' => $data['phone_number'],
-                    'response' => $waRes,
-                ];
-
-                $instance->update([
-                    'wa_sent_at' => now(self::TZ),
-                    'send_channel' => 'whatsapp',
-                    'send_meta' => $sendMeta,
-                ]);
             } catch (\Throwable $ex) {
                 Log::error('❌ Gagal kirim WA questionnaire', [
-                    'phone' => $data['phone_number'],
+                    'phone' => $data['contact_whatsapp'],
                     'url' => $accessUrl,
                     'error' => $ex->getMessage(),
                 ]);
@@ -234,6 +200,7 @@ class QuestionnaireInstanceService
             'notification' => $notification,
         ];
     }
+
 
     private function validateExpiredDays(array $data): int
     {

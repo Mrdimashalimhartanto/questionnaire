@@ -204,7 +204,7 @@ class QuestionnaireInstanceResource extends Resource
                             ->dehydrated(fn($get) => $get('delivery_method') === 'email')
                             ->columnSpanFull(),
 
-                        TextInput::make('phone_number') // ganti dari contact_whatsapp ke phone_number
+                        TextInput::make('contact_number') // ganti dari contact_whatsapp ke contact_number
                             ->label('Nomor WhatsApp (internasional, ex: 628123456789)')
                             ->placeholder('628123456789')
                             ->required(fn($get) => $get('delivery_method') === 'whatsapp')
