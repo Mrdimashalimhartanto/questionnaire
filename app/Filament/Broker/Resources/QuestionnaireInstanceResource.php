@@ -205,7 +205,7 @@ class QuestionnaireInstanceResource extends Resource
                             ->columnSpanFull(),
 
                         TextInput::make('contact_whatsapp')
-                            ->label('Nomor WhatsApp (internasional, ex: 628123456789)')
+                            ->label('Nomor WhatsApp (internasional, ex: +628123456789)')
                             ->placeholder('628123456789')
                             ->required(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->hidden(fn($get) => $get('delivery_method') !== 'whatsapp')
