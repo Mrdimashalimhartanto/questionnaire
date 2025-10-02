@@ -180,6 +180,17 @@ class QuestionnaireInstanceResource extends Resource
                             ->default('email')
                             ->required()
                             ->reactive()
+                            // Saat user ganti metode, clear field yang gak relevan supaya value lama gak tersimpan
+                            ->afterStateUpdated(function ($state, Set $set) {
+                                if ($state === 'email') {
+                                    // kalau pindah ke email: kosongkan WA & recipient_name
+                                    $set('contact_whatsapp', null);
+                                    $set('recipient_name', null);
+                                } else {
+                                    // kalau pindah ke whatsapp: kosongkan email field (keamanan/kejelasan)
+                                    $set('email_to', null);
+                                }
+                            })
                             ->columnSpanFull(),
 
                         TextInput::make('email_to')
@@ -189,6 +200,8 @@ class QuestionnaireInstanceResource extends Resource
                             ->default(fn() => config('mail.to.address') ?: env('COMO_DEFAULT_TO', 'dimas.hartanto@ciputralife.com'))
                             ->required(fn($get) => $get('delivery_method') === 'email')
                             ->hidden(fn($get) => $get('delivery_method') !== 'email')
+                            // hanya dehydrate (simpan ke model/request) jika metode email
+                            ->dehydrated(fn($get) => $get('delivery_method') === 'email')
                             ->columnSpanFull(),
 
                         TextInput::make('contact_whatsapp')
@@ -197,39 +210,43 @@ class QuestionnaireInstanceResource extends Resource
                             ->required(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->hidden(fn($get) => $get('delivery_method') !== 'whatsapp')
                             ->reactive()
+                            // sanitize / normalize saat disimpan
                             ->dehydrateStateUsing(function ($state) {
-                                // basic normalization: remove non-digit/plus chars
                                 if ($state === null)
                                     return null;
                                 $s = preg_replace('/[^0-9+]/', '', (string) $state);
-                                // if starts with 0 -> convert to 62
                                 if (str_starts_with($s, '0')) {
                                     return '62' . substr($s, 1);
                                 }
-                                // remove leading plus (UltraMsg biasanya butuh tanpa +)
                                 return ltrim($s, '+');
                             })
+                            // hanya dehydrate jika metode whatsapp
+                            ->dehydrated(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->columnSpanFull(),
 
                         TextInput::make('recipient_name')
                             ->label('Nama penerima (opsional)')
                             ->nullable()
+                            // tampilkan hanya kalau whatsapp dipilih
+                            ->hidden(fn($get) => $get('delivery_method') !== 'whatsapp')
+                            // supaya tidak ikut tersimpan ketika metode = email
+                            ->dehydrated(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->columnSpanFull(),
                     ]),
 
-                    Grid::make(2)->schema([
-                        TextInput::make('api_key')
-                            ->label('API Key (aktif)')
-                            ->default(fn() => Auth::guard('broker')->user()?->api_key)
-                            ->disabled()
-                            ->dehydrated(false),
+                    // Grid::make(2)->schema([
+                    //     TextInput::make('api_key')
+                    //         ->label('API Key (aktif)')
+                    //         ->default(fn() => Auth::guard('broker')->user()?->api_key)
+                    //         ->disabled()
+                    //         ->dehydrated(false),
 
-                        TextInput::make('secret_key')
-                            ->label('Secret Key (aktif)')
-                            ->default(fn() => Auth::guard('broker')->user()?->secret_key)
-                            ->disabled()
-                            ->dehydrated(false),
-                    ]),
+                    //     TextInput::make('secret_key')
+                    //         ->label('Secret Key (aktif)')
+                    //         ->default(fn() => Auth::guard('broker')->user()?->secret_key)
+                    //         ->disabled()
+                    //         ->dehydrated(false),
+                    // ]),
                 ]),
         ]);
     }
