@@ -184,7 +184,7 @@ class QuestionnaireInstanceResource extends Resource
                             ->afterStateUpdated(function ($state, Set $set) {
                                 if ($state === 'email') {
                                     // kalau pindah ke email: kosongkan WA & recipient_name
-                                    $set('contact_whatsapp', null);
+                                    $set('contact_number', null);
                                     $set('recipient_name', null);
                                 } else {
                                     // kalau pindah ke whatsapp: kosongkan email field (keamanan/kejelasan)
@@ -234,20 +234,6 @@ class QuestionnaireInstanceResource extends Resource
                             ->columnSpanFull(),
 
                     ]),
-
-                    // Grid::make(2)->schema([
-                    //     TextInput::make('api_key')
-                    //         ->label('API Key (aktif)')
-                    //         ->default(fn() => Auth::guard('broker')->user()?->api_key)
-                    //         ->disabled()
-                    //         ->dehydrated(false),
-
-                    //     TextInput::make('secret_key')
-                    //         ->label('Secret Key (aktif)')
-                    //         ->default(fn() => Auth::guard('broker')->user()?->secret_key)
-                    //         ->disabled()
-                    //         ->dehydrated(false),
-                    // ]),
                 ]),
         ]);
     }
