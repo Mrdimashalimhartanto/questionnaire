@@ -1,21 +1,19 @@
 <?php
 
-
 namespace App\Helpers;
-
 
 class PhoneHelper
 {
   /**
    * Normalize phone number to international numeric string without plus sign.
-   * Examples:
-   * - "+6281234" -> "6281234"
-   * - "081234" -> "6281234"
-   * - "6281234" -> "6281234"
+   * Accepts inputs like:
+   *  - "+6281234" -> "6281234"
+   *  - "081234"   -> "6281234"
+   *  - "6281234"  -> "6281234"
    *
-   * UltraMsg commonly expects the number without the leading +.
+   * Returns null when cannot normalize.
    *
-   * @param string $raw
+   * @param string|null $raw
    * @return string|null
    */
   public static function normalizeInternational(?string $raw): ?string
@@ -24,36 +22,37 @@ class PhoneHelper
       return null;
     }
 
+    // trim spaces and remove common separators
+    $s = trim((string) $raw);
+    if ($s === '') {
+      return null;
+    }
 
-    // remove all chars except digits and plus
-    $s = preg_replace('/[^0-9+]/', '', (string) $raw);
-
+    // remove everything except digits and plus
+    $s = preg_replace('/[^0-9+]/', '', $s);
 
     if ($s === '') {
       return null;
     }
 
-
-    // if starts with +, remove it
+    // if starts with '+', remove it
     if (str_starts_with($s, '+')) {
       $s = ltrim($s, '+');
     }
 
-
-    // if starts with 0, assume Indonesian local number and convert to 62
+    // if starts with '0' -> assume local Indonesian
     if (str_starts_with($s, '0')) {
-      return '62' . substr($s, 1);
+      $s = '62' . substr($s, 1);
     }
 
+    // ensure final string is digits only
+    $s = preg_replace('/[^0-9]/', '', $s);
 
-    // otherwise assume it's already in international format (e.g. 628...)
-    return $s;
+    return $s === '' ? null : $s;
   }
 
-
   /**
-   * Quick validation for Indonesia-ish numbers: returns true if looks valid.
-   * (This is a heuristic, not strict validation.)
+   * Heuristic validation for Indonesia numbers (62...).
    */
   public static function looksLikeIndonesiaNumber(?string $raw): bool
   {
@@ -61,8 +60,7 @@ class PhoneHelper
     if ($n === null)
       return false;
 
-
-    // minimal length check: country code 62 + at least 8 digits = 10
-    return preg_match('/^62[0-9]{8,14}$/', $n) === 1;
+    // minimal length and pattern check
+    return preg_match('/^62[0-9]{7,14}$/', $n) === 1;
   }
 }

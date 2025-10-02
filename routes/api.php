@@ -57,10 +57,6 @@ Route::prefix('v1')->group(function () {
     Route::get('questionnaire-templates', [QuestionnaireTemplateController::class, 'index']);
     Route::get('questionnaire-templates/{idOrCode}', [QuestionnaireTemplateController::class, 'show']);
 
-    // Route::post('callbacks', [CallbackController::class, 'store'])->middleware('callback.secret');
-    // Route::get('callbacks', [CallbackController::class, 'index']);
-    // Route::get('callbacks/{id}', [CallbackController::class, 'show']);
-    // Route::get('callbacks/by-qnr/{qnr_id}', [CallbackController::class, 'showByQnr']);
 
     Route::match(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], 'callback/receive', [CallbackController::class, 'receive'])->name('callback.receive');
     Route::post('ocr/ktp', [KtpOcrGeminiController::class, 'extract']);
