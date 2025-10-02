@@ -178,6 +178,8 @@ class QuestionnaireInstanceService
         // 8) Kirim WhatsApp jika phone_number ada (best-effort)
         // =========================
         if (!empty($data['phone_number'])) {
+            Log::debug('📱 Phone number diterima', ['phone' => $data['phone_number']]);
+
             try {
                 /** @var WhatsappClient $wa */
                 $wa = app(WhatsappClient::class);
@@ -196,13 +198,16 @@ class QuestionnaireInstanceService
                 ]);
 
                 // update instance dengan meta WA
+                $sendMeta = $instance->send_meta ?? [];
+                $sendMeta['wa'] = [
+                    'phone' => $data['phone_number'],
+                    'response' => $waRes,
+                ];
+
                 $instance->update([
                     'wa_sent_at' => now(self::TZ),
                     'send_channel' => 'whatsapp',
-                    'send_meta->wa' => [
-                        'phone' => $data['phone_number'],
-                        'response' => $waRes,
-                    ],
+                    'send_meta' => $sendMeta,
                 ]);
             } catch (\Throwable $ex) {
                 Log::error('❌ Gagal kirim WA questionnaire', [

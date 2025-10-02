@@ -200,38 +200,48 @@ class QuestionnaireInstanceResource extends Resource
                             ->default(fn() => config('mail.to.address') ?: env('COMO_DEFAULT_TO', 'dimas.hartanto@ciputralife.com'))
                             ->required(fn($get) => $get('delivery_method') === 'email')
                             ->hidden(fn($get) => $get('delivery_method') !== 'email')
-                            // hanya dehydrate (simpan ke model/request) jika metode email
+                            // hanya ikut tersimpan kalau delivery_method = email
                             ->dehydrated(fn($get) => $get('delivery_method') === 'email')
                             ->columnSpanFull(),
 
                         TextInput::make('contact_whatsapp')
-                            ->label('Nomor WhatsApp (internasional, ex: +628123456789)')
+                            ->label('Nomor WhatsApp (internasional, ex: 628123456789)')
                             ->placeholder('628123456789')
                             ->required(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->hidden(fn($get) => $get('delivery_method') !== 'whatsapp')
                             ->reactive()
-                            // sanitize / normalize saat disimpan
+                            // Normalisasi nomor WA
                             ->dehydrateStateUsing(function ($state) {
-                                if ($state === null)
+                                if ($state === null) {
                                     return null;
-                                $s = preg_replace('/[^0-9+]/', '', (string) $state);
+                                }
+
+                                // buang semua karakter non angka
+                                $s = preg_replace('/[^0-9]/', '', (string) $state);
+
+                                // kalau dimulai dengan 0, ganti jadi 62
                                 if (str_starts_with($s, '0')) {
                                     return '62' . substr($s, 1);
                                 }
-                                return ltrim($s, '+');
+
+                                // kalau dimulai dengan +62 atau 62 -> pastikan tanpa +
+                                if (str_starts_with($s, '62')) {
+                                    return $s;
+                                }
+
+                                return $s;
                             })
-                            // hanya dehydrate jika metode whatsapp
+                            // hanya ikut tersimpan kalau delivery_method = whatsapp
                             ->dehydrated(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->columnSpanFull(),
 
                         TextInput::make('recipient_name')
                             ->label('Nama penerima (opsional)')
                             ->nullable()
-                            // tampilkan hanya kalau whatsapp dipilih
                             ->hidden(fn($get) => $get('delivery_method') !== 'whatsapp')
-                            // supaya tidak ikut tersimpan ketika metode = email
                             ->dehydrated(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->columnSpanFull(),
+
                     ]),
 
                     // Grid::make(2)->schema([
