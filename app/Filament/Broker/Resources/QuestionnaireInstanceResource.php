@@ -204,36 +204,27 @@ class QuestionnaireInstanceResource extends Resource
                             ->dehydrated(fn($get) => $get('delivery_method') === 'email')
                             ->columnSpanFull(),
 
-                        TextInput::make('contact_whatsapp')
+                        TextInput::make('phone_number') // ganti dari contact_whatsapp ke phone_number
                             ->label('Nomor WhatsApp (internasional, ex: 628123456789)')
                             ->placeholder('628123456789')
                             ->required(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->hidden(fn($get) => $get('delivery_method') !== 'whatsapp')
                             ->reactive()
-                            // Normalisasi nomor WA
                             ->dehydrateStateUsing(function ($state) {
-                                if ($state === null) {
+                                if ($state === null)
                                     return null;
-                                }
-
-                                // buang semua karakter non angka
                                 $s = preg_replace('/[^0-9]/', '', (string) $state);
-
-                                // kalau dimulai dengan 0, ganti jadi 62
                                 if (str_starts_with($s, '0')) {
                                     return '62' . substr($s, 1);
                                 }
-
-                                // kalau dimulai dengan +62 atau 62 -> pastikan tanpa +
                                 if (str_starts_with($s, '62')) {
                                     return $s;
                                 }
-
                                 return $s;
                             })
-                            // hanya ikut tersimpan kalau delivery_method = whatsapp
                             ->dehydrated(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->columnSpanFull(),
+
 
                         TextInput::make('recipient_name')
                             ->label('Nama penerima (opsional)')
