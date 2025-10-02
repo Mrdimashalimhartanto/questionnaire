@@ -9,6 +9,7 @@ use App\Helpers\MaskHelper;
 use App\Helpers\QuestionnaireHelper;
 use App\Helpers\LogHelper;
 use App\Services\Como\ComoEmailClient;
+use App\Services\Whatsapp\WhatsappClient; // <--- tambahin client WA
 use Exception;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -60,7 +61,7 @@ class QuestionnaireInstanceService
         // =========================
         // 4) Create instance (pakai $days yang sudah tervalidasi)
         // =========================
-        $expiredAt = Carbon::now(self::TZ)->addDays($days);   // <- TANGGAL EXPIRED RESMI
+        $expiredAt = Carbon::now(self::TZ)->addDays($days);
 
         $instance = QuestionnaireInstance::create([
             'template_id' => $template->questionnaire_id,
@@ -71,9 +72,9 @@ class QuestionnaireInstanceService
             'questionnaire_json' => $template->questionnaire_json,
             'callback_url' => $data['callback_url'] ?? null,
             'redirect_url' => $data['redirect_url'] ?? null,
-            'phone_number' => null,
+            'phone_number' => $data['phone_number'] ?? null, // <--- simpan WA jika ada
             'is_answered' => false,
-            'expired_at' => $expiredAt,        // <- simpan yang sama persis
+            'expired_at' => $expiredAt,
         ]);
 
         if (empty($instance->qnr_id)) {
@@ -119,17 +120,13 @@ class QuestionnaireInstanceService
             /** @var ComoEmailClient $como */
             $como = app(ComoEmailClient::class);
 
-            // Ambil tanggal expired dari instance (atau fallback ke $expiredAt kalau dipassing manual)
-            $expiredAt = $expiredAt ?? $instance->expired_at;
-
-            // Format tanggal sesuai template COMO (ubah ke d/m/Y kalau butuh)
             $expiredDateForComo = $expiredAt->format('Y-m-d');
 
             $sendRes = $como->sendQuestionnaireEmail(
                 toEmail: $data['email_to'],
                 questionnaireUrl: $accessUrl,
                 subject: 'Pengisian Questionnaire',
-                expiredDateForComo: $expiredDateForComo // <- tanggal expired dikirim ke COMO
+                expiredDateForComo: $expiredDateForComo
             );
 
             $notification = [
@@ -141,7 +138,6 @@ class QuestionnaireInstanceService
                 'remark' => $sendRes['remark'] ?? 'OK',
             ];
 
-            // simpan meta pengiriman (best-effort)
             try {
                 $instance->update([
                     'send_channel' => 'email_como',
@@ -178,6 +174,48 @@ class QuestionnaireInstanceService
             $notification['remark'] = $ex->getMessage();
         }
 
+        // =========================
+        // 8) Kirim WhatsApp jika phone_number ada (best-effort)
+        // =========================
+        if (!empty($data['phone_number'])) {
+            try {
+                /** @var WhatsappClient $wa */
+                $wa = app(WhatsappClient::class);
+
+                $waMessage = "Halo, berikut link pengisian questionnaire Anda:\n\n{$accessUrl}\n\nBerlaku sampai: {$expiredAt->format('d-m-Y H:i')} WIB.";
+
+                $waRes = $wa->sendMessage(
+                    to: $data['phone_number'],
+                    message: $waMessage
+                );
+
+                Log::info('✅ WA questionnaire terkirim', [
+                    'phone' => $data['phone_number'],
+                    'response' => $waRes,
+                    'url' => $accessUrl,
+                ]);
+
+                // update instance dengan meta WA
+                $instance->update([
+                    'wa_sent_at' => now(self::TZ),
+                    'send_channel' => 'whatsapp',
+                    'send_meta->wa' => [
+                        'phone' => $data['phone_number'],
+                        'response' => $waRes,
+                    ],
+                ]);
+            } catch (\Throwable $ex) {
+                Log::error('❌ Gagal kirim WA questionnaire', [
+                    'phone' => $data['phone_number'],
+                    'url' => $accessUrl,
+                    'error' => $ex->getMessage(),
+                ]);
+            }
+        }
+
+        // =========================
+        // 9) Return hasil
+        // =========================
         return [
             'id' => $instance->id,
             'external_id' => $data['external_id'],
@@ -190,39 +228,24 @@ class QuestionnaireInstanceService
             'expired_at' => $instance->expired_at->timezone(self::TZ)->toDateTimeString(),
             'notification' => $notification,
         ];
-
     }
 
-    /**
-     * Validasi defensif untuk expired_in_days.
-     * Aturan:
-     * - wajib diisi (bukan null / string kosong)
-     * - harus numeric integer
-     * - minimal 1
-     * - maksimal MAX_EXPIRED_DAYS
-     *
-     * @return int $days
-     * @throws ValidationException
-     */
     private function validateExpiredDays(array $data): int
     {
         $raw = $data['expired_in_days'] ?? null;
 
-        // kosong / "" → invalid (wajib)
         if ($raw === null || $raw === '') {
             throw ValidationException::withMessages([
                 'expired_in_days' => ['Masa berlaku (hari) wajib diisi.'],
             ]);
         }
 
-        // non-numeric → invalid
         if (!is_numeric($raw)) {
             throw ValidationException::withMessages([
                 'expired_in_days' => ['Masa berlaku (hari) harus berupa angka bulat.'],
             ]);
         }
 
-        // cast integer
         $days = (int) $raw;
 
         if ($days < 1) {
