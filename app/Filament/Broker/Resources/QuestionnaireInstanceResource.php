@@ -95,24 +95,44 @@ class QuestionnaireInstanceResource extends Resource
                                 } else {
                                     $set('questionnaire_json', null);
                                 }
-                            }),
-
-                        TextInput::make('callback_url')
-                            ->label('Callback URL')
-                            ->default('https://backend-facinsurance.test/api/v1/callbacks')
-                            ->rules(['nullable', 'url'])
-                            ->dehydrateStateUsing(fn($state) => filled($state) ? trim($state) : null)
-                            ->required()
+                            })
                             ->columnSpanFull(),
 
+                        // Callback URL (validated)
+                        TextInput::make('callback_url')
+                            ->label('Callback URL')
+                            ->default('https://backend-facinsurance.ciputralife.com/api/callback/receive')
+                            ->placeholder('https://backend-facinsurance.ciputralife.com/api/callback/receive')
+                            ->helperText('Endpoint yang akan menerima callback event (harus HTTPS).')
+                            ->rules(['required', 'url'])
+                            ->afterStateUpdated(function ($state) {
+                                if (blank($state)) {
+                                    return;
+                                }
+                                $host = parse_url($state, PHP_URL_HOST);
+                                $allowedHosts = [
+                                    'backend-facinsurance.ciputralife.com',
+                                    // tambahkan host lain jika memang perlu
+                                ];
+                                if (!$host || !in_array($host, $allowedHosts, true)) {
+                                    throw ValidationException::withMessages([
+                                        'callback_url' => 'Domain callback tidak diizinkan. Gunakan backend-facinsurance.ciputralife.com',
+                                    ]);
+                                }
+                            })
+                            ->dehydrateStateUsing(fn($state) => filled($state) ? trim($state) : null)
+                            ->columnSpanFull(),
+
+                        // Redirect URL
                         TextInput::make('redirect_url')
                             ->label('Redirect URL')
                             ->default('https://www.ciputralife.com/')
-                            ->rule('url')
-                            ->required()
+                            ->placeholder('https://www.ciputralife.com/')
+                            ->rules(['required', 'url'])
+                            ->dehydrateStateUsing(fn($state) => filled($state) ? trim($state) : null)
                             ->columnSpanFull(),
 
-
+                        // Expired in days
                         TextInput::make('expired_in_days')
                             ->label('Masa berlaku (hari)')
                             ->numeric()
@@ -142,24 +162,59 @@ class QuestionnaireInstanceResource extends Resource
                                     ]);
                                 }
                             })
-                            // backup rules server-side
                             ->rules([
                                 'required',
                                 'integer',
                                 'min:1',
                                 'max:' . self::MAX_DAYS,
-                            ]),
-
-                        TextInput::make('email_to')
-                            ->email()
-                            ->required()
-                            ->default(fn() => config('mail.to.address') ?: env('COMO_DEFAULT_TO', 'dimas.hartanto@ciputralife.com'))
-                            ->placeholder('nama@domain.com')
+                            ])
                             ->columnSpanFull(),
 
-                        Toggle::make('send_email')
-                            ->label('Kirim email berisi link questionnaire')
-                            ->default(true),
+                        // === Delivery options: pilih email atau whatsapp ===
+                        Select::make('delivery_method')
+                            ->label('Kirim via')
+                            ->options([
+                                'email' => 'Email',
+                                'whatsapp' => 'WhatsApp',
+                            ])
+                            ->default('email')
+                            ->required()
+                            ->reactive()
+                            ->columnSpanFull(),
+
+                        TextInput::make('email_to')
+                            ->label('Email penerima')
+                            ->email()
+                            ->placeholder('nama@domain.com')
+                            ->default(fn() => config('mail.to.address') ?: env('COMO_DEFAULT_TO', 'dimas.hartanto@ciputralife.com'))
+                            ->required(fn($get) => $get('delivery_method') === 'email')
+                            ->hidden(fn($get) => $get('delivery_method') !== 'email')
+                            ->columnSpanFull(),
+
+                        TextInput::make('contact_whatsapp')
+                            ->label('Nomor WhatsApp (internasional, ex: 628123456789)')
+                            ->placeholder('628123456789')
+                            ->required(fn($get) => $get('delivery_method') === 'whatsapp')
+                            ->hidden(fn($get) => $get('delivery_method') !== 'whatsapp')
+                            ->reactive()
+                            ->dehydrateStateUsing(function ($state) {
+                                // basic normalization: remove non-digit/plus chars
+                                if ($state === null)
+                                    return null;
+                                $s = preg_replace('/[^0-9+]/', '', (string) $state);
+                                // if starts with 0 -> convert to 62
+                                if (str_starts_with($s, '0')) {
+                                    return '62' . substr($s, 1);
+                                }
+                                // remove leading plus (UltraMsg biasanya butuh tanpa +)
+                                return ltrim($s, '+');
+                            })
+                            ->columnSpanFull(),
+
+                        TextInput::make('recipient_name')
+                            ->label('Nama penerima (opsional)')
+                            ->nullable()
+                            ->columnSpanFull(),
                     ]),
 
                     Grid::make(2)->schema([
@@ -178,6 +233,7 @@ class QuestionnaireInstanceResource extends Resource
                 ]),
         ]);
     }
+
 
     public static function table(Table $table): Table
     {
@@ -213,7 +269,7 @@ class QuestionnaireInstanceResource extends Resource
                     ->label('Status')
                     ->badge()
                     ->colors([
-                        'success' => 'answered',    
+                        'success' => 'answered',
                         'warning' => 'pending',
                         'danger' => 'expired',
                         'primary' => 'draft',

@@ -65,8 +65,9 @@ return [
         ],
     ],
 
-
-
+    'callback' => [
+        'secret' => env('CALLBACK_SECRET')
+    ],
 
     'broker_api' => [
         'create_questionnaire_url' => env('BROKER_API_CREATE_QUESTIONNAIRE_URL', ''),

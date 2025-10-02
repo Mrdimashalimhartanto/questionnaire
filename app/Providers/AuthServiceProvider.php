@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Broker;
 use App\Models\Questionnaire;
 use App\Models\QuestionnaireAnswer;
 use App\Models\QuestionnaireInstance;
 use App\Models\User;
+use App\Policies\BrokerPolicy;
 use App\Policies\QuestionnaireAnswerPolicy;
 use App\Policies\QuestionnaireInstancePolicy;
 use App\Policies\QuestionnairePolicy;
@@ -35,17 +37,13 @@ class AuthServiceProvider extends ServiceProvider
             }
             return null;
         });
-
-        // Gate::define('viewPulse', function (User $user) {
-        //     return in_array($user->email, [
-        //         'lisacantik@testing.com',
-        //     ]);
-        // });
     }
 
     protected $policies = [
         Questionnaire::class => QuestionnairePolicy::class,
         QuestionnaireAnswer::class => QuestionnaireAnswerPolicy::class,
         QuestionnaireInstance::class => QuestionnaireInstancePolicy::class,
+
+        Broker::class => BrokerPolicy::class,
     ];
 }

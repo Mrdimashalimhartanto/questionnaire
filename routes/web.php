@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CallbackController;
 use App\Http\Controllers\PDFGeneratorController;
 use App\Models\QuestionnaireAnswer;
 use App\Models\QuestionnaireInstance;
@@ -72,3 +73,8 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
 
 // Route web kendala jaringan
 Route::get('/health', fn() => response()->json(['ok' => true]));
+Route::middleware(['auth'])->group(function () {
+    Route::get('admin/callback-logs', [CallbackController::class, 'index'])->name('callback.index');
+    Route::get('admin/callback-logs/{id}', [CallbackController::class, 'show'])->name('callback.show');
+    Route::post('admin/callback-logs/clear', [CallbackController::class, 'clear'])->name('callback.clear');
+});
