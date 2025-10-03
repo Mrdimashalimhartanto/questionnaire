@@ -176,11 +176,12 @@ class CallbackController extends Controller
     /**
      * Admin: show single log detail
      */
-    public function show($id)
+    public function show($external_id)
     {
-        $log = CallbackLog::findOrFail($id);
+        $log = CallbackLog::where('external_id', $external_id)->firstOrFail();
         return view('callback.show', compact('log'));
     }
+
 
     /**
      * Optional: clear logs (protected)

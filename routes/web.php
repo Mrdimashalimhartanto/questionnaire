@@ -82,3 +82,4 @@ Route::middleware(['auth'])->group(function () {
 
 
 Route::get('/callback/view', [CallbackController::class, 'show'])->name('callback.view');
+Route::get('/callback/show/{external_id}', [CallbackController::class, 'show'])->name('callback.show');
