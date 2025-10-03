@@ -9,7 +9,11 @@ use App\Http\Middleware\CorsMiddleware;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 
-return Application::configure(basePath: dirname(__DIR__))
+// Import Model & Observer (pastikan file observer ada di app/Observers)
+use App\Models\QuestionnaireInstance;
+use App\Observers\QuestionnaireInstanceObserver;
+
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__ . '/../routes/web.php',
         api: __DIR__ . '/../routes/api.php',
@@ -21,12 +25,19 @@ return Application::configure(basePath: dirname(__DIR__))
             'broker.basic' => AuthenticateBroker::class,
             'broker.api' => BrokerApiKey::class,
             'callback.secret' => VerifyCallbackSecret::class,
-            'log.expired' => LogExpiredAttempt::class
+            'log.expired' => LogExpiredAttempt::class,
         ]);
 
-        // ✅ Tambahkan CORS Middleware di sini
+        // Tambahkan CORS Middleware
         $middleware->append(CorsMiddleware::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
-    })->create();
+    })
+    ->create();
+
+// ---------- REGISTER OBSERVER HERE (after create) ----------
+QuestionnaireInstance::observe(QuestionnaireInstanceObserver::class);
+
+// Return application instance
+return $app;
