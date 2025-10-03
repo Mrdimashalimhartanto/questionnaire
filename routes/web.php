@@ -78,3 +78,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('admin/callback-logs/{id}', [CallbackController::class, 'show'])->name('callback.show');
     Route::post('admin/callback-logs/clear', [CallbackController::class, 'clear'])->name('callback.clear');
 });
+
+
+
+Route::get('/callback/view', [CallbackController::class, 'show'])->name('callback.view');
