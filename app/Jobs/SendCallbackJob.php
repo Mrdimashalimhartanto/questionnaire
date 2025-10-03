@@ -15,11 +15,20 @@ class SendCallbackJob implements ShouldQueue
 {
     use Dispatchable, Queueable, SerializesModels, InteractsWithQueue;
 
-    public $url;
-    public $payload; // array
-    public $headers; // array
+    public string $url;
+    public array $payload;
+    public array $headers;
+
+    /**
+     * Max attempt: 3x
+     */
     public $tries = 3;
-    public $backoff = [5, 30, 120];
+
+    /**
+     * Retry delay (detik)
+     * → 10 menit, 20 menit, 30 menit
+     */
+    public $backoff = [600, 1200, 1800];
 
     public function __construct(string $url, array $payload, array $headers = [])
     {
@@ -30,13 +39,11 @@ class SendCallbackJob implements ShouldQueue
 
     public function handle()
     {
-        // set reasonable timeout and retry at client level too
         $response = Http::withHeaders($this->headers)
-            ->timeout(10)
-            ->retry(2, 100) // optional client retry
+            ->timeout(15)
             ->post($this->url, $this->payload);
 
-        // log the request+response to DB (CallbackLog model assumed)
+        // Simpan hasil ke CallbackLog
         CallbackLog::create([
             'external_id' => $this->payload['external_id'] ?? null,
             'method' => 'POST',
@@ -47,13 +54,20 @@ class SendCallbackJob implements ShouldQueue
             'ip' => null,
             'user_agent' => null,
             'response_status' => $response->status(),
-            'notes' => $response->body(),
+            'notes' => $response->successful()
+                ? 'Callback success'
+                : 'Callback failed: ' . $response->body(),
         ]);
+
+        // Kalau status bukan 2xx → lempar exception biar auto retry
+        if (!$response->successful()) {
+            throw new \Exception("HTTP Error: " . $response->status());
+        }
     }
 
     public function failed(Throwable $exception)
     {
-        // Log failure as well so kita bisa inspect later
+        // Catat kalau sudah final gagal setelah semua retry
         CallbackLog::create([
             'external_id' => $this->payload['external_id'] ?? null,
             'method' => 'POST',
@@ -64,7 +78,7 @@ class SendCallbackJob implements ShouldQueue
             'ip' => null,
             'user_agent' => null,
             'response_status' => 0,
-            'notes' => $exception->getMessage(),
+            'notes' => 'Final failed after retries: ' . $exception->getMessage(),
         ]);
     }
 }
