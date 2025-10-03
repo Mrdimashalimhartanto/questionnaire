@@ -218,12 +218,12 @@ class QuestionnaireInstanceResource extends Resource
 
                                 // Jika mulai dengan 0, ubah ke 62
                                 if (str_starts_with($s, '0')) {
-                                    return '62' . substr($s, 1);
+                                    $s = '62' . substr($s, 1);
                                 }
 
                                 // Jika tidak diawali 62, tambahkan 62
                                 if (!str_starts_with($s, '62')) {
-                                    return '62' . $s;
+                                    $s = '62' . $s;
                                 }
 
                                 return $s;
@@ -237,7 +237,6 @@ class QuestionnaireInstanceResource extends Resource
                             ->hidden(fn($get) => $get('delivery_method') !== 'whatsapp')
                             ->dehydrated(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->columnSpanFull(),
-
 
                     ]),
                 ]),
