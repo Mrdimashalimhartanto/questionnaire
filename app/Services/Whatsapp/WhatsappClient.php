@@ -2,159 +2,79 @@
 
 namespace App\Services\Whatsapp;
 
-use App\Helpers\PhoneHelper;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Throwable;
 
 class WhatsappClient
 {
-  protected string $baseUrl;
-  protected ?string $instanceId;
-  protected ?string $token;
-  protected int $timeout;
-  protected int $retries;
-  protected int $retryDelay;
+  private string $apiUrl;
+  private string $apiToken;
+  private string $sender; // nomor pengirim / id pengirim
 
+  /**
+   * Konstruktor
+   */
   public function __construct()
   {
-    // Ambil dari .env / config
-    $this->baseUrl = env('ULTRAMSG_BASE_URL', 'https://api.ultramsg.com');
-    $this->instanceId = env('ULTRAMSG_INSTANCE_ID');
-    $this->token = env('ULTRAMSG_TOKEN');
-    $this->timeout = (int) config('services.ultramsg.timeout', 8);
-    $this->retries = (int) config('services.ultramsg.retries', 1); // jumlah retry tambahan
-    $this->retryDelay = (int) config('services.ultramsg.retry_delay', 1);
-    // NOTE: tidak melempar exception di constructor supaya app(...) aman
+    // Ambil dari .env
+    $baseUrl = env('ULTRAMSG_BASE_URL'); // https://api.ultramsg.com
+    $instanceId = env('ULTRAMSG_INSTANCE_ID'); // instance ID, misal instance126246
+    $this->apiToken = env('ULTRAMSG_TOKEN'); // token API Ultramsg
+    $this->sender = env('WHATSAPP_SENDER', ''); // nomor pengirim optional, default kosong
+
+    // Set API URL sesuai Ultramsg
+    $this->apiUrl = rtrim($baseUrl, '/') . '/' . $instanceId . '/messages';
   }
 
   /**
-   * Kirim pesan teks ke nomor WhatsApp
+   * Kirim pesan WhatsApp
    *
-   * @param string $to      Nomor WA tujuan (bebas: 0812..., +6281..., 6281...)
-   * @param string $message Pesan teks
-   * @return array
-   *   - ok: bool
-   *   - status: http status code or null
-   *   - response: parsed json (if any)
-   *   - body: raw body (if any)
-   *   - error: error message (if any)
+   * @param string $to Nomor tujuan, harus lengkap +62xxx
+   * @param string $message Isi pesan
+   * @return array Hasil pengiriman ['ok' => bool, 'error' => string|null, 'messageId' => string|null]
    */
   public function sendMessage(string $to, string $message): array
   {
-    // cek credential
-    if (empty($this->instanceId) || empty($this->token)) {
-      Log::error('WhatsappClient missing credentials', [
-        'instance_set' => (bool) $this->instanceId,
-        'token_set' => (bool) $this->token,
-      ]);
-      return ['ok' => false, 'error' => 'missing_credentials'];
-    }
-
-    // normalisasi nomor (pakai helper jika tersedia)
     try {
-      $normalized = PhoneHelper::normalizeInternational($to);
-    } catch (Throwable $e) {
-      // fallback simple normalizing
-      $s = preg_replace('/[^0-9]/', '', $to);
-      if (str_starts_with($s, '0'))
-        $s = '62' . substr($s, 1);
-      $normalized = $s;
-    }
+      $payload = [
+        'token' => $this->apiToken,
+        'to' => $to,
+        'body' => $message,
+      ];
 
-    if (empty($normalized)) {
-      Log::warning('WhatsappClient: nomor tidak valid setelah normalisasi', ['raw' => $to]);
-      return ['ok' => false, 'error' => 'invalid_phone'];
-    }
-
-    $endpoint = rtrim($this->baseUrl, '/') . '/' . trim($this->instanceId, '/') . '/messages/chat';
-
-    // mask token for logs
-    $maskedToken = strlen((string) $this->token) > 6 ? substr($this->token, 0, 3) . '***' . substr($this->token, -3) : '***';
-
-    Log::debug('WhatsappClient.sendMessage start', [
-      'to_raw' => $to,
-      'to' => $normalized,
-      'endpoint' => $endpoint,
-      'token' => $maskedToken,
-      'message_preview' => mb_strimwidth($message, 0, 200, '...'),
-    ]);
-
-    $attempt = 0;
-    $lastException = null;
-
-    while ($attempt <= $this->retries) {
-      $attempt++;
-
-      try {
-        $response = Http::asForm()
-          ->timeout($this->timeout)
-          ->post($endpoint, [
-            'token' => $this->token,
-            'to' => $normalized,
-            'body' => $message,
-          ]);
-
-        $status = $response->status();
-        $body = $response->body();
-
-        Log::debug('WhatsappClient.http_result', [
-          'attempt' => $attempt,
-          'status' => $status,
-          'body_preview' => mb_strimwidth($body, 0, 2000, '...'),
-        ]);
-
-        // coba parse json kalau bisa
-        $json = null;
-        try {
-          $json = $response->json();
-        } catch (Throwable $ex) {
-          // ignore parse error, tetap return body
-        }
-
-        if ($response->successful()) {
-          Log::info('WhatsappClient: message sent', [
-            'to' => $normalized,
-            'status' => $status,
-            'response' => $json,
-            'attempt' => $attempt,
-          ]);
-
-          return ['ok' => true, 'status' => $status, 'response' => $json, 'body' => $body];
-        }
-
-        // jika 5xx, boleh retry
-        if ($status >= 500 && $attempt <= $this->retries) {
-          Log::warning('WhatsappClient: provider 5xx, retrying', ['status' => $status, 'attempt' => $attempt]);
-          sleep($this->retryDelay);
-          continue;
-        }
-
-        // 4xx atau non-retryable
-        Log::error('WhatsappClient: provider returned error', [
-          'to' => $normalized,
-          'status' => $status,
-          'body' => $body,
-        ]);
-
-        return ['ok' => false, 'status' => $status, 'body' => $body, 'response' => $json];
-      } catch (Throwable $ex) {
-        $lastException = $ex;
-        Log::error('WhatsappClient exception on send', [
-          'attempt' => $attempt,
-          'error' => $ex->getMessage(),
-        ]);
-
-        if ($attempt <= $this->retries) {
-          sleep($this->retryDelay);
-          continue;
-        }
-
-        return ['ok' => false, 'error' => $ex->getMessage()];
+      // Sertakan sender jika ada
+      if (!empty($this->sender)) {
+        $payload['from'] = $this->sender;
       }
-    }
 
-    // kalau sampai sini, gagal total
-    return ['ok' => false, 'error' => $lastException?->getMessage() ?? 'unknown'];
+      $response = Http::post($this->apiUrl, $payload);
+      $body = $response->json();
+
+      if ($response->successful() && ($body['ok'] ?? false)) {
+        return [
+          'ok' => true,
+          'messageId' => $body['id'] ?? null,
+          'error' => null,
+        ];
+      }
+
+      return [
+        'ok' => false,
+        'messageId' => $body['id'] ?? null,
+        'error' => $body['error'] ?? 'Unknown error',
+      ];
+    } catch (\Throwable $ex) {
+      Log::error('❌ Gagal kirim WhatsApp', [
+        'to' => $to,
+        'message' => $message,
+        'error' => $ex->getMessage(),
+      ]);
+
+      return [
+        'ok' => false,
+        'messageId' => null,
+        'error' => $ex->getMessage(),
+      ];
+    }
   }
 }

@@ -6,13 +6,10 @@ use App\Models\BrokerQuestionnaire;
 use App\Models\Questionnaire;
 use App\Models\QuestionnaireInstance;
 use App\Helpers\MaskHelper;
-use App\Helpers\QuestionnaireHelper;
-use App\Helpers\LogHelper;
 use App\Services\Como\ComoEmailClient;
-use App\Services\Whatsapp\WhatsappClient; // <--- tambahin client WA
+use App\Services\Whatsapp\WhatsappClient;
 use Exception;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Carbon;
 
@@ -24,20 +21,11 @@ class QuestionnaireInstanceService
     /** TZ operasional (samakan dengan UI/DB) */
     private const TZ = 'Asia/Jakarta';
 
+    /**
+     * Buat instance questionnaire dari template
+     */
     public function createFromTemplate(array $data, $broker)
     {
-        // ========== debug input ==========
-        Log::debug('DEBUG createFromTemplate payload (start)', [
-            'delivery_method' => $data['delivery_method'] ?? null,
-            'email_to' => $data['email_to'] ?? null,
-            'contact_number' => $data['contact_number'] ?? null,
-            'contact_whatsapp' => $data['contact_whatsapp'] ?? null,
-            'phone_number' => $data['phone_number'] ?? null,
-            'recipient_name' => $data['recipient_name'] ?? null,
-            'external_id' => $data['external_id'] ?? null,
-            'template_id' => $data['template_id'] ?? null,
-        ]);
-
         // =========================
         // 1) Validasi expired_in_days
         // =========================
@@ -75,30 +63,16 @@ class QuestionnaireInstanceService
         // =========================
         $expiredAt = Carbon::now(self::TZ)->addDays($days);
 
-        // prepare questionnaire_json: merge template json + delivery meta
-        $initialJson = is_array($template->questionnaire_json) ? $template->questionnaire_json : [];
-
-        $deliveryMetaToStore = [
-            'method' => $data['delivery_method'] ?? null,
-            'email_to' => $data['email_to'] ?? null,
-            // prefer contact_number, fallback contact_whatsapp, fallback phone_number
-            'contact_whatsapp' => $data['contact_number'] ?? $data['contact_whatsapp'] ?? $data['phone_number'] ?? null,
-            'recipient_name' => $data['recipient_name'] ?? null,
-        ];
-
-        $mergedJson = array_merge($initialJson, ['delivery' => $deliveryMetaToStore]);
-
         $instance = QuestionnaireInstance::create([
             'template_id' => $template->questionnaire_id,
             'external_id' => $data['external_id'],
             'broker_id' => $broker->id,
             'questionnaire_name' => $template->questionnaire_name,
             'questionnaire_description' => $template->questionnaire_description,
-            'questionnaire_json' => $mergedJson,
+            'questionnaire_json' => $template->questionnaire_json,
             'callback_url' => $data['callback_url'] ?? null,
             'redirect_url' => $data['redirect_url'] ?? null,
-            // simpan phone_number jika ada (safe jika kolom ada)
-            'phone_number' => $data['contact_number'] ?? $data['contact_whatsapp'] ?? $data['phone_number'] ?? null,
+            'phone_number' => $data['contact_number'] ?? null,
             'is_answered' => false,
             'expired_at' => $expiredAt,
         ]);
@@ -108,7 +82,7 @@ class QuestionnaireInstanceService
         }
 
         // =========================
-        // 5) Build URL akses
+        // 5) URL akses
         // =========================
         $maskedQnrId = MaskHelper::encodeQnrId($instance->qnr_id);
         $frontendUrl = env('FRONTEND_URL');
@@ -131,9 +105,9 @@ class QuestionnaireInstanceService
         ]);
 
         // =========================
-        // 7) Notifikasi email (COMO) — best-effort
+        // 7) Notifikasi email (opsional COMO)
         // =========================
-        $notification = [
+        $emailNotification = [
             'channel' => 'email_como',
             'sent' => false,
             'to' => $data['email_to'] ?? null,
@@ -146,7 +120,6 @@ class QuestionnaireInstanceService
             try {
                 /** @var ComoEmailClient $como */
                 $como = app(ComoEmailClient::class);
-
                 $expiredDateForComo = $expiredAt->format('Y-m-d');
 
                 $sendRes = $como->sendQuestionnaireEmail(
@@ -156,7 +129,7 @@ class QuestionnaireInstanceService
                     expiredDateForComo: $expiredDateForComo
                 );
 
-                $notification = [
+                $emailNotification = [
                     'channel' => 'email_como',
                     'sent' => (bool) ($sendRes['ok'] ?? true),
                     'to' => $data['email_to'],
@@ -168,134 +141,50 @@ class QuestionnaireInstanceService
                 Log::info('✅ Email questionnaire terkirim via COMO', [
                     'email_to' => $data['email_to'],
                     'url' => $accessUrl,
-                    'expired_at' => $expiredAt->toIso8601String(),
                 ]);
-
-                // simpan meta ke questionnaire_json (safe)
-                try {
-                    $jq = $instance->questionnaire_json ?? [];
-                    $jq['send_meta']['email'] = [
-                        'to' => $data['email_to'],
-                        'activity_id' => $sendRes['activityId'] ?? null,
-                        'stat_code' => $sendRes['statCode'] ?? null,
-                        'remark' => $sendRes['remark'] ?? null,
-                        'expired_at' => $expiredAt->toIso8601String(),
-                    ];
-                    $instance->update(['questionnaire_json' => $jq]);
-                } catch (\Throwable $ignore) {
-                    Log::warning('Gagal simpan send_meta.email ke questionnaire_json', ['instance_id' => $instance->id, 'err' => $ignore->getMessage()]);
-                }
             } catch (\Throwable $ex) {
                 Log::error('❌ Gagal kirim email via COMO', [
-                    'email_to' => $data['email_to'] ?? null,
+                    'email_to' => $data['email_to'],
                     'url' => $accessUrl,
                     'error' => $ex->getMessage(),
                 ]);
-                $notification['remark'] = $ex->getMessage();
+                $emailNotification['remark'] = $ex->getMessage();
             }
         }
 
         // =========================
-        // 8) Kirim WhatsApp (best-effort)
-        //    ambil nomor dari contact_number/contact_whatsapp/phone_number/instance.json.delivery
+        // 8) Notifikasi WhatsApp (opsional)
         // =========================
-        $phoneCandidate = $data['contact_number'] ?? $data['contact_whatsapp'] ?? $data['phone_number'] ?? data_get($instance->questionnaire_json, 'delivery.contact_whatsapp');
+        $waNotification = [
+            'channel' => 'whatsapp',
+            'sent' => false,
+            'to' => $data['contact_number'] ?? null,
+            'remark' => null,
+        ];
 
-        Log::debug('DEBUG WA phone candidate', ['candidate' => $phoneCandidate]);
-
-        if (!empty($phoneCandidate)) {
-            // normalisasi via helper (with fallback)
+        if (!empty($data['contact_number'])) {
             try {
-                $normalized = \App\Helpers\PhoneHelper::normalizeInternational($phoneCandidate);
-            } catch (\Throwable $e) {
-                $s = preg_replace('/[^0-9]/', '', (string) $phoneCandidate);
-                if (str_starts_with($s, '0')) {
-                    $s = '62' . substr($s, 1);
-                }
-                $normalized = $s;
+                /** @var WhatsappClient $wa */
+                $wa = app(WhatsappClient::class);
+
+                $waMessage = "Halo, Anda dapat mengisi questionnaire di sini: {$accessUrl} \nBerlaku sampai: " . $expiredAt->format('Y-m-d');
+
+                $waResult = $wa->sendMessage($data['contact_number'], $waMessage);
+
+                $waNotification['sent'] = (bool) ($waResult['ok'] ?? false);
+                $waNotification['remark'] = $waResult['error'] ?? 'OK';
+
+                Log::info('📱 WhatsApp questionnaire terkirim', [
+                    'phone' => $data['contact_number'],
+                    'result' => $waResult,
+                ]);
+            } catch (\Throwable $ex) {
+                Log::error('❌ Gagal kirim WhatsApp', [
+                    'phone' => $data['contact_number'],
+                    'error' => $ex->getMessage(),
+                ]);
+                $waNotification['remark'] = $ex->getMessage();
             }
-
-            Log::debug('DEBUG WA normalized', ['raw' => $phoneCandidate, 'normalized' => $normalized]);
-
-            if (!empty($normalized)) {
-                try {
-                    /** @var \App\Services\Whatsapp\WhatsappClient $wa */
-                    $wa = app(\App\Services\Whatsapp\WhatsappClient::class);
-
-                    $waMessage = "Halo" . (!empty($data['recipient_name']) ? " " . $data['recipient_name'] : "") .
-                        ",\nSilakan mengisi Questionnaire Anda melalui link berikut:\n\n{$accessUrl}\n\nBerlaku sampai: {$expiredAt->format('d-m-Y H:i')} WIB.";
-
-                    Log::debug('DEBUG WA sendMessage call', ['to' => $normalized, 'message_preview' => mb_strimwidth($waMessage, 0, 200, '...')]);
-
-                    $waRes = $wa->sendMessage($normalized, $waMessage);
-
-                    Log::debug('DEBUG WA sendMessage result', ['result' => $waRes]);
-
-                    if (!empty($waRes['ok'])) {
-                        // persist WA send_meta into questionnaire_json
-                        try {
-                            $jq = $instance->questionnaire_json ?? [];
-                            $jq['send_meta']['wa'] = [
-                                'phone' => $normalized,
-                                'response' => $waRes['response'] ?? ($waRes['body'] ?? $waRes),
-                                'status' => $waRes['status'] ?? null,
-                                'sent_at' => now(self::TZ)->toIso8601String(),
-                            ];
-                            $instance->update(['questionnaire_json' => $jq]);
-                        } catch (\Throwable $ignore) {
-                            Log::warning('Gagal simpan send_meta.wa ke questionnaire_json', ['instance_id' => $instance->id, 'err' => $ignore->getMessage()]);
-                        }
-
-                        Log::info('✅ WA questionnaire terkirim', [
-                            'phone' => $normalized,
-                            'response' => $waRes,
-                            'url' => $accessUrl,
-                        ]);
-                    } else {
-                        Log::error('❌ Gagal kirim WA (provider response/ok=false)', [
-                            'phone' => $normalized,
-                            'result' => $waRes,
-                        ]);
-
-                        // simpan result ke questionnaire_json
-                        try {
-                            $jq = $instance->questionnaire_json ?? [];
-                            $jq['send_meta']['wa'] = [
-                                'phone' => $normalized,
-                                'response' => $waRes,
-                                'status' => $waRes['status'] ?? null,
-                                'sent_at' => now(self::TZ)->toIso8601String(),
-                            ];
-                            $instance->update(['questionnaire_json' => $jq]);
-                        } catch (\Throwable $ignore) {
-                            Log::warning('Gagal simpan send_meta.wa (error) ke questionnaire_json', ['instance_id' => $instance->id]);
-                        }
-                    }
-                } catch (\Throwable $ex) {
-                    Log::error('❌ Exception kirim WA questionnaire', [
-                        'phone' => $normalized,
-                        'url' => $accessUrl,
-                        'error' => $ex->getMessage(),
-                    ]);
-
-                    // simpan exception message
-                    try {
-                        $jq = $instance->questionnaire_json ?? [];
-                        $jq['send_meta']['wa'] = [
-                            'phone' => $normalized,
-                            'error' => $ex->getMessage(),
-                            'sent_at' => now(self::TZ)->toIso8601String(),
-                        ];
-                        $instance->update(['questionnaire_json' => $jq]);
-                    } catch (\Throwable $ignore) {
-                        Log::warning('Gagal simpan send_meta.wa (exception) ke questionnaire_json', ['instance_id' => $instance->id]);
-                    }
-                }
-            } else {
-                Log::warning('Nomor WA tidak valid setelah normalisasi', ['raw' => $phoneCandidate]);
-            }
-        } else {
-            Log::debug('Tidak ada nomor WA untuk dikirim', ['instance_id' => $instance->id]);
         }
 
         // =========================
@@ -311,12 +200,16 @@ class QuestionnaireInstanceService
             'callback_url' => $data['callback_url'] ?? null,
             'redirect_url' => $data['redirect_url'] ?? null,
             'expired_at' => $instance->expired_at->timezone(self::TZ)->toDateTimeString(),
-            'notification' => $notification,
+            'notification' => [
+                'email' => $emailNotification,
+                'whatsapp' => $waNotification,
+            ],
         ];
     }
 
-
-
+    /**
+     * Validasi expired_in_days
+     */
     private function validateExpiredDays(array $data): int
     {
         $raw = $data['expired_in_days'] ?? null;

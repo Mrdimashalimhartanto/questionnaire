@@ -7,8 +7,8 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Http;
 use Carbon\Carbon;
-use App\Helpers\PhoneHelper;
 
 class BrokerCreateTemplateRequest extends FormRequest
 {
@@ -20,14 +20,6 @@ class BrokerCreateTemplateRequest extends FormRequest
         return true;
     }
 
-    /**
-     * Sanitasi & normalisasi ringan:
-     * - Trim semua string
-     * - "" -> null untuk field nullable (callback_url, redirect_url)
-     * - expired_in_days: cast ke int jika numeric
-     * - mapping backward-compatibility for email_to / send_email
-     * - normalisasi contact_whatsapp via PhoneHelper
-     */
     protected function prepareForValidation(): void
     {
         // Ambil seluruh payload
@@ -59,15 +51,12 @@ class BrokerCreateTemplateRequest extends FormRequest
         $sendEmailRaw = Arr::get($payload, 'send_email', $this->input('send_email'));
         $sendEmail = null;
         if ($sendEmailRaw !== null && $sendEmailRaw !== '') {
-            // normalize to boolean
             $sendEmail = filter_var($sendEmailRaw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-            // if filter_var returned null (unknown), fall back to truthy check
             if ($sendEmail === null) {
                 $sendEmail = in_array($sendEmailRaw, ['1', 'true', 1, true], true);
             }
         }
 
-        // Merge existing core fields first (keeping original behavior)
         $this->merge([
             'external_id' => (string) (Arr::get($payload, 'external_id', $this->input('external_id')) ?? ''),
             'template_id' => (string) (Arr::get($payload, 'template_id', $this->input('template_id')) ?? ''),
@@ -79,10 +68,6 @@ class BrokerCreateTemplateRequest extends FormRequest
             'email_to' => strtolower((string) (Arr::get($payload, 'email_to', $this->input('email_to')) ?? '')),
             'send_email' => $sendEmail,
         ]);
-
-        // -------------------------
-        // Tambahan: delivery fields
-        // -------------------------
 
         // Delivery method: prioritize explicit delivery_method; fallback to send_email (backward compat)
         $deliveryMethod = $this->input('delivery_method', null);
@@ -97,30 +82,19 @@ class BrokerCreateTemplateRequest extends FormRequest
             }
         }
 
-        // contact_email: prefer contact_email, fallback to email_to
         $contactEmail = $this->input('contact_email', null);
         if (empty($contactEmail) && $this->filled('email_to')) {
             $contactEmail = strtolower((string) $this->input('email_to'));
         }
 
-        // contact_whatsapp normalization
-        $rawWhatsapp = $this->input('contact_whatsapp', null);
-        $normalizedWhatsapp = null;
-        if ($rawWhatsapp !== null && $rawWhatsapp !== '') {
-            $normalizedWhatsapp = PhoneHelper::normalizeInternational((string) $rawWhatsapp);
-        }
-
-        // recipient_name normalization
         $recipientName = $this->input('recipient_name', null);
         if (is_string($recipientName)) {
             $recipientName = trim($recipientName) === '' ? null : trim($recipientName);
         }
 
-        // Merge delivery fields (without touching previously merged core fields)
         $this->merge([
             'delivery_method' => $deliveryMethod ?? $this->input('delivery_method', 'email'),
             'contact_email' => $contactEmail === '' ? null : $contactEmail,
-            'contact_whatsapp' => $normalizedWhatsapp === '' ? null : $normalizedWhatsapp,
             'recipient_name' => $recipientName ?? null,
         ]);
     }
@@ -132,46 +106,32 @@ class BrokerCreateTemplateRequest extends FormRequest
         return [
             'external_id' => ['bail', 'required', 'string'],
             'template_id' => ['bail', 'required', 'string', 'exists:questionnaires,questionnaire_id'],
-
-            // fields from the Filament form
             'questionnaire_name' => ['bail', 'required', 'string', 'max:400'],
             'questionnaire_description' => ['bail', 'required', 'string', 'max:400'],
-
             'callback_url' => ['bail', 'nullable', 'url'],
             'redirect_url' => ['bail', 'nullable', 'url'],
-
             'expired_in_days' => [
                 'bail',
                 'required',
-                'integer',     // setelah prepare, sudah int kalau numeric
+                'integer',
                 'min:1',
                 "max:{$maxDays}",
-                // Tolak kalau klien mengirim number sebagai STRING saat Content-Type JSON
                 function (string $attribute, $value, \Closure $fail) {
                     $contentType = (string) request()->header('Content-Type', '');
                     $isJson = str_contains($contentType, 'application/json');
-
-                    // Jika request JSON murni, nilai number harus dikirim sebagai number literal (tanpa kutip)
                     if ($isJson && is_string($this->getOriginalInput($attribute))) {
                         $fail('Masa berlaku (hari) harus dikirim sebagai number JSON tanpa tanda kutip, contoh: 10.');
                     }
                 },
             ],
-
-            // legacy email fields (ke-keep untuk backward compat)
             'email_to' => ['nullable', 'email:rfc,dns', 'max:255'],
             'send_email' => ['nullable', 'boolean'],
-
-            // -------------------------
-            // Delivery related rules
-            // -------------------------
             'delivery_method' => ['bail', 'required', 'string', 'in:email,whatsapp'],
             'contact_email' => [
                 'bail',
                 'nullable',
                 'email:rfc,dns',
                 'max:255',
-                // required when delivery_method == email
                 function (string $attribute, $value, \Closure $fail) {
                     $method = $this->input('delivery_method');
                     if ($method === 'email' && (empty($value) && empty($this->input('email_to')))) {
@@ -179,37 +139,13 @@ class BrokerCreateTemplateRequest extends FormRequest
                     }
                 },
             ],
-            'contact_whatsapp' => [
-                'bail',
-                'nullable',
-                'string',
-                // required when delivery_method == whatsapp
-                function (string $attribute, $value, \Closure $fail) {
-                    $method = $this->input('delivery_method');
-                    if ($method === 'whatsapp') {
-                        if (empty($value)) {
-                            $fail('Nomor WhatsApp wajib diisi ketika opsi kirim adalah WhatsApp.');
-                            return;
-                        }
-                        // simple heuristic validation
-                        if (!PhoneHelper::looksLikeIndonesiaNumber($value) && !preg_match('/^[0-9]{6,20}$/', $value)) {
-                            $fail('Nomor WhatsApp tidak valid. Gunakan format internasional, ex: 628123456789.');
-                        }
-                    }
-                },
-            ],
-            'recipient_name' => ['nullable', 'string', 'max:255'],
         ];
     }
 
-    /**
-     * Dapatkan input asli klien sebelum prepareForValidation (untuk deteksi quoted number).
-     */
     protected function getOriginalInput(string $key)
     {
         $raw = $this->getContent();
         if ($raw === null || $raw === '') {
-            // fallback ke request data (form-data / urlencoded)
             return $this->request->get($key);
         }
 
@@ -233,7 +169,6 @@ class BrokerCreateTemplateRequest extends FormRequest
             'redirect_url.url' => 'Redirect URL tidak valid.',
             'email_to.email' => 'Email tujuan tidak valid.',
             'contact_email.email' => 'Email penerima tidak valid.',
-            'contact_whatsapp.regex' => 'Nomor WhatsApp tidak valid.',
             'questionnaire_name.required' => 'Questionnaire Name wajib diisi.',
             'questionnaire_description.required' => 'Questionnaire Description wajib diisi.',
             'delivery_method.in' => 'Metode pengiriman tidak valid. Pilih email atau whatsapp.',
@@ -244,7 +179,6 @@ class BrokerCreateTemplateRequest extends FormRequest
     {
         return [
             'expired_in_days' => 'Masa berlaku (hari)',
-            'contact_whatsapp' => 'Nomor WhatsApp',
             'contact_email' => 'Email penerima',
         ];
     }
@@ -252,18 +186,15 @@ class BrokerCreateTemplateRequest extends FormRequest
     public function withValidator($validator)
     {
         $validator->after(function ($v) {
-            // Ambil payload asli dari klien (tanpa merge)
             $raw = $this->getContent();
             $clientPayload = json_decode($raw ?: '[]', true);
 
             if (!is_array($clientPayload)) {
-                // fallback untuk form-data/x-www-form-urlencoded
                 $clientPayload = $this->request->all();
             }
 
             $clientKeys = collect(array_keys($clientPayload));
 
-            // Daftar field yang diizinkan (sesuaikan jika ada perubahan)
             $allowed = collect([
                 'external_id',
                 'template_id',
@@ -272,15 +203,11 @@ class BrokerCreateTemplateRequest extends FormRequest
                 'callback_url',
                 'redirect_url',
                 'expired_in_days',
-                // delivery related
                 'delivery_method',
                 'contact_email',
-                'contact_whatsapp',
                 'recipient_name',
-                // backward compat
                 'email_to',
                 'send_email',
-                // internal / payload
                 'questionnaire_json',
             ]);
 
@@ -306,13 +233,6 @@ class BrokerCreateTemplateRequest extends FormRequest
         ], 422));
     }
 
-    /**
-     * Helper publik untuk menghitung expired_at dari expired_in_days.
-     * Gunakan di controller: $request->getExpiredAt();
-     *
-     * @param  string|null  $format  jika diberikan, kembalikan string format tersebut
-     * @return \Carbon\Carbon|string
-     */
     public function getExpiredAt(?string $format = null)
     {
         $days = $this->input('expired_in_days', null);
@@ -321,5 +241,35 @@ class BrokerCreateTemplateRequest extends FormRequest
         $expired = now()->addDays($days ?? 0);
 
         return $format ? $expired->format($format) : $expired;
+    }
+
+    // -------------------------------
+    // Method tambahan: kirim WhatsApp
+    // -------------------------------
+    /**
+     * Kirim questionnaire via WhatsApp menggunakan UltraMsg
+     *
+     * @param string $to Nomor WhatsApp penerima (format internasional tanpa +, misal 628123456789)
+     * @param string $link Link questionnaire
+     * @param string|null $customMessage Pesan tambahan opsional
+     * @return array Response UltraMsg
+     */
+    public function sendQuestionnaireWhatsapp(string $to, string $link, ?string $customMessage = null): array
+    {
+        $baseUrl = config('services.ultramsg.base_url');
+        $instanceId = config('services.ultramsg.instance_id');
+        $token = config('services.ultramsg.token');
+
+        $message = $customMessage ?? "Halo! Silakan isi questionnaire berikut: $link";
+
+        $url = "{$baseUrl}/{$instanceId}/messages/chat";
+
+        $response = Http::post($url, [
+            'token' => $token,
+            'to' => $to,
+            'body' => $message,
+        ]);
+
+        return $response->json();
     }
 }

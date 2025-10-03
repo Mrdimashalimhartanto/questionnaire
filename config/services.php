@@ -34,15 +34,18 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    
     'qontak' => [
         'token' => env('QONTAK_TOKEN'),
         'base_url' => env('QONTAK_BASE_URL'),
     ],
+
     'ultramsg' => [
-        'base_url' => env('ULTRAMSG_BASE_URL', 'https://api.ultramsg.com'),
+        'base_url' => env('ULTRAMSG_BASE_URL'),
         'instance_id' => env('ULTRAMSG_INSTANCE_ID'),
         'token' => env('ULTRAMSG_TOKEN'),
     ],
+
 
     // Service untuk kirim email como
     'como' => [

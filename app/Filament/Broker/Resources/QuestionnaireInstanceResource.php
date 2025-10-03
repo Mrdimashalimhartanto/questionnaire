@@ -212,13 +212,20 @@ class QuestionnaireInstanceResource extends Resource
                                 if (blank($state)) {
                                     return null;
                                 }
+
+                                // Hanya ambil angka
                                 $s = preg_replace('/[^0-9]/', '', (string) $state);
+
+                                // Jika mulai dengan 0, ubah ke 62
                                 if (str_starts_with($s, '0')) {
                                     return '62' . substr($s, 1);
                                 }
+
+                                // Jika tidak diawali 62, tambahkan 62
                                 if (!str_starts_with($s, '62')) {
                                     return '62' . $s;
                                 }
+
                                 return $s;
                             })
                             ->dehydrated(fn($get) => $get('delivery_method') === 'whatsapp')
