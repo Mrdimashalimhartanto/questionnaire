@@ -25,10 +25,24 @@ class CallbackLog extends Model
     protected $casts = [
         'query' => 'array',
         'headers' => 'array',
+        'payload' => 'array',
     ];
 
-    const STATUS_PENDING = 'pending';
-    const STATUS_SUCCESS = 'success';
-    const STATUS_FAILED = 'failed';
-    const STATUS_RETRYING = 'retrying';
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_SUCCESS = 'success';
+    public const STATUS_FAILED = 'failed';
+    public const STATUS_RETRYING = 'retrying';
+
+    /**
+     * Auto-convert array/object ke JSON sebelum simpan.
+     */
+
+    public function setAttribute($key, $value)
+    {
+        if (in_array($key, ['query', 'headers', 'payload']) && is_array($value)) {
+            $value = json_encode($value);
+        }
+
+        return parent::setAttribute($key, $value);
+    }
 }
