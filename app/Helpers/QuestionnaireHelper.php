@@ -134,63 +134,63 @@ class QuestionnaireHelper
         }
     }
 
-    public static function sendWhatsAppLink(string $phoneNumber, string $link, ?string $name = null): array
-    {
-        try {
-            $message = "Halo Bapak / Ibu, silakan mengisi Questionnaire Anda melalui link" . ($name ? " $name" : "") . ", silakan isi questionnaire Anda di sini. Terima Kasih:\n$link";
+    // public static function sendWhatsAppLink(string $phoneNumber, string $link, ?string $name = null): array
+    // {
+    //     try {
+    //         $message = "Halo Bapak / Ibu, silakan mengisi Questionnaire Anda melalui link" . ($name ? " $name" : "") . ", silakan isi questionnaire Anda di sini. Terima Kasih:\n$link";
 
-            $instanceId = config('services.ultramsg.instance_id');
-            $token = config('services.ultramsg.token');
+    //         $instanceId = config('services.ultramsg.instance_id');
+    //         $token = config('services.ultramsg.token');
 
-            $url = "https://api.ultramsg.com/{$instanceId}/messages/chat";
+    //         $url = "https://api.ultramsg.com/{$instanceId}/messages/chat";
 
-            $response = Http::asForm()->post($url, [
-                'token' => $token,
-                'to' => $phoneNumber,
-                'body' => $message,
-            ]);
+    //         $response = Http::asForm()->post($url, [
+    //             'token' => $token,
+    //             'to' => $phoneNumber,
+    //             'body' => $message,
+    //         ]);
 
-            $statusCode = $response->status();
-            $json = $response->json() ?? [];
+    //         $statusCode = $response->status();
+    //         $json = $response->json() ?? [];
 
-            if ($response->successful()) {
-                Log::info('✅ WhatsApp berhasil dikirim via UltraMsg', [
-                    'phone' => $phoneNumber,
-                    'message' => $message,
-                    'status' => $statusCode,
-                    'response' => $json
-                ]);
+    //         if ($response->successful()) {
+    //             Log::info('✅ WhatsApp berhasil dikirim via UltraMsg', [
+    //                 'phone' => $phoneNumber,
+    //                 'message' => $message,
+    //                 'status' => $statusCode,
+    //                 'response' => $json
+    //             ]);
 
-                return [
-                    'success' => true,
-                    'status' => $statusCode,
-                    'response' => $json,
-                ];
-            }
+    //             return [
+    //                 'success' => true,
+    //                 'status' => $statusCode,
+    //                 'response' => $json,
+    //             ];
+    //         }
 
-            Log::error('❌ Gagal kirim WhatsApp via UltraMsg', [
-                'phone' => $phoneNumber,
-                'message' => $message,
-                'status' => $statusCode,
-                'response' => $json
-            ]);
+    //         Log::error('❌ Gagal kirim WhatsApp via UltraMsg', [
+    //             'phone' => $phoneNumber,
+    //             'message' => $message,
+    //             'status' => $statusCode,
+    //             'response' => $json
+    //         ]);
 
-            return [
-                'success' => false,
-                'status' => $statusCode,
-                'response' => $json,
-            ];
-        } catch (\Throwable $e) {
-            Log::error('🚨 Exception UltraMsg', [
-                'phone' => $phoneNumber,
-                'link' => $link,
-                'error' => $e->getMessage(),
-            ]);
+    //         return [
+    //             'success' => false,
+    //             'status' => $statusCode,
+    //             'response' => $json,
+    //         ];
+    //     } catch (\Throwable $e) {
+    //         Log::error('🚨 Exception UltraMsg', [
+    //             'phone' => $phoneNumber,
+    //             'link' => $link,
+    //             'error' => $e->getMessage(),
+    //         ]);
 
-            return [
-                'success' => false,
-                'error' => $e->getMessage(),
-            ];
-        }
-    }
+    //         return [
+    //             'success' => false,
+    //             'error' => $e->getMessage(),
+    //         ];
+    //     }
+    // }
 }

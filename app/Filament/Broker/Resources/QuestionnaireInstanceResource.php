@@ -180,14 +180,13 @@ class QuestionnaireInstanceResource extends Resource
                             ->default('email')
                             ->required()
                             ->reactive()
-                            // Saat user ganti metode, clear field yang gak relevan supaya value lama gak tersimpan
                             ->afterStateUpdated(function ($state, Set $set) {
                                 if ($state === 'email') {
-                                    // kalau pindah ke email: kosongkan WA & recipient_name
+                                    // Reset WA-related fields
                                     $set('contact_number', null);
                                     $set('recipient_name', null);
-                                } else {
-                                    // kalau pindah ke whatsapp: kosongkan email field (keamanan/kejelasan)
+                                } elseif ($state === 'whatsapp') {
+                                    // Reset email field
                                     $set('email_to', null);
                                 }
                             })
@@ -200,31 +199,30 @@ class QuestionnaireInstanceResource extends Resource
                             ->default(fn() => config('mail.to.address') ?: env('COMO_DEFAULT_TO', 'dimas.hartanto@ciputralife.com'))
                             ->required(fn($get) => $get('delivery_method') === 'email')
                             ->hidden(fn($get) => $get('delivery_method') !== 'email')
-                            // hanya ikut tersimpan kalau delivery_method = email
                             ->dehydrated(fn($get) => $get('delivery_method') === 'email')
                             ->columnSpanFull(),
 
-                        TextInput::make('contact_number') // ganti dari contact_whatsapp ke contact_number
-                            ->label('Nomor WhatsApp (internasional, ex: 628123456789)')
+                        TextInput::make('contact_number')
+                            ->label('Nomor WhatsApp (format internasional, ex: 628123456789)')
                             ->placeholder('628123456789')
                             ->required(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->hidden(fn($get) => $get('delivery_method') !== 'whatsapp')
                             ->reactive()
                             ->dehydrateStateUsing(function ($state) {
-                                if ($state === null)
+                                if (blank($state)) {
                                     return null;
+                                }
                                 $s = preg_replace('/[^0-9]/', '', (string) $state);
                                 if (str_starts_with($s, '0')) {
                                     return '62' . substr($s, 1);
                                 }
-                                if (str_starts_with($s, '62')) {
-                                    return $s;
+                                if (!str_starts_with($s, '62')) {
+                                    return '62' . $s;
                                 }
                                 return $s;
                             })
                             ->dehydrated(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->columnSpanFull(),
-
 
                         TextInput::make('recipient_name')
                             ->label('Nama penerima (opsional)')
@@ -232,6 +230,7 @@ class QuestionnaireInstanceResource extends Resource
                             ->hidden(fn($get) => $get('delivery_method') !== 'whatsapp')
                             ->dehydrated(fn($get) => $get('delivery_method') === 'whatsapp')
                             ->columnSpanFull(),
+
 
                     ]),
                 ]),
