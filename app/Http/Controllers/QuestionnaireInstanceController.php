@@ -6,6 +6,7 @@ use App\Helpers\ResponseFormatter;
 use App\Http\Requests\CancelQuestionnaireRequest;
 use App\Http\Requests\SubmitAnswerRequest;
 use App\Http\Requests\SubmitQuestionnaireRequest;
+use App\Models\CallbackLog;
 use App\Models\QuestionnaireInstance;
 use App\Services\AnswerService;
 use App\Services\AuditLogger;
@@ -210,6 +211,7 @@ class QuestionnaireInstanceController extends Controller
             ];
 
             // 4) Kirim callback kalau instance & URL ada
+            // 4) Kirim callback kalau instance & URL ada
             if ($instance && $instance->callback_url) {
                 try {
                     $res = Http::withHeaders([
@@ -235,6 +237,21 @@ class QuestionnaireInstanceController extends Controller
                             ],
                             $request
                         );
+
+                        // 🔥 Simpan ke CallbackLog
+                        CallbackLog::create([
+                            'external_id' => $instance->external_id,
+                            'method' => 'POST',
+                            'path' => $instance->callback_url,
+                            'query' => request()->query(),
+                            'headers' => ['X-Callback-Secret' => config('app.callback_secret')],
+                            'payload' => $payload,
+                            'ip' => $request->ip(),
+                            'user_agent' => $request->userAgent(),
+                            'response_status' => $res->status(),
+                            'notes' => 'Callback berhasil dikirim',
+                            'status_flag' => CallbackLog::STATUS_SUCCESS,
+                        ]);
                     } else {
                         @$instance->update([
                             'delivery_status' => 'failed',
@@ -255,6 +272,21 @@ class QuestionnaireInstanceController extends Controller
                             ],
                             $request
                         );
+
+                        // 🔥 Simpan ke CallbackLog
+                        CallbackLog::create([
+                            'external_id' => $instance->external_id,
+                            'method' => 'POST',
+                            'path' => $instance->callback_url,
+                            'query' => request()->query(),
+                            'headers' => ['X-Callback-Secret' => config('app.callback_secret')],
+                            'payload' => $payload,
+                            'ip' => $request->ip(),
+                            'user_agent' => $request->userAgent(),
+                            'response_status' => $res->status(),
+                            'notes' => 'Callback gagal: ' . substr($res->body(), 0, 500),
+                            'status_flag' => CallbackLog::STATUS_FAILED,
+                        ]);
                     }
                 } catch (\Throwable $e) {
                     Log::error('Callback error: ' . $e->getMessage());
@@ -273,8 +305,24 @@ class QuestionnaireInstanceController extends Controller
                         ],
                         $request
                     );
+
+                    // 🔥 Simpan ke CallbackLog
+                    CallbackLog::create([
+                        'external_id' => $instance->external_id,
+                        'method' => 'POST',
+                        'path' => $instance->callback_url,
+                        'query' => request()->query(),
+                        'headers' => ['X-Callback-Secret' => config('app.callback_secret')],
+                        'payload' => $payload,
+                        'ip' => $request->ip(),
+                        'user_agent' => $request->userAgent(),
+                        'response_status' => null,
+                        'notes' => 'Exception: ' . $e->getMessage(),
+                        'status_flag' => CallbackLog::STATUS_FAILED,
+                    ]);
                 }
             }
+
 
             return response()->json([
                 'status' => 'success',
