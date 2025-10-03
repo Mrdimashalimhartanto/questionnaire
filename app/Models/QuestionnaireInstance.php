@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
 
 class QuestionnaireInstance extends Model
 {
@@ -41,6 +42,26 @@ class QuestionnaireInstance extends Model
         static::creating(function ($instance) {
             $instance->qnr_id = self::generateQnrId();
         });
+    }
+
+    protected static function booted()
+    {
+        // generate qnr_id otomatis saat create
+        static::creating(function ($instance) {
+            $instance->qnr_id = self::generateQnrId();
+        });
+
+        // auto-update expired saat record diambil
+        static::retrieved(function ($instance) {
+            try {
+                $instance->checkAndExpire();
+            } catch (\Throwable $e) {
+                Log::error("Failed auto-expire instance: " . $e->getMessage(), [
+                    'qnr_id' => $instance->qnr_id ?? null,
+                ]);
+            }
+        });
+
     }
 
     public static function generateQnrId(): string
@@ -92,11 +113,18 @@ class QuestionnaireInstance extends Model
     }
 
     // ✅ update expired otomatis
+    /**
+     * Update status → expired jika sudah lewat expired_at
+     */
     public function checkAndExpire(): void
     {
         if ($this->status !== 'expired' && $this->isExpired()) {
             $this->status = 'expired';
-            $this->saveQuietly(); // save tanpa trigger event besar2an
+            $this->saveQuietly(); // update tanpa event besar2an
+            Log::info("QuestionnaireInstance auto-expired", [
+                'qnr_id' => $this->qnr_id,
+                'expired_at' => $this->expired_at,
+            ]);
         }
     }
 }

@@ -142,8 +142,15 @@ class QuestionnaireInstanceController extends Controller
                 $instance = QuestionnaireInstance::where('qnr_id', $qnrIdFromRequest)->first();
             }
 
-            // Jika instance ada dan sudah expired -> log & blokir submit (sebelum menyimpan)
+            // Jika instance ada dan sudah expired -> update status + blokir submit
             if ($instance && $instance->expired_at && now()->greaterThan($instance->expired_at)) {
+                if ($instance->status !== 'expired') {
+                    $instance->update([
+                        'status' => 'expired',
+                        'expired_reason' => 'auto_marked_on_submit',
+                    ]);
+                }
+
                 AuditLogger::log(
                     $qnrIdFromRequest ?? ($request->input('qnr_id') ?? 'unknown'),
                     'submit',
@@ -167,13 +174,13 @@ class QuestionnaireInstanceController extends Controller
             // 1) Simpan jawaban (service submit)
             $answer = $service->submit($request->validated());
 
-            // 2) Ambil instance by qnr_id (service mungkin return qnr_id)
+            // 2) Ambil instance by qnr_id (kalau belum ada)
             $qnrId = data_get($answer, 'qnr_id', $qnrIdFromRequest ?? $request->input('qnr_id'));
             if (!$instance) {
                 $instance = QuestionnaireInstance::where('qnr_id', $qnrId)->first();
             }
 
-            // Log: submit allowed (sukses menyimpan jawaban)
+            // Log: submit allowed
             AuditLogger::log(
                 $qnrId ?? ($request->input('qnr_id') ?? 'unknown'),
                 'submit',
@@ -215,7 +222,6 @@ class QuestionnaireInstanceController extends Controller
                     if ($res->successful()) {
                         @$instance->update(['delivery_status' => 'sent', 'delivered_at' => now()]);
 
-                        // Log callback success
                         AuditLogger::log(
                             $qnrId,
                             'callback',
@@ -236,7 +242,6 @@ class QuestionnaireInstanceController extends Controller
                         ]);
                         Log::error('Callback failed: ' . $res->status() . ' | ' . $res->body());
 
-                        // Log callback failure
                         AuditLogger::log(
                             $qnrId,
                             'callback',
@@ -255,7 +260,6 @@ class QuestionnaireInstanceController extends Controller
                     Log::error('Callback error: ' . $e->getMessage());
                     @$instance->update(['delivery_status' => 'failed', 'delivery_last_error' => $e->getMessage()]);
 
-                    // Log callback exception
                     AuditLogger::log(
                         $qnrId,
                         'callback',
@@ -279,7 +283,6 @@ class QuestionnaireInstanceController extends Controller
             ], 201);
 
         } catch (ValidationException $e) {
-            // Log validation error attempt
             AuditLogger::log(
                 $request->input('qnr_id') ?? ($qnrIdFromRequest ?? 'unknown'),
                 'submit',
@@ -301,7 +304,6 @@ class QuestionnaireInstanceController extends Controller
             ], $e->status ?? 422);
 
         } catch (\Exception $e) {
-            // Log general exception
             AuditLogger::log(
                 $request->input('qnr_id') ?? ($qnrIdFromRequest ?? 'unknown'),
                 'submit',
@@ -322,6 +324,7 @@ class QuestionnaireInstanceController extends Controller
             ], $e->getCode() >= 100 && $e->getCode() < 600 ? $e->getCode() : 500);
         }
     }
+
 
 
 
