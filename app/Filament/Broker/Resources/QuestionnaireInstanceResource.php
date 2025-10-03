@@ -101,8 +101,8 @@ class QuestionnaireInstanceResource extends Resource
                         // Callback URL (validated)
                         TextInput::make('callback_url')
                             ->label('Callback URL')
-                            ->default('https://backend-facinsurance.ciputralife.com/api/callback/receive')
-                            ->placeholder('https://backend-facinsurance.ciputralife.com/api/callback/receive')
+                            ->default('https://backend-facinsurance.ciputralife.com/api/v1/callback/receive')
+                            ->placeholder('https://backend-facinsurance.ciputralife.com/api/v1/callback/receive')
                             ->helperText('Endpoint yang akan menerima callback event (harus HTTPS).')
                             ->rules(['required', 'url'])
                             ->afterStateUpdated(function ($state) {
