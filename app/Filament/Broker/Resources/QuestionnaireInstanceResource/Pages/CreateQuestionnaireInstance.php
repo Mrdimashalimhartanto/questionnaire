@@ -3,6 +3,7 @@
 namespace App\Filament\Broker\Resources\QuestionnaireInstanceResource\Pages;
 
 use App\Filament\Broker\Resources\QuestionnaireInstanceResource;
+use App\Jobs\SendWhatsappJob;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,7 @@ use App\Services\BrokerQuestionnaireCreateService;
 // ambil kembali record setelah dibuat
 use App\Models\QuestionnaireInstance;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Log;
 
 class CreateQuestionnaireInstance extends CreateRecord
 {
@@ -55,5 +57,24 @@ class CreateQuestionnaireInstance extends CreateRecord
     protected function getRedirectUrl(): string
     {
         return static::getResource()::getUrl('create');
+    }
+
+    protected function afterCreate()
+    {
+        $record = $this->record;
+        $data = $this->form->getState();
+
+        // Pastikan kita punya link questionnaire (misal generated URL)
+        $data['questionnaire_link'] = $record->brokerQuestionnaire?->questionnaire_url ?? null;
+
+        // Dispatch job WhatsApp jika delivery_method = whatsapp
+        if (($data['delivery_method'] ?? null) === 'whatsapp') {
+            SendWhatsappJob::dispatch($data);
+            Log::info('SendWhatsappJob dispatched', [
+                'to' => $data['contact_number'] ?? null,
+                'name' => $data['recipient_name'] ?? null,
+                'questionnaire_link' => $data['questionnaire_link'] ?? null,
+            ]);
+        }
     }
 }
