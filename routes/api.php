@@ -58,6 +58,8 @@ Route::prefix('v1')->group(function () {
     Route::get('questionnaire-templates/{idOrCode}', [QuestionnaireTemplateController::class, 'show']);
 
 
-    Route::match(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], 'callback/receive', [CallbackController::class, 'receive'])->name('callback.receive');
+    // callback 
+    Route::post('/callback/receive', [CallbackController::class, 'receive'])
+        ->name('callback.receive');
     Route::post('ocr/ktp', [KtpOcrGeminiController::class, 'extract']);
 });
