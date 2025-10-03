@@ -2,11 +2,11 @@
 
 use App\Http\Controllers\API\BrokerApiController;
 use App\Http\Controllers\API\BrokerController;
-use App\Http\Controllers\API\KtpOcrController;
+use App\Http\Controllers\API\CallbackController;
 use App\Http\Controllers\API\KtpOcrGeminiController;
 use App\Http\Controllers\API\QuestionnaireAnswerController;
 use App\Http\Controllers\API\QuestionnaireTemplateController;
-use App\Http\Controllers\CallbackController;
+// use App\Http\Controllers\CallbackController;
 use App\Http\Controllers\PDFGeneratorController;
 use App\Http\Controllers\QuestionnaireInstanceController;
 use Illuminate\Support\Facades\Route;
@@ -44,22 +44,21 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::post('register/broker', [BrokerController::class, 'registerBroker']);
+
     Route::get('generator/pdf/download/{qnr_id}', [PDFGeneratorController::class, 'downloadPDF']);
+
     Route::middleware('auth.basic')->group(function (): void {
         Route::controller(PDFGeneratorController::class)->group(function (): void {
             Route::post('generator/pdf', 'generatePDF');
         });
-        Route::controller(KtpOcrController::class)->group(function (): void {
-            Route::post('ocr/ktp', 'upload');
-        });
     });
+    
     Route::get('questionnaire-templates/by-code/{template_id}', [QuestionnaireTemplateController::class, 'showByCode']);
     Route::get('questionnaire-templates', [QuestionnaireTemplateController::class, 'index']);
     Route::get('questionnaire-templates/{idOrCode}', [QuestionnaireTemplateController::class, 'show']);
 
 
     // callback 
-    Route::post('/callback/receive', [CallbackController::class, 'receive'])
-        ->name('callback.receive');
+    Route::post('callback/receive', [CallbackController::class, 'receive']);
     Route::post('ocr/ktp', [KtpOcrGeminiController::class, 'extract']);
 });
