@@ -295,6 +295,7 @@ class QuestionnaireInstanceResource extends Resource
             ->filters([
                 SelectFilter::make('status')->options([
                     'pending' => 'Pending',
+                    'answered' => 'Answered',
                     // 'active' => 'Active',
                     // 'cancel' => 'Cancel',
                     'expired' => 'Expired',
