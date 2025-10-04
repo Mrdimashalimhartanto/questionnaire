@@ -29,17 +29,17 @@ Route::prefix('v1')->group(function () {
     // PUBLIC: Customer / Frontend
     // --------------------------------------
     Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
-        Route::get('questionnaire-instances/{qnr_id}', 'getQuestionnaireId')->name('api.questionnaire.get');
-        Route::post('create-answers', 'submitQuestionnaire')->name('api.questionnaire.submit');
+        Route::get('questionnaire-instances/{qnr_id}', 'getQuestionnaireId');
+        Route::post('create-answers', 'submitQuestionnaire');
     });
 
-    Route::post('register/broker', [BrokerController::class, 'registerBroker'])->name('api.broker.register');
+    Route::post('register/broker', [BrokerController::class, 'registerBroker']);
 
-    Route::get('questionnaire-templates', [QuestionnaireTemplateController::class, 'index'])->name('api.templates.index');
-    Route::get('questionnaire-templates/by-code/{template_id}', [QuestionnaireTemplateController::class, 'showByCode'])->name('api.templates.by_code');
-    Route::get('questionnaire-templates/{idOrCode}', [QuestionnaireTemplateController::class, 'show'])->name('api.templates.show');
+    Route::get('questionnaire-templates', [QuestionnaireTemplateController::class, 'index']);
+    Route::get('questionnaire-templates/by-code/{template_id}', [QuestionnaireTemplateController::class, 'showByCode']);
+    Route::get('questionnaire-templates/{idOrCode}', [QuestionnaireTemplateController::class, 'show']);
 
-    Route::get('generator/pdf/download/{qnr_id}', [PDFGeneratorController::class, 'downloadPDF'])->name('api.pdf.download');
+    Route::get('generator/pdf/download/{qnr_id}', [PDFGeneratorController::class, 'downloadPDF']);
 
     // --------------------------------------
     // BROKER: authenticated by API key + secret
@@ -48,16 +48,16 @@ Route::prefix('v1')->group(function () {
 
         // Broker API
         Route::controller(BrokerApiController::class)->group(function (): void {
-            Route::post('questionnaire/create', 'brokerCreateTemplate')->name('api.broker.create_questionnaire');
-            Route::get('broker/questionnaire-broker', 'listQuestionnaireByBroker')->name('api.broker.list_questionnaire');
-            Route::get('broker/list', 'listbroker')->name('api.broker.list');
+            Route::post('questionnaire/create', 'brokerCreateTemplate');
+            Route::get('broker/questionnaire-broker', 'listQuestionnaireByBroker');
+            Route::get('broker/list', 'listbroker');
         });
 
         // Questionnaire Instance API
         Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
-            Route::post('cancel-questionnaire/cancel/{qnr_id}', 'cancel')->name('api.broker.cancel_questionnaire');
-            Route::get('status-questionnaire/status/{qnr_id}', 'getStatus')->name('api.broker.status_questionnaire');
-            Route::get('questionnaire-answer/search/{qnr_id}', [QuestionnaireAnswerController::class, 'getByQnrId'])->name('api.broker.answers');
+            Route::post('cancel-questionnaire/cancel/{qnr_id}', 'cancel');
+            Route::get('status-questionnaire/status/{qnr_id}', 'getStatus');
+            Route::get('questionnaire-answer/search/{qnr_id}', [QuestionnaireAnswerController::class, 'getByQnrId']);
         });
     });
 
@@ -66,7 +66,7 @@ Route::prefix('v1')->group(function () {
     // --------------------------------------
     Route::middleware('auth.basic')->group(function (): void {
         Route::controller(PDFGeneratorController::class)->group(function (): void {
-            Route::post('generator/pdf', 'generatePDF')->name('api.pdf.generate');
+            Route::post('generator/pdf', 'generatePDF');
         });
     });
 
@@ -74,12 +74,12 @@ Route::prefix('v1')->group(function () {
     // CALLBACKS: menerima callback dari sistem eksternal
     // --------------------------------------
     Route::controller(CallbackController::class)->group(function (): void {
-        Route::post('callback/receive', 'receive')->name('api.callback.receive');
+        Route::post('callback/receive', 'receive');
     });
 
     // --------------------------------------
     // OCR: KTP extraction
     // --------------------------------------
-    Route::post('ocr/ktp', [KtpOcrGeminiController::class, 'extract'])->name('api.ocr.ktp');
+    Route::post('ocr/ktp', [KtpOcrGeminiController::class, 'extract']);
 
 });
