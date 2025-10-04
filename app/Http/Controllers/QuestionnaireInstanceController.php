@@ -418,15 +418,62 @@ class QuestionnaireInstanceController extends Controller
     public function getQuestionnaireId(string $qnr_id, QuestionnaireInstanceService $service)
     {
         try {
+            // Ambil data via service
             $data = $service->getByQnrId($qnr_id);
 
-            // Pastikan model memiliki atribut expired_at
+            if (!$data) {
+                AuditLogger::log(
+                    $qnr_id,
+                    'access',
+                    [
+                        'status' => 'blocked',
+                        'reason' => 'not_found',
+                        'user_id' => auth()->id(),
+                        'payload' => ['qnr_id' => $qnr_id],
+                        'route' => request()->path(),
+                    ],
+                    request()
+                );
+
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Instance tidak ditemukan.',
+                ], 404);
+            }
+
+            // Normalisasi field
+            $isAnswered = is_array($data) ? ($data['is_answered'] ?? false) : ($data->is_answered ?? false);
             $expiredAtValue = is_array($data) ? ($data['expired_at'] ?? null) : ($data->expired_at ?? null);
+
+            // Jika sudah dijawab
+            if ($isAnswered) {
+                AuditLogger::log(
+                    $qnr_id,
+                    'access',
+                    [
+                        'status' => 'blocked',
+                        'reason' => 'already_answered',
+                        'user_id' => auth()->id(),
+                        'broker_id' => request()->header('X-Broker-Id') ?? null,
+                        'payload' => ['is_answered' => true],
+                        'route' => request()->path(),
+                    ],
+                    request()
+                );
+
+                $safeData = $this->prepareQuestionnairePayload($data);
+
+                return response()->json([
+                    'status' => 'answered',
+                    'message' => 'Questionnaire already answered.',
+                    'data' => $safeData,
+                ], 200);
+            }
+
+            // Jika expired
             if (!empty($expiredAtValue)) {
                 $expiredAt = Carbon::parse($expiredAtValue);
-
                 if (Carbon::now()->greaterThan($expiredAt)) {
-                    // Audit: blocked karena expired
                     AuditLogger::log(
                         $qnr_id,
                         'access',
@@ -441,18 +488,18 @@ class QuestionnaireInstanceController extends Controller
                         request()
                     );
 
-                    // ✅ balikin 200 supaya frontend bisa handle normal
+                    $safeData = $this->prepareQuestionnairePayload($data);
+
                     return response()->json([
                         'status' => 'expired',
                         'message' => 'Kuesioner sudah kadaluarsa.',
                         'expired_at' => $expiredAt->toDateTimeString(),
-                        'data' => $data, // optional
-                    ], 200);
+                        'data' => $safeData,
+                    ], 410); // gunakan 410 supaya frontend tahu expired
                 }
-
             }
 
-            // Audit: allowed access (instance loaded)
+            // Jika masih aktif
             AuditLogger::log(
                 $qnr_id,
                 'access',
@@ -466,12 +513,13 @@ class QuestionnaireInstanceController extends Controller
                 request()
             );
 
+            $safeData = $this->prepareQuestionnairePayload($data);
+
             return ResponseFormatter::success(
-                data: $data,
+                data: $safeData,
                 message: 'Instance loaded'
             );
         } catch (ModelNotFoundException $e) {
-            // Audit: not found
             AuditLogger::log(
                 $qnr_id,
                 'access',
@@ -490,7 +538,12 @@ class QuestionnaireInstanceController extends Controller
                 'message' => 'Instance tidak ditemukan.',
             ], 404);
         } catch (\Exception $e) {
-            // Audit: exception
+            Log::error('Questionnaire getQuestionnaireId exception', [
+                'qnr_id' => $qnr_id,
+                'exception_message' => $e->getMessage(),
+                'exception_trace' => $e->getTraceAsString(),
+            ]);
+
             AuditLogger::log(
                 $qnr_id,
                 'access',
@@ -506,10 +559,35 @@ class QuestionnaireInstanceController extends Controller
 
             return response()->json([
                 'status' => 'error',
-                'message' => $e->getMessage(),
-            ], $e->getCode() ?: 500);
+                'message' => 'Internal server error.',
+            ], 500);
         }
     }
+
+    /**
+     * Helper untuk bikin payload aman
+     */
+    private function prepareQuestionnairePayload($data)
+    {
+        $payload = is_array($data) ? $data : $data->toArray();
+
+        // decode questionnaire_json kalau masih string
+        if (isset($payload['questionnaire_json']) && is_string($payload['questionnaire_json'])) {
+            try {
+                $decoded = json_decode($payload['questionnaire_json'], true);
+                $payload['questionnaire_json'] = $decoded === null ? null : $decoded;
+            } catch (\Throwable $t) {
+                \Log::warning('Failed to json_decode questionnaire_json', [
+                    'qnr_id' => $payload['qnr_id'] ?? null,
+                    'error' => $t->getMessage(),
+                ]);
+                $payload['questionnaire_json'] = null;
+            }
+        }
+
+        return $payload;
+    }
+
 
 
 
