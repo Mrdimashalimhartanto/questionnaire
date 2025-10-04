@@ -276,6 +276,7 @@ class QuestionnaireInstanceResource extends Resource
                     ->placeholder('-'),
                 TextColumn::make('status')
                     ->label('Status')
+                    ->getStateUsing(fn (QuestionnaireInstance $record) => $record->status)
                     ->badge()
                     ->colors([
                         'success' => 'answered',

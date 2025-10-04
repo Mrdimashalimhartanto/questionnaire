@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
 class QuestionnaireInstance extends Model
@@ -126,5 +127,24 @@ class QuestionnaireInstance extends Model
                 'expired_at' => $this->expired_at,
             ]);
         }
+    }
+
+    /**
+     * Compute status dynamically:
+     * - answered   => user sudah jawab
+     * - expired    => belum dijawab dan expired_at < now
+     * - active     => belum dijawab dan belum expired
+     */
+    public function getStatusAttribute()
+    {
+        if ($this->is_answered) {
+            return 'answered';
+        }
+
+        if ($this->expired_at instanceof Carbon && $this->expired_at->isPast()) {
+            return 'expired';
+        }
+
+        return 'pending'; // default kalau masih aktif & belum dijawab
     }
 }
