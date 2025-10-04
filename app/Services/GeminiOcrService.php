@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use GuzzleHttp\Client;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
 
 class GeminiOcrService
@@ -65,24 +64,6 @@ Schema yang WAJIB dikembalikan persis:
   "kewarganegaraan": string|null,
   "berlaku_hingga": string|null
 }
-
-Pastikan pemetaan label umum KTP Indonesia:
-- "NIK" -> nik
-- "Nama" -> nama
-- "Tempat/Tgl Lahir" -> tempat_lahir & tanggal_lahir
-- "Jenis Kelamin" -> jenis_kelamin
-- "Gol. Darah" -> gol_darah
-- "Alamat" -> alamat
-- "RT/RW" -> rt & rw
-- "Kel/Desa" / "Kelurahan" -> kelurahan
-- "Kecamatan" -> kecamatan
-- "Agama" -> agama
-- "Status Perkawinan" -> status_perkawinan
-- "Pekerjaan" -> pekerjaan
-- "Kewarganegaraan" -> kewarganegaraan
-- "Berlaku Hingga" -> berlaku_hingga (bisa "SEUMUR HIDUP" -> gunakan string "SEUMUR HIDUP")
-
-Kembalikan hanya JSON yang valid.
 PROMPT;
 
     $payload = [
@@ -105,10 +86,8 @@ PROMPT;
         'topP' => 0.1,
         'topK' => 1,
         'maxOutputTokens' => 2048,
-        // Minta langsung JSON murni:
-        'response_mime_type' => 'application/json',
+        // ❌ JANGAN pakai response_mime_type di sini
       ],
-      // Safety default (opsional)
     ];
 
     $res = $this->http->post($url, [
@@ -128,10 +107,9 @@ PROMPT;
       return [];
     }
 
-    // Response MIME JSON biasanya sudah JSON string
-    // Namun tetap guard bila text mengandung backticks/formatting.
+    // Bersihkan jika ada formatting
     $clean = trim($text);
-    $clean = preg_replace('/^```json\s*|\s*```$/', '', $clean); // buang fence kalau ada
+    $clean = preg_replace('/^```json\s*|\s*```$/', '', $clean);
 
     $data = json_decode($clean, true);
     return is_array($data) ? $data : [];
@@ -142,10 +120,8 @@ PROMPT;
   {
     if ($s === null)
       return null;
-    // Normalisasi: ganti O->0, l->1, I->1, B->8, S->5 (hati-hati)
     $map = ['O' => '0', 'o' => '0', 'I' => '1', 'l' => '1', 'B' => '8', 'S' => '5'];
     $s2 = strtr($s, $map);
-    // Ambil hanya digit
     $digits = preg_replace('/\D+/', '', $s2 ?? '');
     return $digits === '' ? null : $digits;
   }
@@ -153,16 +129,13 @@ PROMPT;
   public static function fixNik(?string $nik): ?string
   {
     $d = self::fixDigits($nik);
-    if ($d && strlen($d) === 16)
-      return $d;
-    return $d ?: null;
+    return ($d && strlen($d) === 16) ? $d : ($d ?: null);
   }
 
   public static function parseRtRw(?string $rt, ?string $rw, ?string $alamatLine = null): array
   {
     $rtn = [$rt, $rw];
     if ((!$rt || !$rw) && $alamatLine) {
-      // Coba cari pola "RT/RW 001/002" atau "RT 001 RW 002"
       if (preg_match('/RT\/?RW\s*([0-9OIl]{1,3})\s*\/\s*([0-9OIl]{1,3})/i', $alamatLine, $m)) {
         $rtn = [self::fixDigits($m[1]), self::fixDigits($m[2])];
       } elseif (preg_match('/RT\s*([0-9OIl]{1,3})\D+RW\s*([0-9OIl]{1,3})/i', $alamatLine, $m)) {
@@ -177,11 +150,9 @@ PROMPT;
     if (!$s)
       return null;
     $s = trim($s);
-    // handle "SEUMUR HIDUP"
     if (stripos($s, 'SEUMUR') !== false)
       return 'SEUMUR HIDUP';
 
-    // Terima format umum: dd-mm-yyyy, dd/mm/yyyy, d mmm yyyy, etc.
     try {
       $dt = \Carbon\Carbon::parse($s);
       return $dt->format('Y-m-d');
