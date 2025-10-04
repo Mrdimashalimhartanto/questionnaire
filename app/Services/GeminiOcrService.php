@@ -34,6 +34,7 @@ class GeminiOcrService
   {
     $url = "{$this->endpoint}/{$this->model}:generateContent?key={$this->apiKey}";
 
+    // Prompt instruksi ketat + schema
     $instruction = <<<PROMPT
 Anda adalah engine OCR yang mengekstrak data dari KTP Indonesia.
 Aturan penting:
@@ -64,6 +65,24 @@ Schema yang WAJIB dikembalikan persis:
   "kewarganegaraan": string|null,
   "berlaku_hingga": string|null
 }
+
+Pastikan pemetaan label umum KTP Indonesia:
+- "NIK" -> nik
+- "Nama" -> nama
+- "Tempat/Tgl Lahir" -> tempat_lahir & tanggal_lahir
+- "Jenis Kelamin" -> jenis_kelamin
+- "Gol. Darah" -> gol_darah
+- "Alamat" -> alamat
+- "RT/RW" -> rt & rw
+- "Kel/Desa" / "Kelurahan" -> kelurahan
+- "Kecamatan" -> kecamatan
+- "Agama" -> agama
+- "Status Perkawinan" -> status_perkawinan
+- "Pekerjaan" -> pekerjaan
+- "Kewarganegaraan" -> kewarganegaraan
+- "Berlaku Hingga" -> berlaku_hingga (bisa "SEUMUR HIDUP" -> gunakan string "SEUMUR HIDUP")
+
+Kembalikan hanya JSON yang valid.
 PROMPT;
 
     $payload = [
@@ -86,8 +105,10 @@ PROMPT;
         'topP' => 0.1,
         'topK' => 1,
         'maxOutputTokens' => 2048,
-        // ❌ jangan pakai "response_mime_type" disini
+        // Minta langsung JSON murni:
+        'response_mime_type' => 'application/json',
       ],
+      // Safety default (opsional)
     ];
 
     $res = $this->http->post($url, [
@@ -99,6 +120,7 @@ PROMPT;
 
     $json = json_decode((string) $res->getBody(), true);
 
+    // Ambil teks JSON dari kandidat pertama
     $text = data_get($json, 'candidates.0.content.parts.0.text');
 
     if (!is_string($text) || trim($text) === '') {
@@ -106,13 +128,14 @@ PROMPT;
       return [];
     }
 
+    // Response MIME JSON biasanya sudah JSON string
+    // Namun tetap guard bila text mengandung backticks/formatting.
     $clean = trim($text);
-    $clean = preg_replace('/^```json\s*|\s*```$/', '', $clean);
+    $clean = preg_replace('/^```json\s*|\s*```$/', '', $clean); // buang fence kalau ada
 
     $data = json_decode($clean, true);
     return is_array($data) ? $data : [];
   }
-
 
   /** Utility */
   public static function fixDigits(?string $s): ?string
