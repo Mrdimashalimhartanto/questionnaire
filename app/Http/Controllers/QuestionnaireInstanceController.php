@@ -441,15 +441,15 @@ class QuestionnaireInstanceController extends Controller
                         request()
                     );
 
-                    // Kuesioner sudah kadaluarsa — kembalikan 410 dan info kedaluwarsa
+                    // ✅ balikin 200 supaya frontend bisa handle normal
                     return response()->json([
-                        'status' => 'error',
+                        'status' => 'expired',
                         'message' => 'Kuesioner sudah kadaluarsa.',
-                        'code' => 'questionnaire_expired',
                         'expired_at' => $expiredAt->toDateTimeString(),
-                        'data' => $data, // opsional: tetap kirim data jika mau ditampilkan
-                    ], 410);
+                        'data' => $data, // optional
+                    ], 200);
                 }
+
             }
 
             // Audit: allowed access (instance loaded)
