@@ -419,14 +419,16 @@ class QuestionnaireInstanceController extends Controller
     public function getQuestionnaireId(string $qnr_id, QuestionnaireInstanceService $service)
     {
         try {
-            // Ambil data dari service — bungkus try agar exception dari service ter-capture lebih baik
+            // ============================================
+            // 1️⃣ Ambil data questionnaire dari service
+            // ============================================
             try {
                 $data = $service->getByQnrId($qnr_id);
             } catch (\Throwable $svcEx) {
-                Log::error('Questionnaire service getByQnrId failed', [
+                Log::error('❌ Service getByQnrId failed', [
                     'qnr_id' => $qnr_id,
-                    'service_exception_message' => $svcEx->getMessage(),
-                    'service_exception_trace' => $svcEx->getTraceAsString(),
+                    'error' => $svcEx->getMessage(),
+                    'trace' => $svcEx->getTraceAsString(),
                 ]);
 
                 AuditLogger::log(
@@ -435,20 +437,21 @@ class QuestionnaireInstanceController extends Controller
                     [
                         'status' => 'blocked',
                         'reason' => 'service_exception',
-                        'user_id' => auth()->id(),
                         'payload' => ['exception' => $svcEx->getMessage()],
                         'route' => request()->path(),
                     ],
                     request()
                 );
 
-                // Kembalikan error generik supaya frontend nggak crash membaca body unexpected
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Internal service error.',
                 ], 500);
             }
 
+            // ============================================
+            // 2️⃣ Cek jika instance tidak ditemukan
+            // ============================================
             if (!$data) {
                 AuditLogger::log(
                     $qnr_id,
@@ -456,7 +459,6 @@ class QuestionnaireInstanceController extends Controller
                     [
                         'status' => 'blocked',
                         'reason' => 'not_found',
-                        'user_id' => auth()->id(),
                         'payload' => ['qnr_id' => $qnr_id],
                         'route' => request()->path(),
                     ],
@@ -465,24 +467,27 @@ class QuestionnaireInstanceController extends Controller
 
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Instance tidak ditemukan.',
+                    'message' => 'Questionnaire tidak ditemukan.',
                 ], 404);
             }
 
-            // Normalisasi values dari array OR model
+            // ============================================
+            // 3️⃣ Normalisasi nilai
+            // ============================================
             $isAnswered = false;
             $expiredAtValue = null;
 
             if (is_array($data)) {
                 $isAnswered = Arr::get($data, 'is_answered', false);
-                $expiredAtValue = Arr::get($data, 'expired_at', Arr::get($data, 'expires_at', null));
+                $expiredAtValue = Arr::get($data, 'expired_at', Arr::get($data, 'expires_at'));
             } else {
-                // Model
                 $isAnswered = $data->is_answered ?? false;
-                $expiredAtValue = $data->expired_at ?? ($data->expires_at ?? null);
+                $expiredAtValue = $data->expired_at ?? $data->expires_at ?? null;
             }
 
-            // CASE: already answered
+            // ============================================
+            // 4️⃣ CASE: Sudah dijawab
+            // ============================================
             if ($isAnswered) {
                 AuditLogger::log(
                     $qnr_id,
@@ -490,8 +495,6 @@ class QuestionnaireInstanceController extends Controller
                     [
                         'status' => 'blocked',
                         'reason' => 'already_answered',
-                        'user_id' => auth()->id(),
-                        'broker_id' => request()->header('X-Broker-Id') ?? null,
                         'payload' => ['is_answered' => true],
                         'route' => request()->path(),
                     ],
@@ -502,67 +505,70 @@ class QuestionnaireInstanceController extends Controller
 
                 return response()->json([
                     'status' => 'answered',
-                    'message' => 'Questionnaire already answered.',
+                    'message' => 'Questionnaire sudah dijawab.',
                     'data' => $safeData,
                 ], 200);
             }
 
-            // CASE: expired — only parse when expiredAtValue is string/int/DateTime-compatible
+            // ============================================
+            // 5️⃣ CASE: Kadaluarsa
+            // ============================================
             if (!empty($expiredAtValue)) {
                 try {
-                    // yang aman: kalau udah Carbon/DateTime, langsung pakai; kalau string/number parse; jika array/object -> skip
                     if ($expiredAtValue instanceof \DateTime) {
                         $expiredAt = Carbon::instance($expiredAtValue);
                     } elseif (is_string($expiredAtValue) || is_numeric($expiredAtValue)) {
                         $expiredAt = Carbon::parse($expiredAtValue);
                     } else {
-                        // unknown type: skip expired check
                         $expiredAt = null;
                     }
 
-                    if ($expiredAt instanceof Carbon && Carbon::now()->greaterThan($expiredAt)) {
+                    if ($expiredAt && Carbon::now()->greaterThan($expiredAt)) {
                         AuditLogger::log(
                             $qnr_id,
                             'access',
                             [
                                 'status' => 'blocked',
                                 'reason' => 'expired',
-                                'user_id' => auth()->id(),
-                                'broker_id' => request()->header('X-Broker-Id') ?? null,
                                 'payload' => ['expired_at' => $expiredAt->toDateTimeString()],
                                 'route' => request()->path(),
                             ],
                             request()
                         );
 
+                        // Update status di DB biar sinkron
+                        if (method_exists($service, 'markAsExpired')) {
+                            $service->markAsExpired($qnr_id);
+                        }
+
                         $safeData = $this->prepareQuestionnairePayloadSafe($data, $qnr_id);
 
                         return response()->json([
                             'status' => 'expired',
-                            'message' => 'Kuesioner sudah kadaluarsa.',
+                            'message' => 'Questionnaire sudah kadaluarsa.',
                             'expired_at' => $expiredAt->toDateTimeString(),
                             'data' => $safeData,
                         ], 410);
                     }
                 } catch (\Throwable $dtEx) {
-                    // Jangan biarkan parse date melempar 500 — log saja dan lanjut ke flow normal
-                    Log::warning('Failed to parse expired_at value', [
+                    Log::warning('⚠️ Gagal parse expired_at value', [
                         'qnr_id' => $qnr_id,
-                        'expired_at_value' => $expiredAtValue,
+                        'value' => $expiredAtValue,
                         'error' => $dtEx->getMessage(),
                     ]);
                 }
             }
 
-            // CASE: allowed (active)
+            // ============================================
+            // 6️⃣ CASE: Masih aktif
+            // ============================================
             AuditLogger::log(
                 $qnr_id,
                 'access',
                 [
                     'status' => 'allowed',
-                    'user_id' => auth()->id(),
-                    'broker_id' => request()->header('X-Broker-Id') ?? null,
-                    'payload' => ['summary' => is_array($data) ? 'array' : 'model_loaded'],
+                    'reason' => 'active',
+                    'payload' => ['summary' => is_array($data) ? 'array' : 'model'],
                     'route' => request()->path(),
                 ],
                 request()
@@ -570,10 +576,12 @@ class QuestionnaireInstanceController extends Controller
 
             $safeData = $this->prepareQuestionnairePayloadSafe($data, $qnr_id);
 
-            return ResponseFormatter::success(
-                data: $safeData,
-                message: 'Instance loaded'
-            );
+            return response()->json([
+                'status' => 'active',
+                'message' => 'Questionnaire masih aktif dan dapat diisi.',
+                'data' => $safeData,
+            ], 200);
+
         } catch (ModelNotFoundException $e) {
             AuditLogger::log(
                 $qnr_id,
@@ -581,7 +589,6 @@ class QuestionnaireInstanceController extends Controller
                 [
                     'status' => 'blocked',
                     'reason' => 'not_found',
-                    'user_id' => auth()->id(),
                     'payload' => ['qnr_id' => $qnr_id],
                     'route' => request()->path(),
                 ],
@@ -593,8 +600,7 @@ class QuestionnaireInstanceController extends Controller
                 'message' => 'Instance tidak ditemukan.',
             ], 404);
         } catch (\Throwable $e) {
-            // LOG full trace supaya gampang debugging
-            Log::error('Questionnaire getQuestionnaireId unexpected exception', [
+            Log::error('🔥 Unexpected exception getQuestionnaireId', [
                 'qnr_id' => $qnr_id,
                 'message' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
@@ -606,7 +612,6 @@ class QuestionnaireInstanceController extends Controller
                 [
                     'status' => 'blocked',
                     'reason' => 'exception',
-                    'user_id' => auth()->id(),
                     'payload' => ['exception' => $e->getMessage()],
                     'route' => request()->path(),
                 ],
@@ -619,6 +624,7 @@ class QuestionnaireInstanceController extends Controller
             ], 500);
         }
     }
+
 
     /**
      * Safe payload helper: convert model->array if model, decode questionnaire_json safely,
@@ -686,7 +692,7 @@ class QuestionnaireInstanceController extends Controller
                 $decoded = json_decode($payload['questionnaire_json'], true);
                 $payload['questionnaire_json'] = $decoded === null ? null : $decoded;
             } catch (\Throwable $t) {
-                \Log::warning('Failed to json_decode questionnaire_json', [
+                Log::warning('Failed to json_decode questionnaire_json', [
                     'qnr_id' => $payload['qnr_id'] ?? null,
                     'error' => $t->getMessage(),
                 ]);
@@ -841,6 +847,183 @@ class QuestionnaireInstanceController extends Controller
         }
 
         return response()->json($instance);
+    }
+
+
+    // Check status
+    public function checkStatus(string $qnr_id, QuestionnaireInstanceService $service)
+    {
+        try {
+            // Ambil data via service (service harus meng-handle model/array)
+            try {
+                $data = $service->getByQnrId($qnr_id);
+            } catch (\Throwable $svcEx) {
+                Log::error('checkStatus: service getByQnrId failed', [
+                    'qnr_id' => $qnr_id,
+                    'error' => $svcEx->getMessage(),
+                    'trace' => $svcEx->getTraceAsString(),
+                ]);
+
+                AuditLogger::log(
+                    $qnr_id,
+                    'access',
+                    [
+                        'status' => 'blocked',
+                        'reason' => 'service_exception',
+                        'payload' => ['exception' => $svcEx->getMessage()],
+                        'route' => request()->path(),
+                    ],
+                    request()
+                );
+
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Internal service error.',
+                ], 500);
+            }
+
+            // Jika tidak ditemukan
+            if (!$data) {
+                AuditLogger::log(
+                    $qnr_id,
+                    'access',
+                    [
+                        'status' => 'blocked',
+                        'reason' => 'not_found',
+                        'payload' => ['qnr_id' => $qnr_id],
+                        'route' => request()->path(),
+                    ],
+                    request()
+                );
+
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Questionnaire not found.',
+                ], 404);
+            }
+
+            // Normalisasi nilai (bisa berupa model atau array)
+            $isAnswered = false;
+            $expiredAtValue = null;
+            $questionnaireName = null;
+            $currentStatus = null;
+
+            if (is_array($data)) {
+                $isAnswered = Arr::get($data, 'is_answered', false);
+                $expiredAtValue = Arr::get($data, 'expired_at', Arr::get($data, 'expires_at', null));
+                $questionnaireName = Arr::get($data, 'questionnaire_name', Arr::get($data, 'questionnaire_description', null));
+                $currentStatus = Arr::get($data, 'status', null);
+            } else {
+                // Eloquent model
+                $isAnswered = $data->is_answered ?? false;
+                $expiredAtValue = $data->expired_at ?? $data->expires_at ?? null;
+                $questionnaireName = $data->questionnaire_name ?? $data->questionnaire_description ?? null;
+                $currentStatus = $data->status ?? null;
+            }
+
+            // Safe parse expired_at
+            $expiredAt = null;
+            $isExpired = false;
+            try {
+                if ($expiredAtValue instanceof \DateTime) {
+                    $expiredAt = Carbon::instance($expiredAtValue);
+                } elseif (is_string($expiredAtValue) || is_numeric($expiredAtValue)) {
+                    $expiredAt = Carbon::parse($expiredAtValue);
+                } else {
+                    $expiredAt = null;
+                }
+
+                if ($expiredAt && Carbon::now()->greaterThan($expiredAt)) {
+                    $isExpired = true;
+                }
+            } catch (\Throwable $dtEx) {
+                Log::warning('checkStatus: failed to parse expired_at', [
+                    'qnr_id' => $qnr_id,
+                    'value' => $expiredAtValue,
+                    'error' => $dtEx->getMessage(),
+                ]);
+                // jangan throw, anggap tidak expired
+                $isExpired = false;
+                $expiredAt = null;
+            }
+
+            // Jika sudah expired, upsert status di DB via service jika ada methodnya
+            if ($isExpired && method_exists($service, 'markAsExpired')) {
+                try {
+                    $service->markAsExpired($qnr_id);
+                    $currentStatus = 'expired';
+                } catch (\Throwable $mEx) {
+                    Log::warning('checkStatus: markAsExpired failed', [
+                        'qnr_id' => $qnr_id,
+                        'error' => $mEx->getMessage(),
+                    ]);
+                }
+            }
+
+            // Jika service/DB menyatakan answered via field status, keep it consistent
+            if (!$isAnswered) {
+                $statusLower = is_string($currentStatus) ? strtolower($currentStatus) : null;
+                if (in_array($statusLower, ['answered', 'completed', 'finished', 'done'])) {
+                    $isAnswered = true;
+                }
+            }
+
+            // Audit akses check status
+            AuditLogger::log(
+                $qnr_id,
+                'access',
+                [
+                    'status' => 'checked',
+                    'reason' => 'status_check',
+                    'payload' => [
+                        'is_expired' => $isExpired,
+                        'is_answered' => $isAnswered,
+                        'status_field' => $currentStatus,
+                    ],
+                    'route' => request()->path(),
+                ],
+                request()
+            );
+
+            // Siapkan response payload
+            $result = [
+                'qnr_id' => $qnr_id,
+                'status' => $currentStatus ?? ($isExpired ? 'expired' : ($isAnswered ? 'answered' : 'active')),
+                'is_expired' => (bool) $isExpired,
+                'is_answered' => (bool) $isAnswered,
+                'expired_at' => $expiredAt ? $expiredAt->toIso8601String() : null,
+                'questionnaire_name' => $questionnaireName,
+            ];
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Questionnaire status retrieved',
+                'data' => $result,
+            ], 200);
+        } catch (\Throwable $e) {
+            Log::error('checkStatus unexpected error', [
+                'qnr_id' => $qnr_id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            AuditLogger::log(
+                $qnr_id,
+                'access',
+                [
+                    'status' => 'blocked',
+                    'reason' => 'exception',
+                    'payload' => ['exception' => $e->getMessage()],
+                    'route' => request()->path(),
+                ],
+                request()
+            );
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Internal server error.',
+            ], 500);
+        }
     }
 
 }

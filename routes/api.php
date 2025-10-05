@@ -31,6 +31,7 @@ Route::prefix('v1')->group(function () {
     Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
         Route::get('questionnaire-instances/{qnr_id}', 'getQuestionnaireId');
         Route::post('create-answers', 'submitQuestionnaire');
+        Route::get('questionnaire-instances/status/{qnr_id}', 'checkStatus');
     });
 
     Route::post('register/broker', [BrokerController::class, 'registerBroker']);

@@ -26,4 +26,17 @@ class QuestionnaireInstanceService
 
         return $response;
     }
+
+    public function markAsExpired(string $qnr_id): bool
+    {
+        $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->first();
+
+        if ($instance && $instance->status !== 'expired') {
+            $instance->update(['status' => 'expired']);
+            return true;
+        }
+
+        return false;
+    }
+
 }
