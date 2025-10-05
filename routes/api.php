@@ -4,6 +4,7 @@ use App\Http\Controllers\API\BrokerApiController;
 use App\Http\Controllers\API\BrokerController;
 use App\Http\Controllers\API\KtpOcrGeminiController;
 use App\Http\Controllers\API\QuestionnaireAnswerController;
+use App\Http\Controllers\API\QuestionnaireInstanceStatusController;
 use App\Http\Controllers\API\QuestionnaireTemplateController;
 use App\Http\Controllers\CallbackController;
 use App\Http\Controllers\PDFGeneratorController;
@@ -31,9 +32,9 @@ Route::prefix('v1')->group(function () {
     Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
         Route::get('questionnaire-instances/{qnr_id}', 'getQuestionnaireId');
         Route::post('create-answers', 'submitQuestionnaire');
-        Route::get('questionnaire-instances/status/{qnr_id}', 'checkStatus');
     });
-
+    Route::get('questionnaire-instances/{qnr_id}/status', [QuestionnaireInstanceStatusController::class, 'checkStatus']);
+    
     Route::post('register/broker', [BrokerController::class, 'registerBroker']);
 
     Route::get('questionnaire-templates', [QuestionnaireTemplateController::class, 'index']);
