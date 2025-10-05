@@ -276,16 +276,32 @@ class QuestionnaireInstanceResource extends Resource
                     ->placeholder('-'),
                 TextColumn::make('status')
                     ->label('Status')
-                    ->getStateUsing(fn (QuestionnaireInstance $record) => $record->status)
+                    ->getStateUsing(function (QuestionnaireInstance $record) {
+                        // Normalisasi status biar rapi
+                        $status = strtolower($record->status ?? 'active');
+
+                        // Fallback otomatis berdasarkan kondisi aktual
+                        if ($status !== 'expired' && $record->expired_at && now()->gt($record->expired_at)) {
+                            $status = 'expired';
+                        }
+
+                        if ($status !== 'answered' && $record->answers()->exists()) {
+                            $status = 'answered';
+                        }
+
+                        return ucfirst($status); // tampil: "Active", "Expired", dll.
+                    })
                     ->badge()
                     ->colors([
-                        'success' => 'answered',
-                        'warning' => 'pending',
-                        'danger' => 'expired',
-                        'primary' => 'draft',
+                        'success' => fn($state) => str($state)->lower()->is('answered'),
+                        'danger' => fn($state) => str($state)->lower()->is('expired'),
+                        'warning' => fn($state) => str($state)->lower()->is('pending'),
+                        'primary' => fn($state) => str($state)->lower()->is('active') || str($state)->lower()->is('draft'),
+                        'gray' => fn($state) => empty($state),
                     ])
                     ->sortable()
                     ->searchable(),
+
                 TextColumn::make('created_at'),
                 TextColumn::make('expired_at'),
                 TextColumn::make('template_id')->label('Template id'),
