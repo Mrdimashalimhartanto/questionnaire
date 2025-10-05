@@ -12,7 +12,13 @@ class QuestionnaireInstanceService
     {
         $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->firstOrFail();
 
+        // === CEK EXPIRED ===
         if ($instance->expired_at && now()->gt($instance->expired_at)) {
+            // Update status di database agar CMS juga tahu
+            if ($instance->status !== 'expired') {
+                $instance->update(['status' => 'expired']);
+            }
+
             throw new HttpResponseException(response()->json([
                 'code' => 400,
                 'status' => 'error',
@@ -20,7 +26,14 @@ class QuestionnaireInstanceService
             ], 400));
         }
 
+        // === CEK JAWABAN ===
         $isAnswered = QuestionnaireAnswer::where('qnr_id', $qnr_id)->exists();
+
+        // Jika belum expired tapi sudah dijawab, pastikan status = answered
+        if ($isAnswered && $instance->status !== 'answered') {
+            $instance->update(['status' => 'answered']);
+        }
+
         $response = $instance->toArray();
         $response['is_answered'] = $isAnswered;
 
@@ -38,5 +51,4 @@ class QuestionnaireInstanceService
 
         return false;
     }
-
 }
