@@ -425,11 +425,14 @@ class QuestionnaireInstanceController extends Controller
             try {
                 $data = $service->getByQnrId($qnr_id);
             } catch (\Throwable $svcEx) {
+                // Log lengkap (pesan + trace) supaya tidak muncul "error":"" di logs
                 Log::error('❌ Service getByQnrId failed', [
                     'qnr_id' => $qnr_id,
-                    'error' => $svcEx->getMessage(),
+                    'message' => $svcEx->getMessage(),
+                    'trace' => $svcEx->getTraceAsString(),
                 ]);
 
+                // Audit
                 AuditLogger::log($qnr_id, 'access', [
                     'status' => 'blocked',
                     'reason' => 'service_exception',
@@ -437,6 +440,31 @@ class QuestionnaireInstanceController extends Controller
                     'route' => request()->path(),
                 ], request());
 
+                $msg = strtolower($svcEx->getMessage() ?? '');
+
+                // Jika service kasih tahu instance expired -> kembalikan 410 (Gone)
+                if (stripos($msg, 'expired') !== false) {
+                    // Jika service bisa expose expired_at, tambahkan di sini. 
+                    return response()->json([
+                        'code' => 410,
+                        'status' => 'error',
+                        'message' => 'Questionnaire instance has expired.',
+                        'data' => [
+                            'qnr_id' => $qnr_id,
+                        ],
+                    ], 410);
+                }
+
+                // Jika not found -> 404
+                if (stripos($msg, 'not found') !== false) {
+                    return response()->json([
+                        'code' => 404,
+                        'status' => 'error',
+                        'message' => 'Questionnaire tidak ditemukan.',
+                    ], 404);
+                }
+
+                // fallback: unknown service exception -> 500
                 return response()->json([
                     'code' => 500,
                     'status' => 'error',
@@ -682,26 +710,7 @@ class QuestionnaireInstanceController extends Controller
     /**
      * Helper untuk bikin payload aman
      */
-    private function prepareQuestionnairePayload($data)
-    {
-        $payload = is_array($data) ? $data : $data->toArray();
 
-        // decode questionnaire_json kalau masih string
-        if (isset($payload['questionnaire_json']) && is_string($payload['questionnaire_json'])) {
-            try {
-                $decoded = json_decode($payload['questionnaire_json'], true);
-                $payload['questionnaire_json'] = $decoded === null ? null : $decoded;
-            } catch (\Throwable $t) {
-                Log::warning('Failed to json_decode questionnaire_json', [
-                    'qnr_id' => $payload['qnr_id'] ?? null,
-                    'error' => $t->getMessage(),
-                ]);
-                $payload['questionnaire_json'] = null;
-            }
-        }
-
-        return $payload;
-    }
 
 
 
