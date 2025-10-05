@@ -277,31 +277,41 @@ class QuestionnaireInstanceResource extends Resource
                 TextColumn::make('status')
                     ->label('Status')
                     ->getStateUsing(function (QuestionnaireInstance $record) {
-                        // Normalisasi status biar rapi
-                        $status = strtolower($record->status ?? 'active');
+                        // Ambil status dari DB
+                        $status = strtolower($record->status ?? 'pending');
 
-                        // Fallback otomatis berdasarkan kondisi aktual
-                        if ($status !== 'expired' && $record->expired_at && now()->gt($record->expired_at)) {
+                        // Jika sudah expired tapi status belum expired, ubah tampilan
+                        if ($record->expired_at && now()->gt($record->expired_at)) {
                             $status = 'expired';
                         }
 
-                        if ($status !== 'answered' && $record->answers()->exists()) {
+                        // Jika sudah ada jawaban tapi belum marked answered
+                        if ($record->answers()->exists() && $status !== 'answered') {
                             $status = 'answered';
                         }
 
-                        return ucfirst($status); // tampil: "Active", "Expired", dll.
+                        // Jika status cancelled, langsung return
+                        if ($status === 'cancelled') {
+                            return 'Cancelled';
+                        }
+
+                        return ucfirst($status); // Pending, Answered, Expired
                     })
                     ->badge()
                     ->colors([
+                        'warning' => fn($state) => str($state)->lower()->is('pending'),
                         'success' => fn($state) => str($state)->lower()->is('answered'),
                         'danger' => fn($state) => str($state)->lower()->is('expired'),
-                        'warning' => fn($state) => str($state)->lower()->is('pending'),
-                        'primary' => fn($state) => str($state)->lower()->is('active') || str($state)->lower()->is('draft'),
-                        'gray' => fn($state) => empty($state),
+                        'gray' => fn($state) => str($state)->lower()->is('cancelled'),
+                    ])
+                    ->icons([
+                        'heroicon-o-clock' => fn($state) => str($state)->lower()->is('pending'),
+                        'heroicon-o-check' => fn($state) => str($state)->lower()->is('answered'),
+                        'heroicon-o-x-circle' => fn($state) => str($state)->lower()->is('expired'),
+                        'heroicon-o-ban' => fn($state) => str($state)->lower()->is('cancelled'),
                     ])
                     ->sortable()
                     ->searchable(),
-
                 TextColumn::make('created_at'),
                 TextColumn::make('expired_at'),
                 TextColumn::make('template_id')->label('Template id'),
