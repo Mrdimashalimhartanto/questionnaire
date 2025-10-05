@@ -438,6 +438,7 @@ class QuestionnaireInstanceController extends Controller
                 ], request());
 
                 return response()->json([
+                    'code' => 500,
                     'status' => 'error',
                     'message' => 'Internal service error.',
                 ], 500);
@@ -455,6 +456,7 @@ class QuestionnaireInstanceController extends Controller
                 ], request());
 
                 return response()->json([
+                    'code' => 404,
                     'status' => 'error',
                     'message' => 'Questionnaire tidak ditemukan.',
                 ], 404);
@@ -497,7 +499,14 @@ class QuestionnaireInstanceController extends Controller
             // ============================================
             if ($expiredAt && Carbon::now()->greaterThan($expiredAt)) {
                 if ($status !== 'expired') {
-                    $service->markAsExpired($qnr_id);
+                    try {
+                        $service->markAsExpired($qnr_id);
+                    } catch (\Throwable $markEx) {
+                        Log::warning('⚠️ markAsExpired gagal', [
+                            'qnr_id' => $qnr_id,
+                            'error' => $markEx->getMessage(),
+                        ]);
+                    }
                     $status = 'expired';
                 }
 
@@ -509,10 +518,14 @@ class QuestionnaireInstanceController extends Controller
                 ], request());
 
                 return response()->json([
-                    'status' => 'expired',
-                    'message' => 'Questionnaire sudah kadaluarsa.',
-                    'expired_at' => $expiredAt->toDateTimeString(),
-                    'data' => $this->prepareQuestionnairePayloadSafe($data, $qnr_id),
+                    'code' => 410,
+                    'status' => 'error',
+                    'message' => 'Questionnaire instance has expired.',
+                    'data' => [
+                        'qnr_id' => $qnr_id,
+                        'expired_at' => $expiredAt->toDateTimeString(),
+                        'status' => 'expired',
+                    ],
                 ], 410);
             }
 
@@ -528,6 +541,7 @@ class QuestionnaireInstanceController extends Controller
                 ], request());
 
                 return response()->json([
+                    'code' => 200,
                     'status' => 'answered',
                     'message' => 'Questionnaire sudah dijawab.',
                     'data' => $this->prepareQuestionnairePayloadSafe($data, $qnr_id),
@@ -546,7 +560,8 @@ class QuestionnaireInstanceController extends Controller
                 ], request());
 
                 return response()->json([
-                    'status' => 'cancelled',
+                    'code' => 403,
+                    'status' => 'error',
                     'message' => 'Questionnaire telah dibatalkan oleh broker.',
                     'data' => $this->prepareQuestionnairePayloadSafe($data, $qnr_id),
                 ], 403);
@@ -563,6 +578,7 @@ class QuestionnaireInstanceController extends Controller
             ], request());
 
             return response()->json([
+                'code' => 200,
                 'status' => 'pending',
                 'message' => 'Questionnaire masih aktif dan dapat diisi.',
                 'data' => $this->prepareQuestionnairePayloadSafe($data, $qnr_id),
@@ -581,6 +597,7 @@ class QuestionnaireInstanceController extends Controller
             ], request());
 
             return response()->json([
+                'code' => 404,
                 'status' => 'error',
                 'message' => 'Instance tidak ditemukan.',
             ], 404);
@@ -598,11 +615,13 @@ class QuestionnaireInstanceController extends Controller
             ], request());
 
             return response()->json([
+                'code' => 500,
                 'status' => 'error',
                 'message' => 'Internal server error.',
             ], 500);
         }
     }
+
 
 
 
