@@ -276,39 +276,12 @@ class QuestionnaireInstanceResource extends Resource
                     ->placeholder('-'),
                 TextColumn::make('status')
                     ->label('Status')
-                    ->getStateUsing(function (QuestionnaireInstance $record) {
-                        // Ambil status dari DB
-                        $status = strtolower($record->status ?? 'pending');
-
-                        // Jika sudah expired tapi status belum expired, ubah tampilan
-                        if ($record->expired_at && now()->gt($record->expired_at)) {
-                            $status = 'expired';
-                        }
-
-                        // Jika sudah ada jawaban tapi belum marked answered
-                        if ($record->answers()->exists() && $status !== 'answered') {
-                            $status = 'answered';
-                        }
-
-                        // Jika status cancelled, langsung return
-                        if ($status === 'cancelled') {
-                            return 'Cancelled';
-                        }
-
-                        return ucfirst($status); // Pending, Answered, Expired
-                    })
+                    ->getStateUsing(fn(QuestionnaireInstance $record) => $record->status)
                     ->badge()
                     ->colors([
-                        'warning' => fn($state) => str($state)->lower()->is('pending'),
-                        'success' => fn($state) => str($state)->lower()->is('answered'),
-                        'danger' => fn($state) => str($state)->lower()->is('expired'),
-                        'gray' => fn($state) => str($state)->lower()->is('cancelled'),
-                    ])
-                    ->icons([
-                        'heroicon-o-clock' => fn($state) => str($state)->lower()->is('pending'),
-                        'heroicon-o-check' => fn($state) => str($state)->lower()->is('answered'),
-                        'heroicon-o-x-circle' => fn($state) => str($state)->lower()->is('expired'),
-                        'heroicon-o-ban' => fn($state) => str($state)->lower()->is('cancelled'),
+                        'success' => 'answered',
+                        'warning' => 'pending',
+                        'danger' => 'expired',
                     ])
                     ->sortable()
                     ->searchable(),
