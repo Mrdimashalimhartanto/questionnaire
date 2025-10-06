@@ -236,9 +236,10 @@ class BrokerCreateTemplateRequest extends FormRequest
     public function getExpiredAt(?string $format = null)
     {
         $days = $this->input('expired_in_days', null);
+
         $days = is_numeric($days) ? (int) $days : null;
 
-        $expired = now()->addDays($days ?? 0);
+        $expired = Carbon::now('Asia/Jakarta')->addDays($days ?? 0);
 
         return $format ? $expired->format($format) : $expired;
     }
