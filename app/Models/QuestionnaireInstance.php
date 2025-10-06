@@ -35,8 +35,9 @@ class QuestionnaireInstance extends Model
     protected $casts = [
         'questionnaire_json' => 'array',
         'is_answered' => 'boolean',
-        'expired_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'created_at' => 'datetime:Asia/Jakarta',
+        'expired_at' => 'datetime:Asia/Jakarta',
     ];
 
     protected static function boot()
