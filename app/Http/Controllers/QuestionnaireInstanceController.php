@@ -17,6 +17,7 @@ use App\Services\Questionnaire\QuestionnaireSubmissionService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -138,13 +139,61 @@ class QuestionnaireInstanceController extends Controller
             // Ambil qnr_id dari request dulu (service mungkin belum dipanggil)
             $qnrIdFromRequest = data_get($request->validated(), 'qnr_id', $request->input('qnr_id'));
 
-            // Ambil instance dulu untuk cek expired sebelum menyimpan
+            // Ambil instance dulu untuk cek kondisi sebelum menyimpan
             $instance = null;
             if ($qnrIdFromRequest) {
                 $instance = QuestionnaireInstance::where('qnr_id', $qnrIdFromRequest)->first();
             }
 
-            // Jika instance ada dan sudah expired -> update status + blokir submit
+            // ---------------------------
+            // NORMALISASI FLAG is_answered
+            // ---------------------------
+            $instanceIsAnswered = false;
+            if ($instance) {
+                $raw = $instance->is_answered ?? $instance->answered ?? null;
+                if (is_bool($raw)) {
+                    $instanceIsAnswered = $raw;
+                } elseif (is_numeric($raw)) {
+                    $instanceIsAnswered = ((int) $raw) === 1;
+                } elseif (is_string($raw)) {
+                    $instanceIsAnswered = in_array(strtolower($raw), ['1', 'true', 'yes'], true);
+                }
+            }
+
+            // ---------------------------
+            // 1) Jika instance sudah dijawab -> return 409 (Conflict)
+            //    (frontend akan menampilkan modal "sudah dijawab" dan tidak submit ulang)
+            // ---------------------------
+            if ($instance && $instanceIsAnswered) {
+                AuditLogger::log(
+                    $qnrIdFromRequest ?? ($request->input('qnr_id') ?? 'unknown'),
+                    'submit',
+                    [
+                        'status' => 'blocked',
+                        'reason' => 'already_answered',
+                        'user_id' => optional(auth()->user())->id,
+                        'broker_id' => $request->header('X-Broker-Id') ?? null,
+                        'payload' => $request->except(['password', 'ktp_image', 'file']),
+                        'route' => $request->path(),
+                    ],
+                    $request
+                );
+
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Questionnaire sudah pernah dijawab.',
+                    'data' => [
+                        'qnr_id' => $qnrIdFromRequest,
+                        'is_answered' => true,
+                        'answered_at' => $instance->answered_at ?? null,
+                    ],
+                ], 409); // Conflict
+            }
+
+            // ---------------------------
+            // 2) Jika instance ada & expired -> block submit (403)
+            //    NOTE: cek expired dilakukan *setelah* pengecekan is_answered.
+            // ---------------------------
             if ($instance && $instance->expired_at && now()->greaterThan($instance->expired_at)) {
                 if ($instance->status !== 'expired') {
                     $instance->update([
@@ -173,108 +222,162 @@ class QuestionnaireInstanceController extends Controller
                 ], 403);
             }
 
-            // 1) Simpan jawaban (service submit)
-            $answer = $service->submit($request->validated());
+            // ---------------------------
+            // 3) Simpan jawaban (service submit)
+            //    Wrap dalam DB transaction untuk menjaga konsistensi jika perlu
+            // ---------------------------
+            DB::beginTransaction();
+            try {
+                $answer = $service->submit($request->validated());
 
-            // 2) Ambil instance by qnr_id (kalau belum ada)
-            $qnrId = data_get($answer, 'qnr_id', $qnrIdFromRequest ?? $request->input('qnr_id'));
-            if (!$instance) {
-                $instance = QuestionnaireInstance::where('qnr_id', $qnrId)->first();
-            }
+                // 4) Ambil / refresh instance by qnr_id (kalau belum ada / untuk update)
+                $qnrId = data_get($answer, 'qnr_id', $qnrIdFromRequest ?? $request->input('qnr_id'));
+                if (!$instance && $qnrId) {
+                    $instance = QuestionnaireInstance::where('qnr_id', $qnrId)->first();
+                } else {
+                    // refresh instance to avoid stale fields
+                    $instance = $instance ? $instance->fresh() : $instance;
+                }
 
-            // Log: submit allowed
-            AuditLogger::log(
-                $qnrId ?? ($request->input('qnr_id') ?? 'unknown'),
-                'submit',
-                [
-                    'status' => 'allowed',
-                    'reason' => 'submitted_success',
-                    'user_id' => optional(auth()->user())->id,
-                    'broker_id' => $request->header('X-Broker-Id') ?? null,
-                    'payload' => [
-                        'answers_count' => is_array(data_get($answer, 'answers', [])) ? count(data_get($answer, 'answers', [])) : null,
-                        'summary' => is_array($answer) ? 'array_answer' : 'model_answer',
-                    ],
-                    'route' => $request->path(),
-                ],
-                $request
-            );
-
-            // 3) Siapkan payload minimal untuk callback
-            $payload = [
-                'qnr_id' => $qnrId,
-                'external_id' => optional($instance)->external_id,
-                'template_id' => optional($instance)->question_template_code ?? optional($instance)->template_id,
-                'is_answered' => true,
-                'status' => 'answered',
-                'submitted_at' => now()->toIso8601String(),
-                'answers_json' => data_get($answer, 'answers_json', data_get($answer, 'answers', [])),
-            ];
-
-            // 4) Kirim callback kalau instance & URL ada
-            // 4) Kirim callback kalau instance & URL ada
-            if ($instance && $instance->callback_url) {
-                try {
-                    $res = Http::withHeaders([
-                        'X-Callback-Secret' => config('app.callback_secret'),
-                    ])
-                        ->asJson()
-                        ->timeout(10)
-                        ->post($instance->callback_url, $payload);
-
-                    if ($res->successful()) {
-                        @$instance->update(['delivery_status' => 'sent', 'delivered_at' => now()]);
-
-                        AuditLogger::log(
-                            $qnrId,
-                            'callback',
-                            [
-                                'status' => 'allowed',
-                                'reason' => 'callback_sent',
-                                'user_id' => optional(auth()->user())->id,
-                                'broker_id' => $request->header('X-Broker-Id') ?? null,
-                                'payload' => ['http_status' => $res->status()],
-                                'route' => $request->path(),
-                            ],
-                            $request
-                        );
-
-                        // 🔥 Simpan ke CallbackLog
-                        CallbackLog::create([
-                            'external_id' => $instance->external_id,
-                            'method' => 'POST',
-                            'path' => $instance->callback_url,
-                            'query' => request()->query(),
-                            'headers' => ['X-Callback-Secret' => config('app.callback_secret')],
-                            'payload' => $payload,
-                            'ip' => $request->ip(),
-                            'user_agent' => $request->userAgent(),
-                            'response_status' => $res->status(),
-                            'notes' => 'Callback berhasil dikirim',
-                            'status_flag' => CallbackLog::STATUS_SUCCESS,
+                // 5) Tandai instance sebagai answered (jika ada instance)
+                if ($instance) {
+                    // hanya update jika belum ter-mark answered
+                    if (!$instanceIsAnswered) {
+                        $instance->update([
+                            'is_answered' => 1,
+                            'status' => 'answered',
+                            'answered_at' => now(),
+                            // opsional: perpanjang expired_at atau set null tergantung kebijakan
+                            // 'expired_at' => null,
                         ]);
                     } else {
-                        @$instance->update([
-                            'delivery_status' => 'failed',
-                            'delivery_last_error' => 'HTTP ' . $res->status() . ' | ' . $res->body(),
-                        ]);
-                        Log::error('Callback failed: ' . $res->status() . ' | ' . $res->body());
+                        // jika sudah ter-mark answered di tengah-tengah (race), kita bisa log
+                        Log::info("submitQuestionnaire: instance $qnrId already marked answered during submit flow.");
+                    }
+                }
+
+                // 6) Audit: sukses submit
+                AuditLogger::log(
+                    $qnrId ?? ($request->input('qnr_id') ?? 'unknown'),
+                    'submit',
+                    [
+                        'status' => 'allowed',
+                        'reason' => 'submitted_success',
+                        'user_id' => optional(auth()->user())->id,
+                        'broker_id' => $request->header('X-Broker-Id') ?? null,
+                        'payload' => [
+                            'answers_count' => is_array(data_get($answer, 'answers', [])) ? count(data_get($answer, 'answers', [])) : null,
+                            'summary' => is_array($answer) ? 'array_answer' : 'model_answer',
+                        ],
+                        'route' => $request->path(),
+                    ],
+                    $request
+                );
+
+                // 7) Siapkan payload minimal untuk callback
+                $payload = [
+                    'qnr_id' => $qnrId,
+                    'external_id' => optional($instance)->external_id,
+                    'template_id' => optional($instance)->question_template_code ?? optional($instance)->template_id,
+                    'is_answered' => true,
+                    'status' => 'answered',
+                    'submitted_at' => now()->toIso8601String(),
+                    'answers_json' => data_get($answer, 'answers_json', data_get($answer, 'answers', [])),
+                ];
+
+                // 8) Kirim callback kalau instance & URL ada (sama seperti lo punya)
+                if ($instance && $instance->callback_url) {
+                    try {
+                        $res = Http::withHeaders([
+                            'X-Callback-Secret' => config('app.callback_secret'),
+                        ])
+                            ->asJson()
+                            ->timeout(10)
+                            ->post($instance->callback_url, $payload);
+
+                        if ($res->successful()) {
+                            @$instance->update(['delivery_status' => 'sent', 'delivered_at' => now()]);
+
+                            AuditLogger::log(
+                                $qnrId,
+                                'callback',
+                                [
+                                    'status' => 'allowed',
+                                    'reason' => 'callback_sent',
+                                    'user_id' => optional(auth()->user())->id,
+                                    'broker_id' => $request->header('X-Broker-Id') ?? null,
+                                    'payload' => ['http_status' => $res->status()],
+                                    'route' => $request->path(),
+                                ],
+                                $request
+                            );
+
+                            CallbackLog::create([
+                                'external_id' => $instance->external_id,
+                                'method' => 'POST',
+                                'path' => $instance->callback_url,
+                                'query' => request()->query(),
+                                'headers' => ['X-Callback-Secret' => config('app.callback_secret')],
+                                'payload' => $payload,
+                                'ip' => $request->ip(),
+                                'user_agent' => $request->userAgent(),
+                                'response_status' => $res->status(),
+                                'notes' => 'Callback berhasil dikirim',
+                                'status_flag' => CallbackLog::STATUS_SUCCESS,
+                            ]);
+                        } else {
+                            @$instance->update([
+                                'delivery_status' => 'failed',
+                                'delivery_last_error' => 'HTTP ' . $res->status() . ' | ' . $res->body(),
+                            ]);
+                            Log::error('Callback failed: ' . $res->status() . ' | ' . $res->body());
+
+                            AuditLogger::log(
+                                $qnrId,
+                                'callback',
+                                [
+                                    'status' => 'blocked',
+                                    'reason' => 'callback_http_error',
+                                    'user_id' => optional(auth()->user())->id,
+                                    'broker_id' => $request->header('X-Broker-Id') ?? null,
+                                    'payload' => ['http_status' => $res->status(), 'body' => substr($res->body(), 0, 1000)],
+                                    'route' => $request->path(),
+                                ],
+                                $request
+                            );
+
+                            CallbackLog::create([
+                                'external_id' => $instance->external_id,
+                                'method' => 'POST',
+                                'path' => $instance->callback_url,
+                                'query' => request()->query(),
+                                'headers' => ['X-Callback-Secret' => config('app.callback_secret')],
+                                'payload' => $payload,
+                                'ip' => $request->ip(),
+                                'user_agent' => $request->userAgent(),
+                                'response_status' => $res->status(),
+                                'notes' => 'Callback gagal: ' . substr($res->body(), 0, 500),
+                                'status_flag' => CallbackLog::STATUS_FAILED,
+                            ]);
+                        }
+                    } catch (\Throwable $e) {
+                        Log::error('Callback error: ' . $e->getMessage());
+                        @$instance->update(['delivery_status' => 'failed', 'delivery_last_error' => $e->getMessage()]);
 
                         AuditLogger::log(
                             $qnrId,
                             'callback',
                             [
                                 'status' => 'blocked',
-                                'reason' => 'callback_http_error',
+                                'reason' => 'callback_exception',
                                 'user_id' => optional(auth()->user())->id,
                                 'broker_id' => $request->header('X-Broker-Id') ?? null,
-                                'payload' => ['http_status' => $res->status(), 'body' => substr($res->body(), 0, 1000)],
+                                'payload' => ['exception' => $e->getMessage()],
                                 'route' => $request->path(),
                             ],
                             $request
                         );
 
-                        // 🔥 Simpan ke CallbackLog
                         CallbackLog::create([
                             'external_id' => $instance->external_id,
                             'method' => 'POST',
@@ -284,53 +387,24 @@ class QuestionnaireInstanceController extends Controller
                             'payload' => $payload,
                             'ip' => $request->ip(),
                             'user_agent' => $request->userAgent(),
-                            'response_status' => $res->status(),
-                            'notes' => 'Callback gagal: ' . substr($res->body(), 0, 500),
+                            'response_status' => null,
+                            'notes' => 'Exception: ' . $e->getMessage(),
                             'status_flag' => CallbackLog::STATUS_FAILED,
                         ]);
                     }
-                } catch (\Throwable $e) {
-                    Log::error('Callback error: ' . $e->getMessage());
-                    @$instance->update(['delivery_status' => 'failed', 'delivery_last_error' => $e->getMessage()]);
-
-                    AuditLogger::log(
-                        $qnrId,
-                        'callback',
-                        [
-                            'status' => 'blocked',
-                            'reason' => 'callback_exception',
-                            'user_id' => optional(auth()->user())->id,
-                            'broker_id' => $request->header('X-Broker-Id') ?? null,
-                            'payload' => ['exception' => $e->getMessage()],
-                            'route' => $request->path(),
-                        ],
-                        $request
-                    );
-
-                    // 🔥 Simpan ke CallbackLog
-                    CallbackLog::create([
-                        'external_id' => $instance->external_id,
-                        'method' => 'POST',
-                        'path' => $instance->callback_url,
-                        'query' => request()->query(),
-                        'headers' => ['X-Callback-Secret' => config('app.callback_secret')],
-                        'payload' => $payload,
-                        'ip' => $request->ip(),
-                        'user_agent' => $request->userAgent(),
-                        'response_status' => null,
-                        'notes' => 'Exception: ' . $e->getMessage(),
-                        'status_flag' => CallbackLog::STATUS_FAILED,
-                    ]);
                 }
+
+                DB::commit();
+
+                return response()->json([
+                    'status' => 'success',
+                    'message' => 'Jawaban berhasil disimpan',
+                    'data' => $answer
+                ], 201);
+            } catch (\Throwable $e) {
+                DB::rollBack();
+                throw $e;
             }
-
-
-            return response()->json([
-                'status' => 'success',
-                'message' => 'Jawaban berhasil disimpan',
-                'data' => $answer
-            ], 201);
-
         } catch (ValidationException $e) {
             AuditLogger::log(
                 $request->input('qnr_id') ?? ($qnrIdFromRequest ?? 'unknown'),
@@ -377,6 +451,7 @@ class QuestionnaireInstanceController extends Controller
 
 
 
+
     /**
      * Ambil instance questionnaire berdasarkan QNR ID.
      *
@@ -419,14 +494,15 @@ class QuestionnaireInstanceController extends Controller
     public function getQuestionnaireId(string $qnr_id, QuestionnaireInstanceService $service)
     {
         try {
-            // 1) Ambil data dari service (service sendiri sudah di-handle di try/catch)
+            // ============================================
+            // 1️⃣ Ambil data questionnaire dari service
+            // ============================================
             try {
                 $data = $service->getByQnrId($qnr_id);
             } catch (\Throwable $svcEx) {
                 Log::error('❌ Service getByQnrId failed', [
                     'qnr_id' => $qnr_id,
-                    'message' => $svcEx->getMessage(),
-                    'trace' => $svcEx->getTraceAsString(),
+                    'error' => $svcEx->getMessage(),
                 ]);
 
                 AuditLogger::log($qnr_id, 'access', [
@@ -436,25 +512,6 @@ class QuestionnaireInstanceController extends Controller
                     'route' => request()->path(),
                 ], request());
 
-                $msg = strtolower($svcEx->getMessage() ?? '');
-
-                if (stripos($msg, 'expired') !== false) {
-                    return response()->json([
-                        'code' => 410,
-                        'status' => 'error',
-                        'message' => 'Questionnaire instance has expired.',
-                        'data' => ['qnr_id' => $qnr_id],
-                    ], 410);
-                }
-
-                if (stripos($msg, 'not found') !== false || stripos($msg, 'notfound') !== false) {
-                    return response()->json([
-                        'code' => 404,
-                        'status' => 'error',
-                        'message' => 'Questionnaire tidak ditemukan.',
-                    ], 404);
-                }
-
                 return response()->json([
                     'code' => 500,
                     'status' => 'error',
@@ -462,7 +519,9 @@ class QuestionnaireInstanceController extends Controller
                 ], 500);
             }
 
-            // 2) Jika tidak ditemukan
+            // ============================================
+            // 2️⃣ Cek jika instance tidak ditemukan
+            // ============================================
             if (!$data) {
                 AuditLogger::log($qnr_id, 'access', [
                     'status' => 'blocked',
@@ -478,32 +537,28 @@ class QuestionnaireInstanceController extends Controller
                 ], 404);
             }
 
-            // 3) Ambil dan normalisasi status / is_answered / expired_at
+            // ============================================
+            // 3️⃣ Ambil data status & tanggal expired
+            // ============================================
             $status = strtolower(is_array($data) ? ($data['status'] ?? 'pending') : ($data->status ?? 'pending'));
-
             $expiredAtValue = is_array($data)
                 ? ($data['expired_at'] ?? $data['expires_at'] ?? null)
                 : ($data->expired_at ?? $data->expires_at ?? null);
 
-            // Normalisasi is_answered: bisa boolean, int, '1' string, dll -> jadi int 0/1
-            $rawIsAnswered = is_array($data) ? ($data['is_answered'] ?? false) : ($data->is_answered ?? false);
-            $isAnswered = 0;
-            if (is_bool($rawIsAnswered)) {
-                $isAnswered = $rawIsAnswered ? 1 : 0;
-            } elseif (is_numeric($rawIsAnswered)) {
-                $isAnswered = (int) $rawIsAnswered === 1 ? 1 : 0;
-            } elseif (is_string($rawIsAnswered)) {
-                $isAnswered = in_array(strtolower($rawIsAnswered), ['1', 'true', 'yes'], true) ? 1 : 0;
-            }
+            $isAnswered = is_array($data)
+                ? ($data['is_answered'] ?? false)
+                : ($data->is_answered ?? false);
 
-            // 4) Parse expired_at jadi Carbon (toleran)
+            // ============================================
+            // 4️⃣ Normalisasi waktu kadaluarsa
+            // ============================================
             $expiredAt = null;
             if (!empty($expiredAtValue)) {
                 try {
                     if ($expiredAtValue instanceof \DateTime) {
-                        $expiredAt = \Carbon\Carbon::instance($expiredAtValue);
+                        $expiredAt = Carbon::instance($expiredAtValue);
                     } else {
-                        $expiredAt = \Carbon\Carbon::parse($expiredAtValue);
+                        $expiredAt = Carbon::parse($expiredAtValue);
                     }
                 } catch (\Throwable $dtEx) {
                     Log::warning('⚠️ Gagal parse expired_at', [
@@ -514,8 +569,10 @@ class QuestionnaireInstanceController extends Controller
                 }
             }
 
-            // 5) Jika sudah kadaluarsa -> mark dan kembalikan 410
-            if ($expiredAt && \Carbon\Carbon::now()->greaterThan($expiredAt)) {
+            // ============================================
+            // 5️⃣ CASE: Kadaluarsa
+            // ============================================
+            if ($expiredAt && Carbon::now()->greaterThan($expiredAt)) {
                 if ($status !== 'expired') {
                     try {
                         $service->markAsExpired($qnr_id);
@@ -547,56 +604,47 @@ class QuestionnaireInstanceController extends Controller
                 ], 410);
             }
 
-            // 6) CASE: Sudah dijawab
-            if ($isAnswered === 1 || $status === 'answered') {
+            // ============================================
+            // 6️⃣ CASE: Sudah dijawab
+            // ============================================
+            if ($isAnswered || $status === 'answered') {
                 AuditLogger::log($qnr_id, 'access', [
                     'status' => 'blocked',
                     'reason' => 'already_answered',
-                    'payload' => ['is_answered' => $isAnswered === 1],
+                    'payload' => ['is_answered' => true],
                     'route' => request()->path(),
                 ], request());
-
-                // Pastikan payload yang dikirim konsisten & berisi is_answered (int)
-                $payload = $this->prepareQuestionnairePayloadSafe($data, $qnr_id);
-                // Override / pastikan field penting ada dan ternormalisasi
-                $payload['qnr_id'] = $qnr_id;
-                $payload['status'] = $status;
-                $payload['is_answered'] = $isAnswered;
-                $payload['answered_at'] = isset($payload['answered_at']) ? $payload['answered_at'] : (is_array($data) ? ($data['answered_at'] ?? null) : ($data->answered_at ?? null));
-                $payload['expired_at'] = $expiredAt ? $expiredAt->toDateTimeString() : ($payload['expired_at'] ?? null);
-                $payload['questionnaire_name'] = $payload['questionnaire_name'] ?? (is_array($data) ? ($data['questionnaire_name'] ?? null) : ($data->questionnaire_name ?? null));
 
                 return response()->json([
                     'code' => 200,
                     'status' => 'answered',
                     'message' => 'Questionnaire sudah dijawab.',
-                    'data' => $payload,
+                    'data' => $this->prepareQuestionnairePayloadSafe($data, $qnr_id),
                 ], 200);
             }
 
-            // 7) CASE: Dibatalkan oleh broker
-            if ($status === 'cancelled' || $status === 'canceled') {
+            // ============================================
+            // 7️⃣ CASE: Dibatalkan
+            // ============================================
+            if ($status === 'cancelled') {
                 AuditLogger::log($qnr_id, 'access', [
                     'status' => 'blocked',
                     'reason' => 'cancelled',
-                    'payload' => ['status' => $status],
+                    'payload' => ['status' => 'cancelled'],
                     'route' => request()->path(),
                 ], request());
-
-                $payload = $this->prepareQuestionnairePayloadSafe($data, $qnr_id);
-                $payload['qnr_id'] = $qnr_id;
-                $payload['status'] = $status;
-                $payload['is_answered'] = $isAnswered;
 
                 return response()->json([
                     'code' => 403,
                     'status' => 'error',
                     'message' => 'Questionnaire telah dibatalkan oleh broker.',
-                    'data' => $payload,
+                    'data' => $this->prepareQuestionnairePayloadSafe($data, $qnr_id),
                 ], 403);
             }
 
-            // 8) Pending / aktif -> kirim payload normal
+            // ============================================
+            // 8️⃣ CASE: Pending / Aktif
+            // ============================================
             AuditLogger::log($qnr_id, 'access', [
                 'status' => 'allowed',
                 'reason' => 'active',
@@ -604,21 +652,18 @@ class QuestionnaireInstanceController extends Controller
                 'route' => request()->path(),
             ], request());
 
-            $payload = $this->prepareQuestionnairePayloadSafe($data, $qnr_id);
-            $payload['qnr_id'] = $qnr_id;
-            $payload['status'] = $status;
-            $payload['is_answered'] = $isAnswered;
-            $payload['expired_at'] = $expiredAt ? $expiredAt->toDateTimeString() : ($payload['expired_at'] ?? null);
-            $payload['questionnaire_name'] = $payload['questionnaire_name'] ?? (is_array($data) ? ($data['questionnaire_name'] ?? null) : ($data->questionnaire_name ?? null));
-
             return response()->json([
                 'code' => 200,
                 'status' => 'pending',
                 'message' => 'Questionnaire masih aktif dan dapat diisi.',
-                'data' => $payload,
+                'data' => $this->prepareQuestionnairePayloadSafe($data, $qnr_id),
             ], 200);
+        }
 
-        } catch (ModelNotFoundException $e) {
+        // ============================================
+        // 9️⃣ Global error handling
+        // ============================================
+        catch (ModelNotFoundException $e) {
             AuditLogger::log($qnr_id, 'access', [
                 'status' => 'blocked',
                 'reason' => 'not_found',
@@ -635,7 +680,6 @@ class QuestionnaireInstanceController extends Controller
             Log::error('🔥 Unexpected exception getQuestionnaireId', [
                 'qnr_id' => $qnr_id,
                 'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
             ]);
 
             AuditLogger::log($qnr_id, 'access', [
@@ -652,7 +696,6 @@ class QuestionnaireInstanceController extends Controller
             ], 500);
         }
     }
-
 
 
 
@@ -714,7 +757,26 @@ class QuestionnaireInstanceController extends Controller
     /**
      * Helper untuk bikin payload aman
      */
+    private function prepareQuestionnairePayload($data)
+    {
+        $payload = is_array($data) ? $data : $data->toArray();
 
+        // decode questionnaire_json kalau masih string
+        if (isset($payload['questionnaire_json']) && is_string($payload['questionnaire_json'])) {
+            try {
+                $decoded = json_decode($payload['questionnaire_json'], true);
+                $payload['questionnaire_json'] = $decoded === null ? null : $decoded;
+            } catch (\Throwable $t) {
+                Log::warning('Failed to json_decode questionnaire_json', [
+                    'qnr_id' => $payload['qnr_id'] ?? null,
+                    'error' => $t->getMessage(),
+                ]);
+                $payload['questionnaire_json'] = null;
+            }
+        }
+
+        return $payload;
+    }
 
 
 
