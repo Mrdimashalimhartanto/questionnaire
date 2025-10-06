@@ -17,8 +17,9 @@ class Questionnaire extends Model
         'questionnaire_name',
         'questionnaire_description',
         'questionnaire_json',
-        'author', 
-        'is_created'
+        'author',
+        'is_created',
+        'broker_id',
     ];
 
 
@@ -42,6 +43,11 @@ class Questionnaire extends Model
 
             // ✅ Set status is_created otomatis
             $questionnaire->is_created = true;
+
+            // Assign broker_id jika broker login
+            if (Auth::guard('broker')->check()) {
+                $questionnaire->broker_id = Auth::guard('broker')->id();
+            }
         });
 
         // Event: Ketika membuat data
@@ -92,5 +98,10 @@ class Questionnaire extends Model
     public function instance()
     {
         return $this->hasOne(QuestionnaireInstance::class, 'template_id', 'id');
+    }
+
+    public function broker()
+    {
+        return $this->belongsTo(Broker::class, 'broker_id');
     }
 }

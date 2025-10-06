@@ -92,7 +92,8 @@ class QuestionnaireResource extends Resource
                                             ->preload()
                                             ->required()
                                             ->reactive()
-                                            ->native(false),
+                                            ->native(false)
+                                            ->dehydrated(),
 
                                         // ---- Type 1: Simple Text (preview only)
                                         TextInput::make('simple_text')
@@ -100,7 +101,8 @@ class QuestionnaireResource extends Resource
                                             ->placeholder('Simple text answer')
                                             ->visible(fn($get) => (int) $get('question_type') === 1)
                                             ->disabled()
-                                            ->rules(['nullable']),
+                                            ->rules(['nullable'])
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 1),
 
                                         // ---- Type 2: Format Date (preview only)
                                         DatePicker::make('format_date')
@@ -108,7 +110,8 @@ class QuestionnaireResource extends Resource
                                             ->placeholder('yyyy-MM-dd')
                                             ->visible(fn($get) => (int) $get('question_type') === 2)
                                             ->disabled()
-                                            ->rules(['nullable']),
+                                            ->rules(['nullable'])
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 2),
 
                                         // ---- Type 3: Single Choice
                                         Repeater::make('single_choice_options')
@@ -121,7 +124,9 @@ class QuestionnaireResource extends Resource
                                             ])
                                             ->visible(fn($get) => (int) $get('question_type') === 3)
                                             ->minItems(2)
-                                            ->rules(fn($get) => (int) $get('question_type') === 3 ? ['array', 'min:2'] : ['nullable']),
+                                            ->rules(fn($get) => (int) $get('question_type') === 3 ? ['array', 'min:2'] : ['nullable'])
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 3),
+
 
                                         // ---- Type 4: Multiple Choice
                                         Repeater::make('multiple_choice_options')
@@ -134,7 +139,8 @@ class QuestionnaireResource extends Resource
                                             ])
                                             ->visible(fn($get) => (int) $get('question_type') === 4)
                                             ->minItems(2)
-                                            ->rules(fn($get) => (int) $get('question_type') === 4 ? ['array', 'min:2'] : ['nullable']),
+                                            ->rules(fn($get) => (int) $get('question_type') === 4 ? ['array', 'min:2'] : ['nullable'])
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 4),
 
                                         // ---- Type 5: Yes/No with other question
                                         Select::make('yes_or_no_with_other_question')
@@ -143,14 +149,16 @@ class QuestionnaireResource extends Resource
                                             ->reactive()
                                             ->visible(fn($get) => (int) $get('question_type') === 5)
                                             ->required(fn($get) => (int) $get('question_type') === 5)
-                                            ->native(false),
+                                            ->native(false)
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 5),
 
                                         // If YES
                                         TextInput::make('question_additional')
                                             ->placeholder('Add question additional')
                                             ->maxLength(1000)
                                             ->visible(fn($get) => (int) $get('question_type') === 5 && $get('yes_or_no_with_other_question') === 'yes')
-                                            ->rules(['nullable']),
+                                            ->rules(['nullable'])
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 5 && $get('yes_or_no_with_other_question') === 'yes'),
 
                                         Select::make('question_additional_type')
                                             ->label('Question Additional Type')
@@ -161,14 +169,17 @@ class QuestionnaireResource extends Resource
                                             ])
                                             ->visible(fn($get) => (int) $get('question_type') === 5 && $get('yes_or_no_with_other_question') === 'yes')
                                             ->rules(['nullable'])
-                                            ->native(false),
+                                            ->native(false)
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 5 && $get('yes_or_no_with_other_question') === 'yes'),
 
                                         // If NO
                                         TextInput::make('question_additional_no')
                                             ->placeholder('Add question additional (No)')
                                             ->maxLength(1000)
                                             ->visible(fn($get) => (int) $get('question_type') === 5 && $get('yes_or_no_with_other_question') === 'no')
-                                            ->rules(['nullable']),
+                                            ->rules(['nullable'])
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 5 && $get('yes_or_no_with_other_question') === 'no'),
+
 
                                         Select::make('question_additional_type_no')
                                             ->label('Question Additional Type (No)')
@@ -179,7 +190,9 @@ class QuestionnaireResource extends Resource
                                             ])
                                             ->visible(fn($get) => (int) $get('question_type') === 5 && $get('yes_or_no_with_other_question') === 'no')
                                             ->rules(['nullable'])
-                                            ->native(false),
+                                            ->native(false)
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 5 && $get('yes_or_no_with_other_question') === 'no'),
+
 
                                         // ---- Type 6: Question with child question
                                         TextInput::make('question_additional_type_with_child_question')
@@ -187,7 +200,8 @@ class QuestionnaireResource extends Resource
                                             ->placeholder('Add additional question')
                                             ->maxLength(1000)
                                             ->visible(fn($get) => (int) $get('question_type') === 6)
-                                            ->required(fn($get) => (int) $get('question_type') === 6),
+                                            ->required(fn($get) => (int) $get('question_type') === 6)
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 6),
 
                                         Select::make('question_additional_type_with_child_question_options')
                                             ->label('Question Additional Type')
@@ -198,7 +212,8 @@ class QuestionnaireResource extends Resource
                                             ])
                                             ->visible(fn($get) => (int) $get('question_type') === 6)
                                             ->required(fn($get) => (int) $get('question_type') === 6)
-                                            ->native(false),
+                                            ->native(false)
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 6),
 
                                         // ---- Type 7: Yes/No with nested questionnaire
                                         Select::make('for_answer_with_nested_questionnaire')
@@ -212,7 +227,8 @@ class QuestionnaireResource extends Resource
                                                     $set('questionnaire_id', null);
                                                 }
                                             })
-                                            ->native(false),
+                                            ->native(false)
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 7),
 
                                         Select::make('questionnaire_id')
                                             ->label('Questionnaire')
@@ -240,7 +256,8 @@ class QuestionnaireResource extends Resource
                                                 in_array(strtolower((string) $get('for_answer_with_nested_questionnaire')), ['yes', 'no'], true)
                                             )
                                             ->helperText('Template questionnaire tambahan akan ditampilkan jika jawaban Yes atau No dipilih.')
-                                            ->native(false),
+                                            ->native(false)
+                                            ->dehydrated(fn(Get $get) => (int) $get('question_type') === 7),
 
                                         // ---- Type 8: Upload KTP (preview only in builder)
                                         FileUpload::make('upload_ktp')
