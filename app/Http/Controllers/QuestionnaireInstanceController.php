@@ -500,25 +500,80 @@ class QuestionnaireInstanceController extends Controller
             try {
                 $data = $service->getByQnrId($qnr_id);
             } catch (\Throwable $svcEx) {
-                Log::error('❌ Service getByQnrId failed', [
+                // Log full detail (may be empty message)
+                Log::error('❌ Service getByQnrId failed (falling back to direct model)', [
                     'qnr_id' => $qnr_id,
                     'error' => $svcEx->getMessage(),
                     'trace' => $svcEx->getTraceAsString(),
                 ]);
 
                 AuditLogger::log($qnr_id, 'access', [
-                    'status' => 'blocked',
-                    'reason' => 'service_exception',
+                    'status' => 'warning',
+                    'reason' => 'service_exception_fallback_to_model',
                     'payload' => ['exception' => $svcEx->getMessage()],
                     'route' => request()->path(),
                 ], request());
 
-                return response()->json([
-                    'code' => 500,
-                    'status' => 'error',
-                    'message' => 'Internal service error.',
-                ], 500);
+                // Fallback: try to fetch minimal data directly from DB using the model.
+                try {
+                    $model = QuestionnaireInstance::where('qnr_id', $qnr_id)->first();
+
+                    if (!$model) {
+                        // not found -> return 404 (safe)
+                        AuditLogger::log($qnr_id, 'access', [
+                            'status' => 'blocked',
+                            'reason' => 'not_found_after_service_failure',
+                            'route' => request()->path(),
+                        ], request());
+
+                        return response()->json([
+                            'code' => 404,
+                            'status' => 'error',
+                            'message' => 'Questionnaire tidak ditemukan.',
+                        ], 404);
+                    }
+
+                    // prepare safe payload (reuse helper)
+                    $safe = $this->prepareQuestionnairePayloadSafe($model, $qnr_id);
+
+                    // Ensure core fields exist
+                    $safe['qnr_id'] = $qnr_id;
+                    $safe['status'] = $model->status ?? 'pending';
+                    $safe['is_answered'] = (int) ($model->is_answered ?? 0);
+                    $safe['expired_at'] = $model->expired_at ? $model->expired_at->toDateTimeString() : null;
+
+                    AuditLogger::log($qnr_id, 'access', [
+                        'status' => 'allowed',
+                        'reason' => 'fallback_model_used',
+                        'payload' => ['status' => $safe['status'], 'is_answered' => $safe['is_answered']],
+                        'route' => request()->path(),
+                    ], request());
+
+                    // continue processing with $data = $safe (so rest of controller works)
+                    $data = $safe;
+                } catch (\Throwable $modelEx) {
+                    Log::error('❌ Fallback model query failed', [
+                        'qnr_id' => $qnr_id,
+                        'error' => $modelEx->getMessage(),
+                        'trace' => $modelEx->getTraceAsString(),
+                    ]);
+
+                    AuditLogger::log($qnr_id, 'access', [
+                        'status' => 'blocked',
+                        'reason' => 'fallback_model_exception',
+                        'payload' => ['exception' => $modelEx->getMessage()],
+                        'route' => request()->path(),
+                    ], request());
+
+                    // last resort: return safe 500 with message for frontend (so it's not empty)
+                    return response()->json([
+                        'code' => 500,
+                        'status' => 'error',
+                        'message' => 'Internal service error (fallback failed).',
+                    ], 500);
+                }
             }
+
 
             // ============================================
             // 2️⃣ Cek jika instance tidak ditemukan
