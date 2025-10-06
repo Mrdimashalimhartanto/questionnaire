@@ -370,6 +370,23 @@ class QuestionnaireResource extends Resource
         ];
     }
 
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        if (isset($data['questionnaire_json'])) {
+            $data['questionnaire_json'] = Questionnaire::sanitizeQuestionnaireJson($data['questionnaire_json']);
+        }
+        return $data;
+    }
+
+    // EditQuestionnaire.php (mutateFormDataBeforeSave)
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (isset($data['questionnaire_json'])) {
+            $data['questionnaire_json'] = Questionnaire::sanitizeQuestionnaireJson($data['questionnaire_json']);
+        }
+        return $data;
+    }
+
 
     // public static function getEloquentQuery(): Builder
     // {
