@@ -285,8 +285,13 @@ class QuestionnaireInstanceResource extends Resource
                     ])
                     ->sortable()
                     ->searchable(),
-                TextColumn::make('created_at'),
-                TextColumn::make('expired_at'),
+                TextColumn::make('created_at')
+                    ->label('Created At')
+                    ->dateTime('d M Y H:i:s', 'Asia/Jakarta'), // format + timezone
+
+                TextColumn::make('expired_at')
+                    ->label('Expired At')
+                    ->dateTime('d M Y H:i:s', 'Asia/Jakarta'), // format + timezone
                 TextColumn::make('template_id')->label('Template id'),
                 TextColumn::make('external_id')->label('External id'),
                 TextColumn::make('questionnaire_name')->label('Questionnaire name'),
@@ -296,14 +301,7 @@ class QuestionnaireInstanceResource extends Resource
                 SelectFilter::make('status')->options([
                     'pending' => 'Pending',
                     'answered' => 'Answered',
-                    // 'active' => 'Active',
-                    // 'cancel' => 'Cancel',
                     'expired' => 'Expired',
-                    // 'lapse' => 'Lapse',
-                    // 'maturity' => 'Maturity',
-                    // 'reinstate' => 'Reinstate',
-                    // 'surrender' => 'Surrender',
-                    // 'death' => 'Death'
                 ]),
                 TernaryFilter::make('is_answered')->label('Answered')
             ])
