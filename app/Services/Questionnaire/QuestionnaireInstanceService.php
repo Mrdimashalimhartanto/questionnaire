@@ -11,8 +11,8 @@ class QuestionnaireInstanceService
     /**
      * Ambil questionnaire instance berdasarkan qnr_id.
      *
-     * Mengembalikan array data instance. Jika terjadi error, melempar exception
-     * dengan pesan yang jelas. Semua error akan di-log lengkap di sini.
+     * Mengembalikan array data instance.
+     * Jika error atau expired, lempar exception dengan pesan bermakna.
      *
      * @param string $qnr_id
      * @return array
@@ -21,47 +21,28 @@ class QuestionnaireInstanceService
     public function getByQnrId(string $qnr_id)
     {
         try {
-            // ambil model (jangan firstOrFail() supaya kita bisa log dan lempar exception yg bermakna)
+            // Ambil instance berdasarkan qnr_id
             $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->first();
 
             if (!$instance) {
-                // log info & throw exception bermakna
                 Log::info("QuestionnaireInstance not found in DB", ['qnr_id' => $qnr_id]);
                 throw new \RuntimeException("QuestionnaireInstance not found: {$qnr_id}");
             }
 
-            // === CEK EXPIRED ===
-            if ($instance->expired_at && now()->gt($instance->expired_at)) {
-                // Update status di database agar CMS juga tahu (jika belum di-set)
-                if ($instance->status !== 'expired') {
-                    try {
-                        $instance->update(['status' => 'expired']);
-                        Log::info("QuestionnaireInstance auto-expired (service)", [
-                            'qnr_id' => $qnr_id,
-                            'expired_at' => $instance->expired_at,
-                        ]);
-                    } catch (\Throwable $e) {
-                        // log tapi lanjut (jangan crash update failure)
-                        Log::warning("Failed to update status to expired", [
-                            'qnr_id' => $qnr_id,
-                            'error' => $e->getMessage(),
-                        ]);
-                    }
-                }
-
-                // throw exception bermakna (controller harus tangani dan mengembalikan 410/400)
+            // ===== CEK EXPIRED =====
+            if ($this->isExpired($instance)) {
+                $this->markAsExpired($qnr_id, true);
                 throw new \RuntimeException("Questionnaire instance has expired.");
             }
 
-            // === CEK JAWABAN ===
+            // ===== CEK JAWABAN =====
             $isAnswered = QuestionnaireAnswer::where('qnr_id', $qnr_id)->exists();
 
-            // Jika belum expired tapi sudah dijawab, pastikan status = answered
-            if ($isAnswered && $instance->status !== 'answered') {
+            if ($isAnswered && $instance->status !== QuestionnaireInstance::STATUS_ANSWERED) {
                 try {
-                    $instance->update(['status' => 'answered']);
+                    $instance->update(['status' => QuestionnaireInstance::STATUS_ANSWERED]);
+                    Log::info("QuestionnaireInstance auto-marked as answered", ['qnr_id' => $qnr_id]);
                 } catch (\Throwable $e) {
-                    // log saja, jangan crash
                     Log::warning("Failed to update instance status to answered", [
                         'qnr_id' => $qnr_id,
                         'error' => $e->getMessage(),
@@ -69,65 +50,121 @@ class QuestionnaireInstanceService
                 }
             }
 
-            // safe-convert model ke array
-            $response = $instance->toArray();
+            // ===== SIAPKAN RESPONSE =====
+            $response = $instance
+                ->makeHidden(['created_at', 'updated_at'])
+                ->toArray();
 
-            // safe-parse questionnaire_json jika string dan valid
-            if (isset($response['questionnaire_json']) && is_string($response['questionnaire_json'])) {
-                $decoded = json_decode($response['questionnaire_json'], true);
-                if (json_last_error() === JSON_ERROR_NONE) {
-                    $response['questionnaire_json'] = $decoded;
-                } else {
-                    Log::warning("Invalid questionnaire_json for instance (malformed JSON)", [
-                        'qnr_id' => $qnr_id,
-                        'json_error' => json_last_error_msg(),
-                    ]);
-                    // fallback: biarkan sebagai string atau set null, disesuaikan kebutuhan
-                    $response['questionnaire_json'] = null;
-                }
-            }
+            // Decode JSON field jika valid
+            $response['questionnaire_json'] = $this->safeDecodeJson(
+                $response['questionnaire_json'] ?? null,
+                $qnr_id
+            );
 
             $response['is_answered'] = (bool) $isAnswered;
 
             return $response;
+
         } catch (\Throwable $e) {
-            // LOG lengkap supaya tidak muncul {"error":""} lagi
             Log::error("❌ Service getByQnrId failed", [
                 'qnr_id' => $qnr_id,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
-
-            // Rethrow supaya caller (controller) dapat menentukan respons HTTP.
             throw $e;
         }
     }
 
     /**
-     * Tandai instance sebagai expired (dipanggil job)
+     * Menandai instance sebagai expired (digunakan oleh job atau service internal)
      *
      * @param string $qnr_id
+     * @param bool $silent Jika true, tidak melempar exception bila gagal
      * @return bool
      */
-    public function markAsExpired(string $qnr_id): bool
+    public function markAsExpired(string $qnr_id, bool $silent = false): bool
     {
         try {
             $instance = QuestionnaireInstance::where('qnr_id', $qnr_id)->first();
 
-            if ($instance && $instance->status !== 'expired') {
-                $instance->update(['status' => 'expired']);
-                Log::info("QuestionnaireInstance marked expired", ['qnr_id' => $qnr_id]);
-                return true;
+            if (!$instance) {
+                Log::warning("markAsExpired: Instance not found", ['qnr_id' => $qnr_id]);
+                return false;
             }
 
-            return false;
+            if ($instance->status !== QuestionnaireInstance::STATUS_EXPIRED) {
+                $instance->update(['status' => QuestionnaireInstance::STATUS_EXPIRED]);
+                Log::info("QuestionnaireInstance marked as expired", [
+                    'qnr_id' => $qnr_id,
+                    'expired_at' => $instance->expired_at,
+                ]);
+            }
+
+            return true;
+
         } catch (\Throwable $e) {
-            Log::error("Failed markAsExpired", [
+            Log::error("Failed to markAsExpired", [
                 'qnr_id' => $qnr_id,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
+
+            if (!$silent) {
+                throw $e;
+            }
+
             return false;
         }
+    }
+
+    /**
+     * Mengecek apakah instance sudah expired (guard null & invalid date)
+     *
+     * @param \App\Models\QuestionnaireInstance $instance
+     * @return bool
+     */
+    private function isExpired(QuestionnaireInstance $instance): bool
+    {
+        if (empty($instance->expired_at)) {
+            return false;
+        }
+
+        try {
+            return now()->gt($instance->expired_at);
+        } catch (\Throwable $e) {
+            Log::warning("Invalid expired_at format detected", [
+                'qnr_id' => $instance->qnr_id,
+                'expired_at' => $instance->expired_at,
+                'error' => $e->getMessage(),
+            ]);
+            return false;
+        }
+    }
+
+    /**
+     * Decode JSON dengan aman dan fallback ke null jika invalid.
+     *
+     * @param string|null $json
+     * @param string $qnr_id
+     * @return array|null
+     */
+    private function safeDecodeJson(?string $json, string $qnr_id): ?array
+    {
+        if (empty($json)) {
+            return [];
+        }
+
+        $decoded = json_decode($json, true);
+
+        if (json_last_error() === JSON_ERROR_NONE) {
+            return $decoded;
+        }
+
+        Log::warning("Malformed questionnaire_json detected", [
+            'qnr_id' => $qnr_id,
+            'json_error' => json_last_error_msg(),
+        ]);
+
+        return null;
     }
 }

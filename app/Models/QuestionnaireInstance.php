@@ -11,6 +11,9 @@ class QuestionnaireInstance extends Model
 {
     use HasFactory;
 
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_EXPIRED = 'expired';
+    public const STATUS_ANSWERED = 'answered';
     protected $fillable = [
         'qnr_id',
         'template_id',
