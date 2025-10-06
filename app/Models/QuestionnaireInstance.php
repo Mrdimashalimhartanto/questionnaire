@@ -147,4 +147,42 @@ class QuestionnaireInstance extends Model
 
         return 'pending'; // default kalau masih aktif & belum dijawab
     }
+
+    // ======================================================
+    // Computed status (tanpa bentrok kolom DB)
+    // ======================================================
+
+    /**
+     * Status terhitung otomatis:
+     * - answered => user sudah isi
+     * - expired  => belum isi tapi sudah kadaluarsa
+     * - pending  => belum isi dan masih aktif
+     */
+
+    public function getComputedStatusAttribute()
+    {
+        if ($this->is_answered) {
+            return 'answered';
+        }
+
+        if ($this->expired_at instanceof Carbon && $this->expired_at->isPast()) {
+            return 'expired';
+        }
+
+        return 'pending'; // default kalau masih aktif & belum dijawab
+    }
+
+    public function markAsAnswered()
+    {
+        if (!$this->is_answered) {
+            $this->is_answered = true;
+            $this->attributes['status'] = 'answered';
+            $this->saveQuietly();
+
+            Log::info("QuestionnaireInstance marked as answered", [
+                'qnr_id' => $this->qnr_id,
+            ]);
+        }
+    }
+
 }
