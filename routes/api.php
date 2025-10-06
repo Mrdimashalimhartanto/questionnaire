@@ -33,10 +33,10 @@ Route::prefix('v1')->group(function () {
         Route::get('questionnaire-instances/{qnr_id}', 'getQuestionnaireId');
         Route::post('create-answers', 'submitQuestionnaire');
     });
-    Route::get('questionnaire-instances/{qnr_id}/status', [QuestionnaireInstanceStatusController::class, 'checkStatus']);
-    
-    Route::post('register/broker', [BrokerController::class, 'registerBroker']);
 
+
+    Route::get('questionnaire-instances/{qnr_id}/status', [QuestionnaireInstanceStatusController::class, 'checkStatus']);
+    Route::post('register/broker', [BrokerController::class, 'registerBroker']);
     Route::get('questionnaire-templates', [QuestionnaireTemplateController::class, 'index']);
     Route::get('questionnaire-templates/by-code/{template_id}', [QuestionnaireTemplateController::class, 'showByCode']);
     Route::get('questionnaire-templates/{idOrCode}', [QuestionnaireTemplateController::class, 'show']);

@@ -640,16 +640,19 @@ class QuestionnaireInstanceController extends Controller
                     'route' => request()->path(),
                 ], request());
 
+                $payload = $this->prepareQuestionnairePayloadSafe($data, $qnr_id);
+                $payload['qnr_id'] = $qnr_id;
+                $payload['status'] = 'expired';
+                $payload['expired_at'] = $expiredAt->toDateTimeString();
+                $payload['is_answered'] = $isAnswered;
+                $payload['is_expired'] = true;
+
                 return response()->json([
-                    'code' => 410,
-                    'status' => 'error',
+                    'code' => 200,
+                    'status' => 'expired',
                     'message' => 'Questionnaire instance has expired.',
-                    'data' => [
-                        'qnr_id' => $qnr_id,
-                        'expired_at' => $expiredAt->toDateTimeString(),
-                        'status' => 'expired',
-                    ],
-                ], 410);
+                    'data' => $payload,
+                ], 200);
             }
 
             // ============================================
@@ -721,11 +724,6 @@ class QuestionnaireInstanceController extends Controller
             ], 500);
         }
     }
-
-
-
-
-
 
     /**
      * Safe payload helper: convert model->array if model, decode questionnaire_json safely,
@@ -803,9 +801,6 @@ class QuestionnaireInstanceController extends Controller
 
         return $payload;
     }
-
-
-
 
     /**
      * Batalkan questionnaire instance atau update cancel reason jika sudah answered.
@@ -934,19 +929,5 @@ class QuestionnaireInstanceController extends Controller
                 'message' => $e->getMessage(),
             ], 500);
         }
-    }
-
-    public function show($id)
-    {
-        $instance = QuestionnaireInstance::findOrFail($id);
-
-        if ($instance->status === 'expired') {
-            return response()->json([
-                'message' => 'Kuesioner ini sudah tidak berlaku.',
-                'instructions' => 'Silakan hubungi broker untuk meminta reissue.'
-            ], 410); // 410 Gone
-        }
-
-        return response()->json($instance);
     }
 }
