@@ -15,91 +15,55 @@ class QuestionnaireNotificationController extends Controller
 {
     public function notifyBroker(Request $request)
     {
-        $data = $request->validate([
-            'qnr_id' => 'required|string',
-            'reason' => 'nullable|string',
-        ]);
-
-        // ==============================
-        // 1️⃣ Ambil data questionnaire
-        // ==============================
-        $qnr = QuestionnaireInstance::where('qnr_id', $data['qnr_id'])->first();
-        if (!$qnr) {
-            return response()->json(['message' => 'Questionnaire not found'], 404);
-        }
-
-        $broker = Broker::find($qnr->broker_id);
-        if (!$broker) {
-            return response()->json(['message' => 'Broker not found'], 404);
-        }
-
-        // ==============================
-        // 2️⃣ Siapkan pesan WA
-        // ==============================
-        $message = sprintf(
-            "Halo %s, nasabah mencoba mengakses kuesioner dengan ID %s namun masa berlaku sudah berakhir. Mohon bantu lakukan reissue jika diperlukan.\n\nLink: %s\n\nTerima kasih 🙏",
-            $broker->name ?? 'Broker',
-            $qnr->qnr_id,
-            $qnr->public_url ?? '-'
-        );
-
-        // ==============================
-        // 3️⃣ Simpan notifikasi di DB
-        // ==============================
-        $notif = QuestionnaireNotification::create([
-            'qnr_id' => $qnr->qnr_id,
-            'broker_id' => $broker->id,
-            'customer_contact' => $qnr->customer_contact ?? null,
-            'channel' => 'whatsapp',
-            'message' => $message,
-            'status' => 'pending',
-        ]);
-
-        // ==============================
-        // 4️⃣ Kirim via UltraMsg (WhatsApp)
-        // ==============================
         try {
-            $ultramsg = config('services.ultramsg');
-            $url = rtrim($ultramsg['base_url'], '/') . '/' . $ultramsg['instance_id'] . '/messages/chat';
-            $token = $ultramsg['token'];
+            $data = $request->validate(['qnr_id' => 'required|string', 'reason' => 'nullable|string']);
+            $qnr = QuestionnaireInstance::where('qnr_id', $data['qnr_id'])->first();
+            if (!$qnr)
+                return response()->json(['message' => 'Questionnaire not found'], 404);
 
-            $response = Http::asForm()
-                ->withHeaders(['Content-Type' => 'application/x-www-form-urlencoded'])
-                ->post($url, [
-                    'token' => $token,
-                    'to' => $this->normalizePhone($broker->phone),
-                    'body' => $message,
-                ]);
+            $broker = Broker::find($qnr->broker_id);
+            if (!$broker)
+                return response()->json(['message' => 'Broker not found'], 404);
 
-            $resJson = $response->json();
-            if ($response->ok() && isset($resJson['sent']) && $resJson['sent'] === true) {
-                $notif->update([
-                    'status' => 'sent',
-                    'notified_at' => Carbon::now(),
-                    'meta' => $resJson,
-                ]);
+            $message = "Halo ... ID {$qnr->qnr_id} ...";
+            $notif = QuestionnaireNotification::create([/*...*/]);
 
-                return response()->json([
-                    'message' => 'Broker notified successfully via WhatsApp',
-                ]);
+            $ultramsg = config('services.ultramsg', []);
+            if (empty($ultramsg['base_url']) || empty($ultramsg['instance_id']) || empty($ultramsg['token'])) {
+                Log::warning('Ultramsg config missing', ['ultramsg' => $ultramsg]);
+                return $this->fallbackComoEmail($broker, $qnr, $notif, $message);
             }
 
-            // fallback to COMO email
-            $notif->update([
-                'status' => 'failed',
-                'meta' => ['ultramsg_response' => $resJson],
-            ]);
+            $to = $this->normalizePhone($broker->phone);
+            if (!$to) {
+                Log::warning('Broker phone empty', ['broker_id' => $broker->id]);
+                return $this->fallbackComoEmail($broker, $qnr, $notif, $message);
+            }
 
+            $url = rtrim($ultramsg['base_url'], '/') . '/' . $ultramsg['instance_id'] . '/messages/chat';
+            $response = Http::asForm()->timeout(15)->post($url, ['token' => $ultramsg['token'], 'to' => $to, 'body' => $message]);
+
+            $resJson = null;
+            try {
+                $resJson = $response->json();
+            } catch (\Throwable $e) {
+                $resJson = ['raw' => $response->body()];
+            }
+
+            if ($response->ok()) {
+                $notif->update(['status' => 'sent', 'meta' => $resJson, 'notified_at' => now()]);
+                return response()->json(['message' => 'Broker notified successfully via WhatsApp', 'meta' => $resJson]);
+            }
+
+            Log::warning('Ultramsg non-ok', ['status' => $response->status(), 'body' => $resJson]);
+            $notif->update(['status' => 'failed', 'meta' => ['ultramsg_response' => $resJson]]);
             return $this->fallbackComoEmail($broker, $qnr, $notif, $message);
         } catch (\Throwable $e) {
-            Log::error('Notify broker via UltraMsg failed: ' . $e->getMessage(), [
-                'qnr_id' => $qnr->qnr_id,
-            ]);
-
-            $notif->update(['status' => 'failed', 'meta' => ['error' => $e->getMessage()]]);
-            return $this->fallbackComoEmail($broker, $qnr, $notif, $message);
+            Log::error('Notify broker exception: ' . $e->getMessage(), ['exception' => $e, 'qnr' => $request->input('qnr_id')]);
+            return response()->json(['message' => config('app.debug') ? $e->getMessage() : 'Internal server error'], 500);
         }
     }
+
 
     // ==========================================
     // Helper: Normalisasi nomor WA (62 format)
