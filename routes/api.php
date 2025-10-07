@@ -6,6 +6,7 @@ use App\Http\Controllers\API\KtpOcrGeminiController;
 use App\Http\Controllers\API\QuestionnaireAnswerController;
 use App\Http\Controllers\API\QuestionnaireInstanceStatusController;
 use App\Http\Controllers\API\QuestionnaireTemplateController;
+use App\Http\Controllers\Api\V1\QuestionnaireNotificationController;
 use App\Http\Controllers\CallbackController;
 use App\Http\Controllers\PDFGeneratorController;
 use App\Http\Controllers\QuestionnaireInstanceController;
@@ -42,6 +43,9 @@ Route::prefix('v1')->group(function () {
     Route::get('questionnaire-templates/{idOrCode}', [QuestionnaireTemplateController::class, 'show']);
 
     Route::get('generator/pdf/download/{qnr_id}', [PDFGeneratorController::class, 'downloadPDF']);
+
+    // send notification to broker when customer access expired questionnaire
+    Route::post('questionnaire/notify-broker', [QuestionnaireNotificationController::class,'notifyBroker']);
 
     // --------------------------------------
     // BROKER: authenticated by API key + secret
