@@ -134,63 +134,40 @@ class QuestionnaireHelper
         }
     }
 
-    // public static function sendWhatsAppLink(string $phoneNumber, string $link, ?string $name = null): array
-    // {
-    //     try {
-    //         $message = "Halo Bapak / Ibu, silakan mengisi Questionnaire Anda melalui link" . ($name ? " $name" : "") . ", silakan isi questionnaire Anda di sini. Terima Kasih:\n$link";
+    public static function decodeQnrId(string $encrypted): ?string
+    {
+        if (empty($encrypted))
+            return null;
 
-    //         $instanceId = config('services.ultramsg.instance_id');
-    //         $token = config('services.ultramsg.token');
+        $key = env('AES_SECRET_KEY');
+        $iv = env('AES_SECRET_IV');
 
-    //         $url = "https://api.ultramsg.com/{$instanceId}/messages/chat";
+        // Revert dari "safe Base64" ke normal Base64
+        $base64 = strtr($encrypted, ['_' => '+', '-' => '/']);
+        $padLen = (4 - (strlen($base64) % 4)) % 4;
+        $base64 .= str_repeat('=', $padLen);
 
-    //         $response = Http::asForm()->post($url, [
-    //             'token' => $token,
-    //             'to' => $phoneNumber,
-    //             'body' => $message,
-    //         ]);
+        try {
+            $ciphertext = base64_decode($base64);
+            $decrypted = openssl_decrypt(
+                $ciphertext,
+                'AES-256-CBC', // pastikan key lo 32 karakter
+                $key,
+                OPENSSL_RAW_DATA,
+                $iv
+            );
 
-    //         $statusCode = $response->status();
-    //         $json = $response->json() ?? [];
+            $result = trim($decrypted);
 
-    //         if ($response->successful()) {
-    //             Log::info('✅ WhatsApp berhasil dikirim via UltraMsg', [
-    //                 'phone' => $phoneNumber,
-    //                 'message' => $message,
-    //                 'status' => $statusCode,
-    //                 'response' => $json
-    //             ]);
+            if (!str_starts_with($result, 'QNR-')) {
+                Log::warning('decodeQnrId: invalid prefix', ['decrypted' => $result]);
+                return null;
+            }
 
-    //             return [
-    //                 'success' => true,
-    //                 'status' => $statusCode,
-    //                 'response' => $json,
-    //             ];
-    //         }
-
-    //         Log::error('❌ Gagal kirim WhatsApp via UltraMsg', [
-    //             'phone' => $phoneNumber,
-    //             'message' => $message,
-    //             'status' => $statusCode,
-    //             'response' => $json
-    //         ]);
-
-    //         return [
-    //             'success' => false,
-    //             'status' => $statusCode,
-    //             'response' => $json,
-    //         ];
-    //     } catch (\Throwable $e) {
-    //         Log::error('🚨 Exception UltraMsg', [
-    //             'phone' => $phoneNumber,
-    //             'link' => $link,
-    //             'error' => $e->getMessage(),
-    //         ]);
-
-    //         return [
-    //             'success' => false,
-    //             'error' => $e->getMessage(),
-    //         ];
-    //     }
-    // }
+            return $result;
+        } catch (\Throwable $e) {
+            Log::error('decodeQnrId failed', ['msg' => $e->getMessage()]);
+            return null;
+        }
+    }
 }
