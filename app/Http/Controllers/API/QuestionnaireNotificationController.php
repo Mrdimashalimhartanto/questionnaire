@@ -211,7 +211,7 @@ class QuestionnaireNotificationController extends Controller
 
             if (empty($como['base_url']) || empty($como['api_key'])) {
                 Log::warning('COMO config missing', ['como' => $como, 'reason' => $reason]);
-                $notif?->update(['status' => 'failed', 'meta' => ['reason' => $reason]]);
+                $notif?->update(['status' => 'failed', 'meta' => ['reason' => 'como config missing']]);
                 return response()->json(['message' => 'Notification failed: COMO config missing'], 500);
             }
 
@@ -222,24 +222,38 @@ class QuestionnaireNotificationController extends Controller
                 return response()->json(['message' => 'Broker has no email for fallback notification'], 500);
             }
 
-            // siapkan payload ke COMO
+            // Susun payload sesuai urutan body_params_order (p0..p5)
+            $params = $como['body_params_order'] ?? [];
+            $paramValues = [
+                'companyName' => $como['company_name'] ?? 'Asuransi Ciputra Indonesia',
+                'subject' => $como['subject_default'] ?? 'Pengisian Questionnaire',
+                'questionnaireUrl' => $qnr->public_url ?? '-',
+                'createdDate' => optional($qnr->created_at)->format('d/m/Y H:i'),
+                'expiredDate' => optional($qnr->expired_at)->format('d/m/Y H:i'),
+            ];
+
+            // Map p0..p5 secara dinamis
             $payload = [
                 'api_key' => $como['api_key'],
-                'from' => $como['from_email'] ?? null,
+                'from' => $como['from_email'] ?? 'no-reply@ciputra-ins.co.id',
                 'to' => $toEmail,
-                'subject' => $como['subject_default'] ?? 'Notifikasi Kuesioner',
-                'template_name' => $como['template_name'] ?? null,
-                'template_version' => $como['template_ver'] ?? null,
-                'p0' => $como['company_name'] ?? '',
-                'p1' => $qnr->public_url ?? '-',
-                'p2' => optional($qnr->created_at)->format('d/m/Y H:i'),
-                'p3' => optional($qnr->expired_at)->format('d/m/Y H:i'),
+                'subject' => $como['subject_default'] ?? 'Pengisian Questionnaire',
+                'template_name' => $como['template_name'] ?? 'questionnaire_template',
+                'template_version' => $como['template_ver'] ?? 1,
             ];
+
+            // isi p0..p5 sesuai order
+            foreach (range(0, 5) as $i) {
+                $key = $params[$i] ?? null;
+                $payload["p{$i}"] = $key && isset($paramValues[$key]) ? $paramValues[$key] : '';
+            }
 
             $url = rtrim($como['base_url'], '/') . ($como['send_email_path'] ?? '/api/v1/send/email_2');
 
-            // ⚠️ Tidak pakai Authorization Header
-            $response = Http::timeout(15)->post($url, $payload);
+            // Kirim request tanpa Authorization
+            $response = Http::timeout(15)
+                ->asForm() // COMO biasanya terima x-www-form-urlencoded
+                ->post($url, $payload);
 
             $resBody = $this->safeJson($response);
 
@@ -251,13 +265,23 @@ class QuestionnaireNotificationController extends Controller
                     'meta' => $resBody,
                 ]);
 
-                return response()->json(['message' => 'Broker notified via COMO email fallback', 'meta' => $resBody], 200);
+                Log::info('COMO email sent successfully', ['to' => $toEmail, 'response' => $resBody]);
+                return response()->json([
+                    'message' => 'Broker notified via COMO email fallback',
+                    'meta' => $resBody,
+                ], 200);
             }
 
-            Log::warning('Fallback COMO email failed', ['status' => $response->status(), 'body' => $resBody]);
-            $notif?->update(['status' => 'failed', 'meta' => ['como_response' => $resBody]]);
+            // Kalau gagal
+            Log::warning('Fallback COMO email failed', [
+                'status' => $response->status(),
+                'body' => $resBody,
+                'payload' => $payload,
+            ]);
 
+            $notif?->update(['status' => 'failed', 'meta' => ['como_response' => $resBody]]);
             return response()->json(['message' => 'Failed to notify broker (both providers)'], 500);
+
         } catch (Throwable $e) {
             Log::error('Fallback COMO error: ' . $e->getMessage(), ['exception' => $e]);
             $notif?->update(['status' => 'failed', 'meta' => ['error' => $e->getMessage()]]);
