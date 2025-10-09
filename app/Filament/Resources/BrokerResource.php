@@ -45,6 +45,17 @@ class BrokerResource extends Resource
                 TextInput::make('password')
                     ->password()
                     ->required(),
+                TextInput::make('phone')
+                    ->label('Nomor WhatsApp')
+                    ->placeholder('contoh: 6281234567890')
+                    ->helperText('Gunakan format internasional tanpa tanda + (contoh: 6281234567890)')
+                    ->maxLength(20)
+                    ->regex('/^62\d{8,15}$/')
+                    ->validationAttribute('nomor WhatsApp')
+                    ->columnSpanFull()
+                    ->required()
+                    ->prefix('🇮🇩')
+                    ->suffixIcon('heroicon-o-phone'),
                 Select::make('roles')
                     ->relationship('roles', 'name')
                     ->multiple()

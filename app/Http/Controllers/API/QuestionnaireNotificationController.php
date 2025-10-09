@@ -26,17 +26,14 @@ class QuestionnaireNotificationController extends Controller
 
             $incomingQnrId = $data['qnr_id'];
 
-            // 1) Try lookup as-is
+            // Cari questionnaire
             $qnr = QuestionnaireInstance::where('qnr_id', $incomingQnrId)->first();
 
-            // 2) If not found, attempt server-side decryption (robust approach)
             if (!$qnr) {
                 $decrypted = $this->tryDecryptQnrId($incomingQnrId);
                 if ($decrypted) {
                     Log::info('Decrypted incoming qnr_id for lookup', ['incoming' => $incomingQnrId, 'decrypted' => $decrypted]);
                     $qnr = QuestionnaireInstance::where('qnr_id', $decrypted)->first();
-                } else {
-                    Log::debug('No decrypted value produced for incoming qnr_id', ['incoming' => $incomingQnrId]);
                 }
             }
 
@@ -49,9 +46,12 @@ class QuestionnaireNotificationController extends Controller
                 return response()->json(['message' => 'Broker not found'], 404);
             }
 
-            $message = "Halo " . ($broker->name ?? 'Broker') . ", nasabah mencoba mengakses kuesioner dengan ID {$qnr->qnr_id} namun masa berlaku sudah berakhir. Mohon bantu lakukan reissue jika diperlukan. Link: " . ($qnr->public_url ?? '-');
+            // Pesan yang dikirim ke broker
+            $message = "Halo " . ($broker->name ?? 'Broker') .
+                ", nasabah mencoba mengakses kuesioner dengan ID {$qnr->qnr_id} namun masa berlaku sudah berakhir. " .
+                "Mohon bantu lakukan reissue jika diperlukan. Link: " . ($qnr->public_url ?? '-');
 
-            // create notification record (initial)
+            // Catat notifikasi awal
             $notif = QuestionnaireNotification::create([
                 'qnr_id' => $qnr->qnr_id,
                 'broker_id' => $broker->id ?? null,
@@ -62,40 +62,32 @@ class QuestionnaireNotificationController extends Controller
                 'meta' => null,
             ]);
 
-            // load services config
             $ultramsg = config('services.ultramsg', []);
             $como = config('services.como', []);
 
-            // Validate UltraMsg config
+            // Validasi config Ultramsg
             if (empty($ultramsg['base_url']) || empty($ultramsg['instance_id']) || empty($ultramsg['token'])) {
                 Log::warning('Ultramsg config missing or incomplete', ['ultramsg' => $ultramsg]);
                 return $this->fallbackComoEmail($broker, $qnr, $notif, $message, 'Ultramsg config missing');
             }
 
-            // Normalize phone
+            // Normalisasi nomor telepon
             $to = $this->normalizePhone($broker->phone ?? null);
             if (!$to) {
                 Log::warning('Broker phone empty or invalid', ['broker_id' => $broker->id ?? null, 'phone' => $broker->phone ?? null]);
                 return $this->fallbackComoEmail($broker, $qnr, $notif, $message, 'Broker phone empty');
             }
 
-            // Build UltraMsg URL
+            // Kirim via Ultramsg
             $url = rtrim($ultramsg['base_url'], '/') . '/' . $ultramsg['instance_id'] . '/messages/chat';
 
-            // Send to UltraMsg (form-encoded)
             $response = Http::asForm()->timeout(15)->post($url, [
                 'token' => $ultramsg['token'],
                 'to' => $to,
                 'body' => $message,
             ]);
 
-            // parse response safely
-            $resBody = null;
-            try {
-                $resBody = $response->json();
-            } catch (Throwable $e) {
-                $resBody = ['raw' => $response->body()];
-            }
+            $resBody = $this->safeJson($response);
 
             if ($response->ok()) {
                 $notif->update([
@@ -111,7 +103,7 @@ class QuestionnaireNotificationController extends Controller
                 ], 200);
             }
 
-            // UltraMsg returned non-ok
+            // Ultramsg gagal -> fallback ke COMO
             Log::warning('Ultramsg responded non-ok', [
                 'status' => $response->status(),
                 'body' => $resBody,
@@ -124,7 +116,6 @@ class QuestionnaireNotificationController extends Controller
                 'meta' => ['ultramsg_response' => $resBody],
             ]);
 
-            // fallback to COMO email
             return $this->fallbackComoEmail($broker, $qnr, $notif, $message, 'Ultramsg non-ok');
         } catch (Throwable $e) {
             Log::error('Notify broker exception: ' . $e->getMessage(), [
@@ -133,28 +124,22 @@ class QuestionnaireNotificationController extends Controller
             ]);
 
             if ($notif instanceof QuestionnaireNotification) {
-                try {
-                    $notif->update([
-                        'status' => 'failed',
-                        'meta' => array_merge($notif->meta ?? [], ['error' => $e->getMessage()]),
-                    ]);
-                } catch (Throwable $_) {
-                    // ignore update failure
-                }
+                $notif->update([
+                    'status' => 'failed',
+                    'meta' => array_merge($notif->meta ?? [], ['error' => $e->getMessage()]),
+                ]);
             }
 
-            $msg = config('app.debug') ? $e->getMessage() : 'Internal server error';
-            return response()->json(['message' => $msg], 500);
+            return response()->json(['message' => 'Internal server error'], 500);
         }
     }
 
-    /**
-     * Try to decrypt qnr_id if it's an URL-safe base64 ciphertext.
-     * Returns decrypted plain text on success, or null on failure.
-     */
+    // ==========================================
+    // Helper untuk decrypt qnr_id terenkripsi
+    // ==========================================
     private function tryDecryptQnrId(string $encrypted): ?string
     {
-        $key = env('AES_SECRET_KEY'); // server should store real AES key here (NOT client-exposed)
+        $key = env('AES_SECRET_KEY');
         $iv = env('AES_SECRET_IV');
 
         if (empty($key) || empty($iv)) {
@@ -163,10 +148,7 @@ class QuestionnaireNotificationController extends Controller
         }
 
         try {
-            // Revert URL-safe base64 (frontend replaced + -> _ and / -> - and stripped '=')
             $base64 = str_replace(['_', '-'], ['+', '/'], $encrypted);
-
-            // Pad base64 to multiple of 4
             $pad = 4 - (strlen($base64) % 4);
             if ($pad > 0 && $pad < 4) {
                 $base64 .= str_repeat('=', $pad);
@@ -174,23 +156,13 @@ class QuestionnaireNotificationController extends Controller
 
             $ciphertext = base64_decode($base64, true);
             if ($ciphertext === false) {
-                Log::debug('Base64 decode failed for qnr_id', ['incoming' => $encrypted, 'base64' => $base64]);
                 return null;
             }
 
-            // choose method by key length
-            $keyLen = strlen($key);
-            $method = $keyLen === 32 ? 'AES-256-CBC' : 'AES-128-CBC';
-
-            // openssl_decrypt expects raw data for OPENSSL_RAW_DATA flag
+            $method = strlen($key) === 32 ? 'AES-256-CBC' : 'AES-128-CBC';
             $decrypted = openssl_decrypt($ciphertext, $method, $key, OPENSSL_RAW_DATA, $iv);
 
-            if ($decrypted === false || $decrypted === null || $decrypted === '') {
-                Log::debug('OpenSSL decrypt returned empty/false', ['method' => $method]);
-                return null;
-            }
-
-            return $decrypted;
+            return $decrypted ?: null;
         } catch (Throwable $e) {
             Log::warning('Exception during tryDecryptQnrId', ['err' => $e->getMessage()]);
             return null;
@@ -198,7 +170,7 @@ class QuestionnaireNotificationController extends Controller
     }
 
     // ==========================================
-    // Helper: Normalisasi nomor WA (62 format)
+    // Helper: Normalisasi nomor HP broker
     // ==========================================
     private function normalizePhone(?string $phone): ?string
     {
@@ -218,35 +190,39 @@ class QuestionnaireNotificationController extends Controller
     }
 
     // ==========================================
-    // Fallback: Kirim email via COMO
-    // (the rest is unchanged)
+    // Helper: Parsing JSON aman
+    // ==========================================
+    private function safeJson($response)
+    {
+        try {
+            return $response->json();
+        } catch (Throwable $e) {
+            return ['raw' => $response->body()];
+        }
+    }
+
+    // ==========================================
+    // Fallback ke COMO (tanpa Authorization)
     // ==========================================
     private function fallbackComoEmail($broker, $qnr, $notif, $message, $reason = null)
     {
         try {
             $como = config('services.como', []);
 
-            // basic validation
             if (empty($como['base_url']) || empty($como['api_key'])) {
                 Log::warning('COMO config missing', ['como' => $como, 'reason' => $reason]);
-                if ($notif instanceof QuestionnaireNotification) {
-                    $notif->update(['status' => 'failed', 'meta' => ['reason' => $reason, 'como' => $como]]);
-                }
-                return response()->json(['message' => 'Notification failed: provider config missing'], 500);
+                $notif?->update(['status' => 'failed', 'meta' => ['reason' => $reason]]);
+                return response()->json(['message' => 'Notification failed: COMO config missing'], 500);
             }
 
-            // ensure broker has email
             $toEmail = $broker->email ?? null;
             if (!$toEmail) {
                 Log::warning('Broker email missing for fallback', ['broker_id' => $broker->id ?? null]);
-                if ($notif instanceof QuestionnaireNotification) {
-                    $notif->update(['status' => 'failed', 'meta' => ['reason' => $reason, 'error' => 'broker email missing']]);
-                }
+                $notif?->update(['status' => 'failed', 'meta' => ['reason' => 'broker email missing']]);
                 return response()->json(['message' => 'Broker has no email for fallback notification'], 500);
             }
 
-            $bodyOrder = $como['body_params_order'] ?? [];
-
+            // siapkan payload ke COMO
             $payload = [
                 'api_key' => $como['api_key'],
                 'from' => $como['from_email'] ?? null,
@@ -254,62 +230,38 @@ class QuestionnaireNotificationController extends Controller
                 'subject' => $como['subject_default'] ?? 'Notifikasi Kuesioner',
                 'template_name' => $como['template_name'] ?? null,
                 'template_version' => $como['template_ver'] ?? null,
+                'p0' => $como['company_name'] ?? '',
+                'p1' => $qnr->public_url ?? '-',
+                'p2' => optional($qnr->created_at)->format('d/m/Y H:i'),
+                'p3' => optional($qnr->expired_at)->format('d/m/Y H:i'),
             ];
-
-            // fill p0..pN according to mapping (safe fallback)
-            foreach ($bodyOrder as $idx => $key) {
-                $payload["p{$idx}"] = match ($key) {
-                    'companyName' => $como['company_name'] ?? '',
-                    'subject' => $payload['subject'],
-                    'questionnaireUrl' => $qnr->public_url ?? '-',
-                    'createdDate' => optional($qnr->created_at)->format('d/m/Y H:i'),
-                    'expiredDate' => optional($qnr->expired_at)->format('d/m/Y H:i'),
-                    default => ($como['company_name'] ?? ''),
-                };
-            }
 
             $url = rtrim($como['base_url'], '/') . ($como['send_email_path'] ?? '/api/v1/send/email_2');
 
-            $response = Http::post($url, $payload);
+            // ⚠️ Tidak pakai Authorization Header
+            $response = Http::timeout(15)->post($url, $payload);
 
-            $resBody = null;
-            try {
-                $resBody = $response->json();
-            } catch (Throwable $e) {
-                $resBody = ['raw' => $response->body()];
-            }
+            $resBody = $this->safeJson($response);
 
             if ($response->ok()) {
-                if ($notif instanceof QuestionnaireNotification) {
-                    $notif->update([
-                        'status' => 'sent',
-                        'channel' => 'email',
-                        'notified_at' => Carbon::now(),
-                        'meta' => $resBody,
-                    ]);
-                }
+                $notif?->update([
+                    'status' => 'sent',
+                    'channel' => 'email',
+                    'notified_at' => Carbon::now(),
+                    'meta' => $resBody,
+                ]);
 
-                return response()->json(['message' => 'Broker notified via email fallback', 'meta' => $resBody], 200);
+                return response()->json(['message' => 'Broker notified via COMO email fallback', 'meta' => $resBody], 200);
             }
 
             Log::warning('Fallback COMO email failed', ['status' => $response->status(), 'body' => $resBody]);
-            if ($notif instanceof QuestionnaireNotification) {
-                $notif->update(['status' => 'failed', 'meta' => ['como_response' => $resBody]]);
-            }
+            $notif?->update(['status' => 'failed', 'meta' => ['como_response' => $resBody]]);
 
             return response()->json(['message' => 'Failed to notify broker (both providers)'], 500);
         } catch (Throwable $e) {
             Log::error('Fallback COMO error: ' . $e->getMessage(), ['exception' => $e]);
-
-            if ($notif instanceof QuestionnaireNotification) {
-                try {
-                    $notif->update(['status' => 'failed', 'meta' => ['error' => $e->getMessage()]]);
-                } catch (Throwable $_) {
-                    // ignore
-                }
-            }
-
-            return response()->json(['message' => config('app.debug') ? $e->getMessage() : 'Internal server error'], 500);
+            $notif?->update(['status' => 'failed', 'meta' => ['error' => $e->getMessage()]]);
+            return response()->json(['message' => 'Internal server error'], 500);
         }
     }
 }

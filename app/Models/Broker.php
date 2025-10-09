@@ -27,6 +27,7 @@ class Broker extends Authenticatable implements FilamentUser, HasName, HasAvatar
         'broker_name',
         'email',
         'password',
+        'phone',
         'api_key',
         'secret_key',
     ];
