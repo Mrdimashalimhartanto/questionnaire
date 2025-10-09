@@ -32,7 +32,10 @@ class QuestionnaireNotificationController extends Controller
             if (!$qnr) {
                 $decrypted = $this->tryDecryptQnrId($incomingQnrId);
                 if ($decrypted) {
-                    Log::info('Decrypted incoming qnr_id for lookup', ['incoming' => $incomingQnrId, 'decrypted' => $decrypted]);
+                    Log::info('Decrypted incoming qnr_id for lookup', [
+                        'incoming' => $incomingQnrId,
+                        'decrypted' => $decrypted
+                    ]);
                     $qnr = QuestionnaireInstance::where('qnr_id', $decrypted)->first();
                 }
             }
@@ -46,12 +49,12 @@ class QuestionnaireNotificationController extends Controller
                 return response()->json(['message' => 'Broker not found'], 404);
             }
 
-            // Pesan yang dikirim ke broker
+            // Pesan ke broker
             $message = "Halo " . ($broker->name ?? 'Broker') .
                 ", nasabah mencoba mengakses kuesioner dengan ID {$qnr->qnr_id} namun masa berlaku sudah berakhir. " .
-                "Mohon bantu lakukan reissue jika diperlukan. Link: " . ($qnr->public_url ?? '-');
+                "Mohon bantu lakukan reissue jika diperlukan. Link: " . ($qnr->questionnaire_url ?? '-');
 
-            // Catat notifikasi awal
+            // Simpan notifikasi awal
             $notif = QuestionnaireNotification::create([
                 'qnr_id' => $qnr->qnr_id,
                 'broker_id' => $broker->id ?? null,
@@ -71,16 +74,15 @@ class QuestionnaireNotificationController extends Controller
                 return $this->fallbackComoEmail($broker, $qnr, $notif, $message, 'Ultramsg config missing');
             }
 
-            // Normalisasi nomor telepon
+            // Normalisasi nomor HP broker
             $to = $this->normalizePhone($broker->phone ?? null);
             if (!$to) {
-                Log::warning('Broker phone empty or invalid', ['broker_id' => $broker->id ?? null, 'phone' => $broker->phone ?? null]);
+                Log::warning('Broker phone empty or invalid', ['broker_id' => $broker->id ?? null]);
                 return $this->fallbackComoEmail($broker, $qnr, $notif, $message, 'Broker phone empty');
             }
 
             // Kirim via Ultramsg
             $url = rtrim($ultramsg['base_url'], '/') . '/' . $ultramsg['instance_id'] . '/messages/chat';
-
             $response = Http::asForm()->timeout(15)->post($url, [
                 'token' => $ultramsg['token'],
                 'to' => $to,
@@ -103,7 +105,7 @@ class QuestionnaireNotificationController extends Controller
                 ], 200);
             }
 
-            // Ultramsg gagal -> fallback ke COMO
+            // Kalau Ultramsg gagal → fallback COMO
             Log::warning('Ultramsg responded non-ok', [
                 'status' => $response->status(),
                 'body' => $resBody,
@@ -135,7 +137,7 @@ class QuestionnaireNotificationController extends Controller
     }
 
     // ==========================================
-    // Helper untuk decrypt qnr_id terenkripsi
+    // Helper: decrypt qnr_id terenkripsi
     // ==========================================
     private function tryDecryptQnrId(string $encrypted): ?string
     {
@@ -202,7 +204,7 @@ class QuestionnaireNotificationController extends Controller
     }
 
     // ==========================================
-    // Fallback ke COMO (tanpa Authorization)
+    // Fallback ke COMO (pakai questionnaire_url)
     // ==========================================
     private function fallbackComoEmail($broker, $qnr, $notif, $message, $reason = null)
     {
@@ -222,17 +224,16 @@ class QuestionnaireNotificationController extends Controller
                 return response()->json(['message' => 'Broker has no email for fallback notification'], 500);
             }
 
-            // Susun payload sesuai urutan body_params_order (p0..p5)
+            // Susun payload
             $params = $como['body_params_order'] ?? [];
             $paramValues = [
                 'companyName' => $como['company_name'] ?? 'Asuransi Ciputra Indonesia',
                 'subject' => $como['subject_default'] ?? 'Pengisian Questionnaire',
-                'questionnaireUrl' => $qnr->public_url ?? '-',
+                'questionnaireUrl' => $qnr->questionnaire_url ?? '-',
                 'createdDate' => optional($qnr->created_at)->format('d/m/Y H:i'),
                 'expiredDate' => optional($qnr->expired_at)->format('d/m/Y H:i'),
             ];
 
-            // Map p0..p5 secara dinamis
             $payload = [
                 'api_key' => $como['api_key'],
                 'from' => $como['from_email'] ?? 'no-reply@ciputra-ins.co.id',
@@ -250,9 +251,8 @@ class QuestionnaireNotificationController extends Controller
 
             $url = rtrim($como['base_url'], '/') . ($como['send_email_path'] ?? '/api/v1/send/email_2');
 
-            // Kirim request tanpa Authorization
             $response = Http::timeout(15)
-                ->asForm() // COMO biasanya terima x-www-form-urlencoded
+                ->asForm()
                 ->post($url, $payload);
 
             $resBody = $this->safeJson($response);
@@ -272,7 +272,7 @@ class QuestionnaireNotificationController extends Controller
                 ], 200);
             }
 
-            // Kalau gagal
+            // kalau gagal
             Log::warning('Fallback COMO email failed', [
                 'status' => $response->status(),
                 'body' => $resBody,
