@@ -24,7 +24,22 @@ class QuestionnaireNotificationController extends Controller
                 'reason' => 'nullable|string',
             ]);
 
-            $qnr = QuestionnaireInstance::where('qnr_id', $data['qnr_id'])->first();
+            $incomingQnrId = $data['qnr_id'];
+
+            // 1) Try lookup as-is
+            $qnr = QuestionnaireInstance::where('qnr_id', $incomingQnrId)->first();
+
+            // 2) If not found, attempt server-side decryption (robust approach)
+            if (!$qnr) {
+                $decrypted = $this->tryDecryptQnrId($incomingQnrId);
+                if ($decrypted) {
+                    Log::info('Decrypted incoming qnr_id for lookup', ['incoming' => $incomingQnrId, 'decrypted' => $decrypted]);
+                    $qnr = QuestionnaireInstance::where('qnr_id', $decrypted)->first();
+                } else {
+                    Log::debug('No decrypted value produced for incoming qnr_id', ['incoming' => $incomingQnrId]);
+                }
+            }
+
             if (!$qnr) {
                 return response()->json(['message' => 'Questionnaire not found'], 404);
             }
@@ -133,6 +148,55 @@ class QuestionnaireNotificationController extends Controller
         }
     }
 
+    /**
+     * Try to decrypt qnr_id if it's an URL-safe base64 ciphertext.
+     * Returns decrypted plain text on success, or null on failure.
+     */
+    private function tryDecryptQnrId(string $encrypted): ?string
+    {
+        $key = env('AES_SECRET_KEY'); // server should store real AES key here (NOT client-exposed)
+        $iv = env('AES_SECRET_IV');
+
+        if (empty($key) || empty($iv)) {
+            Log::warning('AES key/iv missing on server env');
+            return null;
+        }
+
+        try {
+            // Revert URL-safe base64 (frontend replaced + -> _ and / -> - and stripped '=')
+            $base64 = str_replace(['_', '-'], ['+', '/'], $encrypted);
+
+            // Pad base64 to multiple of 4
+            $pad = 4 - (strlen($base64) % 4);
+            if ($pad > 0 && $pad < 4) {
+                $base64 .= str_repeat('=', $pad);
+            }
+
+            $ciphertext = base64_decode($base64, true);
+            if ($ciphertext === false) {
+                Log::debug('Base64 decode failed for qnr_id', ['incoming' => $encrypted, 'base64' => $base64]);
+                return null;
+            }
+
+            // choose method by key length
+            $keyLen = strlen($key);
+            $method = $keyLen === 32 ? 'AES-256-CBC' : 'AES-128-CBC';
+
+            // openssl_decrypt expects raw data for OPENSSL_RAW_DATA flag
+            $decrypted = openssl_decrypt($ciphertext, $method, $key, OPENSSL_RAW_DATA, $iv);
+
+            if ($decrypted === false || $decrypted === null || $decrypted === '') {
+                Log::debug('OpenSSL decrypt returned empty/false', ['method' => $method]);
+                return null;
+            }
+
+            return $decrypted;
+        } catch (Throwable $e) {
+            Log::warning('Exception during tryDecryptQnrId', ['err' => $e->getMessage()]);
+            return null;
+        }
+    }
+
     // ==========================================
     // Helper: Normalisasi nomor WA (62 format)
     // ==========================================
@@ -155,6 +219,7 @@ class QuestionnaireNotificationController extends Controller
 
     // ==========================================
     // Fallback: Kirim email via COMO
+    // (the rest is unchanged)
     // ==========================================
     private function fallbackComoEmail($broker, $qnr, $notif, $message, $reason = null)
     {

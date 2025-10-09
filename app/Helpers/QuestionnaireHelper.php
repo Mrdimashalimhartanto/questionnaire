@@ -134,39 +134,60 @@ class QuestionnaireHelper
         }
     }
 
-    public static function decodeQnrId(string $encrypted): ?string
+    public static function decodeQnrId(string $encrypted, bool $requirePrefix = false): ?string
     {
-        if (empty($encrypted))
+        if (empty($encrypted)) {
             return null;
+        }
 
         $key = env('AES_SECRET_KEY');
         $iv = env('AES_SECRET_IV');
 
-        // Revert dari "safe Base64" ke normal Base64
+        if (empty($key) || empty($iv)) {
+            Log::warning('decodeQnrId: AES key/iv missing in env');
+            return null;
+        }
+
+        // revert "safe base64" to standard base64
         $base64 = strtr($encrypted, ['_' => '+', '-' => '/']);
         $padLen = (4 - (strlen($base64) % 4)) % 4;
-        $base64 .= str_repeat('=', $padLen);
+        if ($padLen > 0) {
+            $base64 .= str_repeat('=', $padLen);
+        }
 
         try {
-            $ciphertext = base64_decode($base64);
-            $decrypted = openssl_decrypt(
-                $ciphertext,
-                'AES-256-CBC', // pastikan key lo 32 karakter
-                $key,
-                OPENSSL_RAW_DATA,
-                $iv
-            );
-
-            $result = trim($decrypted);
-
-            if (!str_starts_with($result, 'QNR-')) {
-                Log::warning('decodeQnrId: invalid prefix', ['decrypted' => $result]);
+            $ciphertext = base64_decode($base64, true);
+            if ($ciphertext === false) {
+                Log::debug('decodeQnrId: base64_decode failed', ['incoming' => $encrypted, 'base64' => $base64]);
                 return null;
             }
 
+            $keyLen = strlen($key);
+            $method = $keyLen === 32 ? 'AES-256-CBC' : 'AES-128-CBC';
+
+            // IV must be 16 bytes
+            if (strlen($iv) !== 16) {
+                Log::warning('decodeQnrId: AES IV length unexpected', ['iv_len' => strlen($iv)]);
+                // continue anyway — openssl_decrypt will likely fail, but log helps debug
+            }
+
+            $decrypted = openssl_decrypt($ciphertext, $method, $key, OPENSSL_RAW_DATA, $iv);
+            if ($decrypted === false || $decrypted === null) {
+                Log::debug('decodeQnrId: openssl_decrypt returned false/empty', ['method' => $method]);
+                return null;
+            }
+
+            $result = trim($decrypted);
+
+            if ($requirePrefix && !str_starts_with($result, 'QNR-')) {
+                Log::warning('decodeQnrId: decrypted value missing QNR- prefix', ['decrypted' => $result]);
+                return null;
+            }
+
+            // good
             return $result;
         } catch (\Throwable $e) {
-            Log::error('decodeQnrId failed', ['msg' => $e->getMessage()]);
+            Log::error('decodeQnrId failed', ['msg' => $e->getMessage(), 'incoming' => $encrypted]);
             return null;
         }
     }
