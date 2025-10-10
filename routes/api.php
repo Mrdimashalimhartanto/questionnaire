@@ -36,6 +36,7 @@ Route::prefix('v1')->group(function () {
     Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
         Route::get('questionnaire-instances/{qnr_id}', 'getQuestionnaireId');
         Route::post('create-answers', 'submitQuestionnaire');
+        Route::post('questionnaire-instance/{qnr_id}/reissue', [QuestionnaireInstanceController::class, 'reissue']);
     });
 
     Route::get('questionnaire-instances/{qnr_id}/status', [QuestionnaireInstanceStatusController::class, 'checkStatus']);

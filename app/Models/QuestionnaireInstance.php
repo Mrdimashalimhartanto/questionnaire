@@ -30,6 +30,9 @@ class QuestionnaireInstance extends Model
         'redirect_url',
         'phone_number',
         'expired_at',
+        'reissued_from_id',
+        'reissued_to_id',
+        'reissue_reason',
     ];
 
     protected $casts = [
@@ -189,4 +192,13 @@ class QuestionnaireInstance extends Model
         }
     }
 
+    public function reissuedFrom()
+    {
+        return $this->belongsTo(self::class, 'reissued_from_id');
+    }
+
+    public function reissuedTo()
+    {
+        return $this->hasOne(self::class, 'reissued_from_id');
+    }
 }

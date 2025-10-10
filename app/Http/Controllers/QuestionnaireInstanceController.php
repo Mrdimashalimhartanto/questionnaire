@@ -15,12 +15,15 @@ use App\Services\Questionnaire\QuestionnaireInstanceService;
 use App\Services\Questionnaire\QuestionnaireStatusService;
 use App\Services\Questionnaire\QuestionnaireSubmissionService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
+use Throwable;
 
 class QuestionnaireInstanceController extends Controller
 {
@@ -984,5 +987,116 @@ class QuestionnaireInstanceController extends Controller
                 'message' => $e->getMessage(),
             ], 500);
         }
+    }
+
+
+    public function reissue(Request $request, $qnr_id)
+    {
+        $daysValid = $request->input('days_valid', 7);
+        $copyAnswers = filter_var($request->input('copy_answers', false), FILTER_VALIDATE_BOOLEAN);
+        $reason = $request->input('reason', null);
+
+        DB::beginTransaction();
+        try {
+            // Cari instance berdasarkan kolom qnr_id (bukan primary id)
+            $old = QuestionnaireInstance::with('answers', 'broker')
+                ->where('qnr_id', $qnr_id)
+                ->firstOrFail();
+
+            if ($old->status !== 'expired') {
+                return response()->json(['message' => 'Instance bukan expired, tidak dapat direissue.'], 400);
+            }
+
+            // Replicate instance (tidak termasuk PK)
+            $new = $old->replicate();
+
+            // --- Generate qnr_id baru yang unik ---
+            $new->qnr_id = $this->generateUniqueQnrId();
+            // ------------------------------------------------
+
+            // Clear / set fields yang perlu di-reset
+            $new->status = 'pending';
+            $new->reissued_from_id = $old->id; // simpan pk lama sebagai referensi
+            $new->reissued_to_id = null;
+            $new->reissue_reason = $reason;
+            $new->created_at = now();
+            $new->updated_at = now();
+            $new->expired_at = now()->addDays($daysValid);
+
+            // Jika ada kolom completed_at atau hasil lain, reset
+            if (isset($new->completed_at)) {
+                $new->completed_at = null;
+            }
+
+            $new->save();
+
+            // Update old instance untuk menandakan sudah direissue
+            $old->reissued_to_id = $new->id;
+            $old->status = 'reissued';
+            $old->save();
+
+            // Optionally copy answers ke instance baru (default: false)
+            if ($copyAnswers && $old->answers()->exists()) {
+                foreach ($old->answers as $ans) {
+                    $newAns = $ans->replicate();
+                    // sesuaikan FK kolom jawaban: biasanya instance_id menunjuk ke primary id
+                    $newAns->instance_id = $new->id;
+                    $newAns->created_at = now();
+                    $newAns->updated_at = now();
+                    $newAns->save();
+                }
+            }
+
+            DB::commit();
+
+            // Generate secure URL menggunakan qnr_id yang baru (sesuaikan route)
+            // Di sini kita enkripsi qnr_id supaya link tidak mudah ditebak
+            $encrypted = encrypt($new->qnr_id);
+            $url = url("/questionnaire/{$encrypted}");
+
+            // Kirim notifikasi (gunakan method notifikasi yang udah ada)
+            if (method_exists($this, 'notifyBrokerReissue')) {
+                try {
+                    $this->notifyBrokerReissue($old->broker, $new, $url, $reason);
+                } catch (Throwable $t) {
+                    Log::warning('Notifikasi reissue gagal: ' . $t->getMessage(), [
+                        'broker_id' => $old->broker->id ?? null,
+                        'qnr_id_old' => $old->qnr_id,
+                        'qnr_id_new' => $new->qnr_id,
+                    ]);
+                }
+            }
+
+            return response()->json([
+                'message' => 'Questionnaire berhasil direissue.',
+                // kembalikan qnr_id baru supaya frontend bisa pakai (bukan numeric id)
+                'new_instance_qnr_id' => $new->qnr_id,
+                'url' => $url,
+            ], 200);
+
+        } catch (Throwable $e) {
+            DB::rollBack();
+            Log::error('Error reissue questionnaire: ' . $e->getMessage(), [
+                'qnr_id' => $qnr_id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json(['message' => 'Gagal reissue questionnaire.'], 500);
+        }
+    }
+
+    /**
+     * Helper: generate qnr_id unik
+     * - Format default: QNR-<8 uppercase alnum>
+     * - Loop sampai menemukan yang belum ada (safe)
+     * - Jika lo punya pola khusus (QNR-00123) replace logic di sini.
+     */
+    private function generateUniqueQnrId()
+    {
+        do {
+            $candidate = 'QNR-' . strtoupper(Str::random(8));
+            $exists = QuestionnaireInstance::where('qnr_id', $candidate)->exists();
+        } while ($exists);
+
+        return $candidate;
     }
 }
