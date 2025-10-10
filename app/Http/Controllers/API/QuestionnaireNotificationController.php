@@ -154,6 +154,88 @@ class QuestionnaireNotificationController extends Controller
     }
 
     /**
+     * Explicit endpoint: Notify broker via COMO email only.
+     * Uses existing fallbackComoEmail() helper for the actual send + audit.
+     */
+    public function notifyBrokerEmail(Request $request)
+    {
+        $notif = null;
+
+        try {
+            $data = $request->validate([
+                'qnr_id' => 'required|string',
+                'reason' => 'nullable|string',
+            ]);
+
+            $incomingQnrId = $data['qnr_id'];
+            $reason = $data['reason'] ?? 'expired';
+
+            // Ambil questionnaire + eager load relasi broker & brokerQuestionnaire
+            $qnr = QuestionnaireInstance::with(['broker', 'brokerQuestionnaire'])
+                ->where('qnr_id', $incomingQnrId)
+                ->first();
+
+            if (!$qnr) {
+                $decrypted = $this->tryDecryptQnrId($incomingQnrId);
+                if ($decrypted) {
+                    Log::info('Decrypted incoming qnr_id for lookup (notifyBrokerEmail)', [
+                        'incoming' => $incomingQnrId,
+                        'decrypted' => $decrypted
+                    ]);
+                    $qnr = QuestionnaireInstance::with(['broker', 'brokerQuestionnaire'])
+                        ->where('qnr_id', $decrypted)
+                        ->first();
+                }
+            }
+
+            if (!$qnr) {
+                return response()->json(['message' => 'Questionnaire not found'], 404);
+            }
+
+            $broker = $qnr->broker ?? Broker::find($qnr->broker_id);
+            if (!$broker) {
+                return response()->json(['message' => 'Broker not found'], 404);
+            }
+
+            // Resolve questionnaire URL (prefer brokerQuestionnaire.questionnaire_url)
+            $resolvedUrl = $this->resolveQuestionnaireUrl($qnr);
+
+            // Susun pesan (untuk audit / body)
+            $message = "Halo " . ($broker->name ?? 'Broker') .
+                ", nasabah mencoba mengakses kuesioner dengan ID {$qnr->qnr_id} namun masa berlaku sudah berakhir. " .
+                "Mohon bantu lakukan reissue jika diperlukan. Link: " . ($resolvedUrl ?: '-');
+
+            // Simpan notifikasi awal (sertakan url di meta untuk audit)
+            $notif = QuestionnaireNotification::create([
+                'qnr_id' => $qnr->qnr_id,
+                'broker_id' => $broker->id ?? null,
+                'customer_contact' => $qnr->customer_contact ?? null,
+                'channel' => 'email',
+                'message' => $message,
+                'status' => 'pending',
+                'meta' => ['questionnaire_url_sent' => $resolvedUrl],
+            ]);
+
+            // Gunakan fallbackComoEmail helper untuk kirim via COMO
+            return $this->fallbackComoEmail($broker, $qnr, $notif, $message, 'explicit_email_request', $resolvedUrl);
+        } catch (Throwable $e) {
+            Log::error('notifyBrokerEmail exception: ' . $e->getMessage(), [
+                'exception' => $e,
+                'qnr' => $request->input('qnr_id'),
+            ]);
+
+            if ($notif instanceof QuestionnaireNotification) {
+                $notif->update([
+                    'status' => 'failed',
+                    'meta' => array_merge($notif->meta ?? [], ['error' => $e->getMessage()]),
+                ]);
+            }
+
+            return response()->json(['message' => 'Internal server error'], 500);
+        }
+    }
+
+    /**
      * Resolve questionnaire URL with priority:
      * 1. brokerQuestionnaire.questionnaire_url
      * 2. questionnaire.questionnaire_url (field on qnr)

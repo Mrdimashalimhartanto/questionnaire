@@ -49,6 +49,7 @@ Route::prefix('v1')->group(function () {
 
     // 🔔 Kirim notifikasi ke broker ketika questionnaire expired
     Route::post('questionnaire/notify-broker', [QuestionnaireNotificationController::class, 'notifyBroker']);
+    Route::post('questionnaire/motify-broker-email', [QuestionnaireNotificationController::class, 'notifyBrokerEmail']);
 
     // --------------------------------------------------
     // BROKER — pakai middleware AuthenticateBroker
