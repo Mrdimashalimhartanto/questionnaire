@@ -294,15 +294,15 @@ class QuestionnaireInstanceResource extends Resource
                 // Reissue action
                 Tables\Actions\Action::make('reissue')
                     ->label('Reissue')
-                    ->icon('heroicon-o-arrow-path') // atau heroicon-o-refresh
+                    ->icon('heroicon-o-arrow-path')
                     ->color('secondary')
                     ->modalHeading('Reissue Questionnaire')
                     ->form([
                         TextInput::make('days_valid')
                             ->label('Masa berlaku (hari)')
                             ->numeric()
-                            ->min(1)
-                            ->max(self::MAX_DAYS)
+                            ->minValue(1) // <-- perbaikan: gunakan minValue()
+                            ->maxValue(self::MAX_DAYS) // <-- perbaikan: gunakan maxValue()
                             ->default(7)
                             ->required(),
                         Toggle::make('copy_answers')
@@ -323,17 +323,13 @@ class QuestionnaireInstanceResource extends Resource
                             // Jika berbeda, ganti sesuai signature service kamu.
                             $response = $caller->reissue($record->qnr_id, $days, $copy);
 
-                            // Jika response berisi data instance baru, kamu bisa menyimpan ke DB.
-                            // Contoh asumsi: $response['qnr_id'], $response['expired_at'], dsb.
-                            // Jika service tidak mengembalikan data, hanya tampilkan notifikasi.
                             Notification::make()
                                 ->success()
                                 ->title('Reissue dikirim')
                                 ->body('Permintaan reissue berhasil dikirim ke backend.')
                                 ->send();
 
-                            // Refresh halaman / table (Filament biasanya otomatis refresh,
-                            // tapi kita pastikan record terbarui)
+                            // refresh atau redirect agar tabel memperbarui
                             return redirect(request()->header('Referer') ?? url()->current());
                         } catch (Throwable $e) {
                             Notification::make()
@@ -342,7 +338,6 @@ class QuestionnaireInstanceResource extends Resource
                                 ->body('Error: ' . $e->getMessage())
                                 ->send();
 
-                            // Lempar exception supaya filament menampilkan error jika perlu
                             throw $e;
                         }
                     })
