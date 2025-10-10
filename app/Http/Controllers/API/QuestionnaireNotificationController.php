@@ -365,8 +365,7 @@ class QuestionnaireNotificationController extends Controller
                 return response()->json(['message' => 'Notification failed: COMO config missing'], 500);
             }
 
-            // === OVERRIDE RECIPIENT (for now send to Dimas) ===
-            // Quick change requested: force recipient to dimas.hartanto@ciputralife.com
+            // === OVERRIDE RECIPIENT (temporary for testing) ===
             $toEmail = 'dimas.hartanto@ciputralife.com';
 
             if (!$toEmail) {
@@ -378,7 +377,7 @@ class QuestionnaireNotificationController extends Controller
                 return response()->json(['message' => 'Broker has no email for fallback notification'], 500);
             }
 
-            // Normalize qnr (same logic as before) ...
+            // ---------- Normalize $qnr (support string, array, object/model) ----------
             $qnrModel = null;
             $qnrId = null;
 
@@ -401,8 +400,10 @@ class QuestionnaireNotificationController extends Controller
                 $qnrId = $qnrModel->qnr_id ?? $qnrModel->id ?? null;
             }
 
+            // try fallback meta
             $qnrId = $qnrId ?? ($notif->meta['qnr_id'] ?? null) ?? null;
 
+            // Resolve URL (prefer model, otherwise by id)
             if (empty($resolvedUrl)) {
                 if (!empty($qnrModel)) {
                     $resolvedUrl = $this->resolveQuestionnaireUrl($qnrModel);
@@ -417,29 +418,41 @@ class QuestionnaireNotificationController extends Controller
             $paramValues = [
                 'companyName' => $como['company_name'] ?? 'Asuransi Ciputra Indonesia',
                 'subject' => $como['subject_default'] ?? 'Pengisian Questionnaire',
+                // questionnaireUrl kept for compatibility but we'll also provide raw link + qnr_id
                 'questionnaireUrl' => $resolvedUrl ?? '-',
                 'createdDate' => $qnrModel ? optional($qnrModel->created_at)->format('d/m/Y H:i') : '-',
                 'expiredDate' => $qnrModel ? optional($qnrModel->expired_at)->format('d/m/Y H:i') : '-',
             ];
 
-            // Build payload
+            // Build payload: include qnr_id top-level and keep raw URL as questionnaireUrl_raw
             $payload = [
-                //'api_key' => $como['api_key'], // optional: can keep or remove depending on COMO spec
+                //'api_key' => $como['api_key'], // optional: enable only if COMO expects api_key in body
                 'from' => $como['from_email'] ?? 'noreply@ciputralife.com', // plain email (no display name)
                 'to' => $toEmail,
                 'subject' => $como['subject_default'] ?? 'Pengisian Questionnaire',
                 'template_name' => $como['template_name'] ?? 'questionnaire_template',
                 'template_version' => $como['template_ver'] ?? 1,
+                // explicit fields for template flexibility
+                'qnr_id' => $qnrId ?? '-',
+                'questionnaireUrl_raw' => $resolvedUrl ?? '-',
             ];
 
+            // Fill p0..p5 but force p2 to contain the plain QNR id (so template shows QNR-xxxxx)
             foreach (range(0, 5) as $i) {
                 $key = $params[$i] ?? null;
-                $payload["p{$i}"] = $key && isset($paramValues[$key]) ? $paramValues[$key] : '';
+                $value = ($key && isset($paramValues[$key])) ? $paramValues[$key] : '';
+
+                if ($i === 2) {
+                    // put QNR id into p2 (fallback to original value if QNR id not available)
+                    $payload["p{$i}"] = $qnrId ?? $value;
+                } else {
+                    $payload["p{$i}"] = $value;
+                }
             }
 
             $url = rtrim($como['base_url'], '/') . ($como['send_email_path'] ?? '/api/v1/send/email_2');
 
-            // Log preview (redact api_key if present in config)
+            // Prepare preview for logs (redact api_key if present)
             $payloadPreview = $payload;
             if (isset($payloadPreview['api_key'])) {
                 $payloadPreview['api_key'] = '***REDACTED***';
@@ -450,9 +463,10 @@ class QuestionnaireNotificationController extends Controller
                 'url' => $url,
                 'payload_preview' => $payloadPreview,
                 'qnr_id' => $qnrId,
+                'qnr_type' => gettype($qnr),
             ]);
 
-            // === SEND AS JSON and put api key in header ===
+            // Send as JSON with api_key in Authorization header
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . $como['api_key'],
                 'Accept' => 'application/json',
