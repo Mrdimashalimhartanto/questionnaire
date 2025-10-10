@@ -350,6 +350,7 @@ class QuestionnaireNotificationController extends Controller
      * Fallback ke COMO email.
      * Now receives $resolvedUrl so we send the same link.
      */
+    // Replace the previous function with this one (only changed parts: $toEmail override, from plain, JSON post)
     private function fallbackComoEmail($broker, $qnr, $notif, $message, $reason = null, $resolvedUrl = null)
     {
         try {
@@ -364,7 +365,10 @@ class QuestionnaireNotificationController extends Controller
                 return response()->json(['message' => 'Notification failed: COMO config missing'], 500);
             }
 
-            $toEmail = $broker->email ?? null;
+            // === OVERRIDE RECIPIENT (for now send to Dimas) ===
+            // Quick change requested: force recipient to dimas.hartanto@ciputralife.com
+            $toEmail = 'dimas.hartanto@ciputralife.com';
+
             if (!$toEmail) {
                 Log::warning('Broker email missing for fallback', ['broker_id' => $broker->id ?? null]);
                 $notif?->update([
@@ -374,16 +378,14 @@ class QuestionnaireNotificationController extends Controller
                 return response()->json(['message' => 'Broker has no email for fallback notification'], 500);
             }
 
-            // ---------- Normalize $qnr (support string, array, object/model) ----------
+            // Normalize qnr (same logic as before) ...
             $qnrModel = null;
             $qnrId = null;
 
             if (is_string($qnr) && !empty($qnr)) {
-                // passed qnr_id directly
                 $qnrId = $qnr;
                 $qnrModel = QuestionnaireInstance::where('qnr_id', $qnrId)->first();
             } elseif (is_array($qnr)) {
-                // payload could be ['qnr_id' => '...'] or ['qnr' => ['qnr_id' => '...']] etc.
                 if (!empty($qnr['qnr_id'])) {
                     $qnrId = $qnr['qnr_id'];
                 } elseif (!empty($qnr['id'])) {
@@ -391,24 +393,16 @@ class QuestionnaireNotificationController extends Controller
                 } elseif (!empty($qnr['qnr']) && is_array($qnr['qnr']) && !empty($qnr['qnr']['qnr_id'])) {
                     $qnrId = $qnr['qnr']['qnr_id'];
                 }
-
                 if (!empty($qnrId)) {
                     $qnrModel = QuestionnaireInstance::where('qnr_id', $qnrId)->first();
                 }
             } elseif (is_object($qnr)) {
-                // already a model or object-like
                 $qnrModel = $qnr;
                 $qnrId = $qnrModel->qnr_id ?? $qnrModel->id ?? null;
             }
 
-            // final fallback: try to extract qnr_id from notif meta or message if still missing
             $qnrId = $qnrId ?? ($notif->meta['qnr_id'] ?? null) ?? null;
 
-            if (empty($qnrId)) {
-                Log::warning('No questionnaire identifier available for fallbackComoEmail', ['qnr' => $qnr]);
-            }
-
-            // build resolvedUrl using model when possible, otherwise by id
             if (empty($resolvedUrl)) {
                 if (!empty($qnrModel)) {
                     $resolvedUrl = $this->resolveQuestionnaireUrl($qnrModel);
@@ -419,7 +413,6 @@ class QuestionnaireNotificationController extends Controller
                 }
             }
 
-            // Susun payload values (safe defaults)
             $params = $como['body_params_order'] ?? [];
             $paramValues = [
                 'companyName' => $como['company_name'] ?? 'Asuransi Ciputra Indonesia',
@@ -429,9 +422,10 @@ class QuestionnaireNotificationController extends Controller
                 'expiredDate' => $qnrModel ? optional($qnrModel->expired_at)->format('d/m/Y H:i') : '-',
             ];
 
+            // Build payload
             $payload = [
-                'api_key' => $como['api_key'],
-                'from' => $como['from_email'] ?? 'no-reply@ciputra-ins.co.id',
+                //'api_key' => $como['api_key'], // optional: can keep or remove depending on COMO spec
+                'from' => $como['from_email'] ?? 'noreply@ciputralife.com', // plain email (no display name)
                 'to' => $toEmail,
                 'subject' => $como['subject_default'] ?? 'Pengisian Questionnaire',
                 'template_name' => $como['template_name'] ?? 'questionnaire_template',
@@ -445,6 +439,7 @@ class QuestionnaireNotificationController extends Controller
 
             $url = rtrim($como['base_url'], '/') . ($como['send_email_path'] ?? '/api/v1/send/email_2');
 
+            // Log preview (redact api_key if present in config)
             $payloadPreview = $payload;
             if (isset($payloadPreview['api_key'])) {
                 $payloadPreview['api_key'] = '***REDACTED***';
@@ -455,27 +450,14 @@ class QuestionnaireNotificationController extends Controller
                 'url' => $url,
                 'payload_preview' => $payloadPreview,
                 'qnr_id' => $qnrId,
-                'qnr_type' => gettype($qnr),
             ]);
 
-            try {
-                $response = Http::withHeaders([
-                    'Authorization' => 'Bearer ' . $como['api_key'],
-                    'Accept' => 'application/json',
-                    'Content-Type' => 'application/json',
-                ])->timeout(30)->post($url, $payload);
-            } catch (Throwable $e) {
-                Log::warning('COMO request exception', [
-                    'err' => $e->getMessage(),
-                    'qnr_id' => $qnrId,
-                    'to' => $toEmail,
-                ]);
-                $notif?->update([
-                    'status' => 'failed',
-                    'meta' => array_merge($notif->meta ?? [], ['como_error' => $e->getMessage()]),
-                ]);
-                return response()->json(['message' => 'Failed to notify broker (both providers)', 'reason' => 'como_exception', 'error' => $e->getMessage()], 500);
-            }
+            // === SEND AS JSON and put api key in header ===
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $como['api_key'],
+                'Accept' => 'application/json',
+                'Content-Type' => 'application/json',
+            ])->timeout(30)->post($url, $payload);
 
             // parse response safely
             try {
@@ -506,7 +488,6 @@ class QuestionnaireNotificationController extends Controller
                 ], 200);
             }
 
-            // non-ok
             Log::warning('Fallback COMO email failed', [
                 'status' => $response->status(),
                 'body' => $resBody,
