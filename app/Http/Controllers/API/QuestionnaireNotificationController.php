@@ -462,8 +462,9 @@ class QuestionnaireNotificationController extends Controller
                 $response = Http::withHeaders([
                     'Authorization' => 'Bearer ' . $como['api_key'],
                     'Accept' => 'application/json',
-                ])->timeout(30)->asForm()->post($url, $payload);
-            } catch (\Throwable $e) {
+                    'Content-Type' => 'application/json',
+                ])->timeout(30)->post($url, $payload);
+            } catch (Throwable $e) {
                 Log::warning('COMO request exception', [
                     'err' => $e->getMessage(),
                     'qnr_id' => $qnrId,
@@ -479,7 +480,7 @@ class QuestionnaireNotificationController extends Controller
             // parse response safely
             try {
                 $resBody = $response->json();
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $resBody = ['raw' => (string) $response->body()];
             }
 
@@ -523,7 +524,7 @@ class QuestionnaireNotificationController extends Controller
                 'como_status' => $response->status(),
                 'como_response' => $resBody,
             ], 500);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error('Fallback COMO error: ' . $e->getMessage(), ['exception' => $e, 'qnr_id' => $qnrId ?? null]);
             $notif?->update(['status' => 'failed', 'meta' => array_merge($notif->meta ?? [], ['error' => $e->getMessage()])]);
             return response()->json(['message' => 'Internal server error', 'error' => $e->getMessage()], 500);
