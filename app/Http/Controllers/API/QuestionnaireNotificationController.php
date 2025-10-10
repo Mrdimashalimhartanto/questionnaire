@@ -357,18 +357,23 @@ class QuestionnaireNotificationController extends Controller
 
             if (empty($como['base_url']) || empty($como['api_key'])) {
                 Log::warning('COMO config missing', ['como' => $como, 'reason' => $reason]);
-                $notif?->update(['status' => 'failed', 'meta' => array_merge($notif->meta ?? [], ['reason' => 'como config missing'])]);
+                $notif?->update([
+                    'status' => 'failed',
+                    'meta' => array_merge($notif->meta ?? [], ['reason' => 'como config missing'])
+                ]);
                 return response()->json(['message' => 'Notification failed: COMO config missing'], 500);
             }
 
             $toEmail = $broker->email ?? null;
             if (!$toEmail) {
                 Log::warning('Broker email missing for fallback', ['broker_id' => $broker->id ?? null]);
-                $notif?->update(['status' => 'failed', 'meta' => array_merge($notif->meta ?? [], ['reason' => 'broker email missing'])]);
+                $notif?->update([
+                    'status' => 'failed',
+                    'meta' => array_merge($notif->meta ?? [], ['reason' => 'broker email missing'])
+                ]);
                 return response()->json(['message' => 'Broker has no email for fallback notification'], 500);
             }
 
-            // If resolvedUrl not passed, resolve here
             if (empty($resolvedUrl)) {
                 $resolvedUrl = $this->resolveQuestionnaireUrl($qnr);
             }
@@ -400,46 +405,92 @@ class QuestionnaireNotificationController extends Controller
 
             $url = rtrim($como['base_url'], '/') . ($como['send_email_path'] ?? '/api/v1/send/email_2');
 
+            // Prepare payload preview for logs (redact api_key)
+            $payloadPreview = $payload;
+            if (isset($payloadPreview['api_key'])) {
+                $payloadPreview['api_key'] = '***REDACTED***';
+            }
+
+            Log::info('Sending COMO email (preview)', [
+                'to' => $toEmail,
+                'url' => $url,
+                'payload_preview' => $payloadPreview,
+                'qnr' => $qnr->qnr_id,
+            ]);
+
             try {
                 $response = Http::withHeaders([
                     'Authorization' => 'Bearer ' . $como['api_key'],
                     'Accept' => 'application/json',
-                ])->timeout(15)->asForm()->post($url, $payload);
+                ])->timeout(30)->asForm()->post($url, $payload);
             } catch (Throwable $e) {
-                Log::warning('COMO request exception', ['err' => $e->getMessage(), 'qnr' => $qnr->qnr_id]);
-                $notif?->update(['status' => 'failed', 'meta' => array_merge($notif->meta ?? [], ['como_error' => $e->getMessage()])]);
-                return response()->json(['message' => 'Failed to notify broker (both providers)'], 500);
+                Log::warning('COMO request exception', [
+                    'err' => $e->getMessage(),
+                    'qnr' => $qnr->qnr_id,
+                    'to' => $toEmail,
+                ]);
+                $notif?->update([
+                    'status' => 'failed',
+                    'meta' => array_merge($notif->meta ?? [], ['como_error' => $e->getMessage()]),
+                ]);
+                return response()->json(['message' => 'Failed to notify broker (both providers)', 'reason' => 'como_exception', 'error' => $e->getMessage()], 500);
             }
 
-            $resBody = $this->safeJson($response);
+            // Safe parse response
+            $resBody = null;
+            try {
+                $resBody = $response->json();
+            } catch (Throwable $e) {
+                $resBody = ['raw' => (string) $response->body()];
+            }
+
+            // Log response preview
+            Log::info('COMO response (preview)', [
+                'status' => $response->status(),
+                'body_preview' => is_string($resBody) ? substr($resBody, 0, 1000) : $resBody,
+                'qnr' => $qnr->qnr_id,
+                'to' => $toEmail,
+            ]);
 
             if ($response->ok()) {
                 $notif?->update([
                     'status' => 'sent',
                     'channel' => 'email',
                     'notified_at' => Carbon::now(),
-                    'meta' => array_merge($notif->meta ?? [], ['como_response' => $resBody]),
+                    'meta' => array_merge($notif->meta ?? [], ['como_response' => $resBody, 'como_status' => $response->status()]),
                 ]);
 
-                Log::info('COMO email sent successfully', ['to' => $toEmail]);
+                Log::info('COMO email sent successfully', ['to' => $toEmail, 'qnr' => $qnr->qnr_id]);
                 return response()->json([
                     'message' => 'Broker notified via COMO email fallback',
                     'meta' => $resBody,
                 ], 200);
             }
 
+            // Non-ok response
             Log::warning('Fallback COMO email failed', [
                 'status' => $response->status(),
                 'body' => $resBody,
-                'payload' => $payload,
+                'payload_preview' => $payloadPreview,
+                'qnr' => $qnr->qnr_id,
             ]);
 
-            $notif?->update(['status' => 'failed', 'meta' => array_merge($notif->meta ?? [], ['como_response' => $resBody])]);
-            return response()->json(['message' => 'Failed to notify broker (both providers)'], 500);
+            $notif?->update([
+                'status' => 'failed',
+                'meta' => array_merge($notif->meta ?? [], ['como_response' => $resBody, 'como_status' => $response->status()]),
+            ]);
+
+            // Return details for debugging (remove sensitive details later)
+            return response()->json([
+                'message' => 'Failed to notify broker (both providers)',
+                'como_status' => $response->status(),
+                'como_response' => $resBody,
+            ], 500);
         } catch (Throwable $e) {
-            Log::error('Fallback COMO error: ' . $e->getMessage(), ['exception' => $e]);
+            Log::error('Fallback COMO error: ' . $e->getMessage(), ['exception' => $e, 'qnr' => $qnr->qnr_id ?? null]);
             $notif?->update(['status' => 'failed', 'meta' => array_merge($notif->meta ?? [], ['error' => $e->getMessage()])]);
-            return response()->json(['message' => 'Internal server error'], 500);
+            return response()->json(['message' => 'Internal server error', 'error' => $e->getMessage()], 500);
         }
     }
+
 }
