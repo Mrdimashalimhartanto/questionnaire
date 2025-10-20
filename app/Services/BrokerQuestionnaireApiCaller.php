@@ -25,7 +25,7 @@ class BrokerQuestionnaireApiCaller
    */
   public function createQuestionnaire(array $payload): array
   {
-    $url = $this->baseUrl . '/api/v1/questionnaire/create';
+    $url = $this->baseUrl . 'api/v1/questionnaire/create';
 
     try {
       $response = Http::timeout(10)->post($url, $payload);
