@@ -19,7 +19,7 @@ return new class extends Migration {
         });
     }
 
-    /**
+    /**b
      * Reverse the migrations.
      */
     public function down(): void

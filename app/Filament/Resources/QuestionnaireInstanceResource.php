@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\QuestionnaireInstanceResource\Pages;
 use App\Filament\Resources\QuestionnaireInstanceResource\RelationManagers;
 use App\Models\QuestionnaireInstance;
+use Filament\Facades\Filament;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -77,17 +78,23 @@ class QuestionnaireInstanceResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
+        // Ambil query default Filament (menjaga soft deletes / policies)
         $query = parent::getEloquentQuery();
 
-        $user = auth()->user();
+        // Ambil user yang sedang login di Filament (safe untuk berbagai guard)
+        $user = Filament::auth()?->user() ?? auth()->user();
 
-        // Broker hanya bisa melihat questionnaire miliknya sendiri
-        if ($user && $user->hasRole('broker')) {
-            $query->where('broker_id', $user->id);
+        // Jika tidak ada user, kembalikan query kosong (atau biarkan default)
+        if (!$user) {
+            return $query->whereNull('id'); // kosongkan daftar untuk non-auth (opsional)
         }
 
+        // Kalau user role broker -> batasi hanya milik dia
+        if (method_exists($user, 'hasRole') && $user->hasRole('broker')) {
+            return $query->where('broker_id', $user->id);
+        }
+
+        // Untuk admin / superadmin: tampilkan semua (default)
         return $query;
     }
 }
-/* The line `// return static::getModel()::count();` is a commented-out line of code in the
-`getNavigationBadge` method of the `QuestionnaireInstanceResource` class. */
