@@ -259,4 +259,15 @@ class Questionnaire extends Model
         $this->attributes['questionnaire_json'] = json_encode($clean, JSON_UNESCAPED_UNICODE);
     }
 
+
+    protected static function booted()
+    {
+        static::creating(function ($questionnaire) {
+            if (auth()->check() && auth()->user()->hasRole('broker')) {
+                $questionnaire->broker_id = auth()->id();
+            }
+        });
+    }
+
+
 }

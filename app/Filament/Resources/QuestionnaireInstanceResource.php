@@ -74,6 +74,20 @@ class QuestionnaireInstanceResource extends Resource
             'edit' => Pages\EditQuestionnaireInstance::route('/{record}/edit'),
         ];
     }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+
+        $user = auth()->user();
+
+        // Broker hanya bisa melihat questionnaire miliknya sendiri
+        if ($user && $user->hasRole('broker')) {
+            $query->where('broker_id', $user->id);
+        }
+
+        return $query;
+    }
 }
 /* The line `// return static::getModel()::count();` is a commented-out line of code in the
 `getNavigationBadge` method of the `QuestionnaireInstanceResource` class. */
