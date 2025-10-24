@@ -16,7 +16,20 @@ class QuestionnaireController extends Controller
     public function index(): JsonResponse
     {
         try {
-            $questionnaires = Questionnaire::all();
+            // $questionnaires = Questionnaire::all();
+
+            $user = auth()->user(); // ambil user login
+            $brokerId = $user->broker_id ?? null;
+
+            // Jika broker_id ada → filter berdasarkan broker
+            // Jika broker_id tidak ada (misalnya superadmin) → bisa lihat semua
+            $query = Questionnaire::query();
+
+            if ($brokerId) {
+                $query->where('broker_id', $brokerId);
+            }
+
+            $questionnaires = $query->get();
 
             LogHelper::logQuestionnaireChange(null, 'fetch_all', null, $questionnaires->toArray());
 
@@ -36,9 +49,13 @@ class QuestionnaireController extends Controller
         ]);
 
         try {
+            $user = auth()->user();
+
             $questionnaire = Questionnaire::create([
-                'name' => $request->name,
-                'description' => $request->description,
+                'questionnaire_name' => $request->questionnaire_name,
+                'questionnaire_description' => $request->questionnaire_description,
+                'questionnaire_json' => $request->questionnaire_json,
+                'broker_id' => $user->broker_id ?? null, // <— auto isi broker
             ]);
 
             LogHelper::logQuestionnaireChange($questionnaire->id, 'create', null, $questionnaire->toArray());
@@ -53,11 +70,16 @@ class QuestionnaireController extends Controller
         }
     }
 
+
     public function show($questionnaire_id)
     {
         try {
-            // Cari berdasarkan questionnaire_id (bukan id integer)
-            $questionnaire = Questionnaire::where('questionnaire_id', $questionnaire_id)->firstOrFail();
+            $user = auth()->user();
+            $brokerId = $user->broker_id ?? null;
+
+            $questionnaire = Questionnaire::where('questionnaire_id', $questionnaire_id)
+                ->when($brokerId, fn($q) => $q->where('broker_id', $brokerId))
+                ->firstOrFail();
 
             LogHelper::logQuestionnaireChange(
                 $questionnaire->id,
@@ -72,22 +94,13 @@ class QuestionnaireController extends Controller
                 $questionnaire_id,
                 'error answer questionnaire',
                 null,
-                ['error' => 'Not Found']
-            );
-
-            return ResponseFormatter::error(null, 'Questionnaire not found', 404);
-        } catch (Exception $e) {
-            // Optional: log kalau error-nya bukan ModelNotFoundException
-            LogHelper::logQuestionnaireChange(
-                $questionnaire_id,
-                'fetch_by_code_exception',
-                null,
                 ['error' => $e->getMessage()]
             );
 
-            return ResponseFormatter::error(null, 'Something went wrong', 500);
+            return ResponseFormatter::error(null, 'Questionnaire not found or unauthorized', 404);
         }
     }
+
 
     public function update(Request $request, $id)
     {

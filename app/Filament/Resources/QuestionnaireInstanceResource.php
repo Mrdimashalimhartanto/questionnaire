@@ -75,26 +75,4 @@ class QuestionnaireInstanceResource extends Resource
             'edit' => Pages\EditQuestionnaireInstance::route('/{record}/edit'),
         ];
     }
-
-    public static function getEloquentQuery(): Builder
-    {
-        // Ambil query default Filament (menjaga soft deletes / policies)
-        $query = parent::getEloquentQuery();
-
-        // Ambil user yang sedang login di Filament (safe untuk berbagai guard)
-        $user = Filament::auth()?->user() ?? auth()->user();
-
-        // Jika tidak ada user, kembalikan query kosong (atau biarkan default)
-        if (!$user) {
-            return $query->whereNull('id'); // kosongkan daftar untuk non-auth (opsional)
-        }
-
-        // Kalau user role broker -> batasi hanya milik dia
-        if (method_exists($user, 'hasRole') && $user->hasRole('broker')) {
-            return $query->where('broker_id', $user->id);
-        }
-
-        // Untuk admin / superadmin: tampilkan semua (default)
-        return $query;
-    }
 }

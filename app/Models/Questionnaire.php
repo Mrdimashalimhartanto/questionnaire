@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Helpers\LogHelper;
+use Filament\Forms\Components\Builder;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Facades\Auth;
@@ -103,6 +104,14 @@ class Questionnaire extends Model
     public function broker()
     {
         return $this->belongsTo(Broker::class, 'broker_id');
+    }
+
+    // scope untuk filter by broker
+    public function scopeOfBroker(Builder $q, $brokerId) {
+        if ($brokerId === null) {
+            return $q->whereNull('broker_id'); // optional: global templates
+        }
+        return $q->where('broker_id', $brokerId);
     }
 
     // di App\Models\Questionnaire.php (masukkan di dalam class)
@@ -258,16 +267,5 @@ class Questionnaire extends Model
         $clean = self::sanitizeQuestionnaireJson($value);
         $this->attributes['questionnaire_json'] = json_encode($clean, JSON_UNESCAPED_UNICODE);
     }
-
-
-    protected static function booted()
-    {
-        static::creating(function ($questionnaire) {
-            if (auth()->check() && auth()->user()->hasRole('broker')) {
-                $questionnaire->broker_id = auth()->id();
-            }
-        });
-    }
-
 
 }
