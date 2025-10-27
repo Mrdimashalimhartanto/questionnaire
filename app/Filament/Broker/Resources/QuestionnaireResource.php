@@ -407,18 +407,18 @@ class QuestionnaireResource extends Resource
     }
 
 
-    // public static function getEloquentQuery(): Builder
-    // {
-    //     $query = parent::getEloquentQuery()
-    //         ->withoutGlobalScopes([SoftDeletingScope::class]);
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()
+            ->withoutGlobalScopes([SoftDeletingScope::class]);
 
-    //     if (auth('broker')->check()) {
-    //         $brokerId = auth('broker')->id();
-    //         $query->where('broker_id', $brokerId);
-    //     }
+        if (auth('broker')->check()) {
+            $brokerId = auth('broker')->id();
+            $query->where('broker_id', $brokerId);
+        }
 
-    //     return $query;
-    // }
+        return $query;
+    }
 
 
 
