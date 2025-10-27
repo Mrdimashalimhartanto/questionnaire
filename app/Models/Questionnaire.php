@@ -6,6 +6,7 @@ use App\Helpers\LogHelper;
 use Filament\Forms\Components\Builder;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
 
@@ -107,7 +108,8 @@ class Questionnaire extends Model
     }
 
     // scope untuk filter by broker
-    public function scopeOfBroker(Builder $q, $brokerId) {
+    public function scopeOfBroker(Builder $q, $brokerId)
+    {
         if ($brokerId === null) {
             return $q->whereNull('broker_id'); // optional: global templates
         }
@@ -267,5 +269,4 @@ class Questionnaire extends Model
         $clean = self::sanitizeQuestionnaireJson($value);
         $this->attributes['questionnaire_json'] = json_encode($clean, JSON_UNESCAPED_UNICODE);
     }
-
 }

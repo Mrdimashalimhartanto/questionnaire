@@ -36,8 +36,13 @@ class QuestionnaireResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
+        if (auth('broker')->check()) {
+            return static::getModel()::where('broker_id', auth('broker')->id())->count();
+        }
+
         return static::getModel()::count();
     }
+
 
     public static function form(Form $form): Form
     {
@@ -370,13 +375,27 @@ class QuestionnaireResource extends Resource
         ];
     }
 
+    // protected function mutateFormDataBeforeCreate(array $data): array
+    // {
+    //     if (isset($data['questionnaire_json'])) {
+    //         $data['questionnaire_json'] = Questionnaire::sanitizeQuestionnaireJson($data['questionnaire_json']);
+    //     }
+    //     return $data;
+    // }
+
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         if (isset($data['questionnaire_json'])) {
             $data['questionnaire_json'] = Questionnaire::sanitizeQuestionnaireJson($data['questionnaire_json']);
         }
+
+        if (auth('broker')->check()) {
+            $data['broker_id'] = auth('broker')->id();
+        }
+
         return $data;
     }
+
 
     // EditQuestionnaire.php (mutateFormDataBeforeSave)
     protected function mutateFormDataBeforeSave(array $data): array
@@ -388,21 +407,19 @@ class QuestionnaireResource extends Resource
     }
 
 
-    // public static function getEloquentQuery(): Builder
-    // {
-    //     $query = parent::getEloquentQuery()
-    //         ->withoutGlobalScopes([SoftDeletingScope::class]); // kalau model pakai SoftDeletes
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()
+            ->withoutGlobalScopes([SoftDeletingScope::class]);
 
-    //     // Jika ini di Broker Panel → tampilkan hanya milik broker login
-    //     if (auth('broker')->check()) {
-    //         $brokerId = auth('broker')->id();          // guard 'broker'
-    //         // ganti kolom di bawah sesuai skema Anda: broker_id / author_id / created_by
-    //         $query->where('broker_id', $brokerId);
-    //     }
+        if (auth('broker')->check()) {
+            $brokerId = auth('broker')->id();
+            $query->where('broker_id', $brokerId);
+        }
 
-    //     // Jika di Admin Panel (guard web) → biarkan semua
-    //     return $query;
-    // }
+        return $query;
+    }
+
 
 
 
