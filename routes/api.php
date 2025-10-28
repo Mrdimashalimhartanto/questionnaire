@@ -51,6 +51,7 @@ Route::prefix('v1')->group(function () {
     Route::post('questionnaire/notify-broker', [QuestionnaireNotificationController::class, 'notifyBroker']);
     Route::post('questionnaire/notify-broker-email', [QuestionnaireNotificationController::class, 'notifyBrokerEmail']);
 
+
     // --------------------------------------------------
     // BROKER — pakai middleware AuthenticateBroker
     // --------------------------------------------------
@@ -73,6 +74,7 @@ Route::prefix('v1')->group(function () {
         Route::get('questionnaire-answer/search/{qnr_id}', [QuestionnaireAnswerController::class, 'getByQnrId']);
     });
 
+
     // --------------------------------------------------
     // ADMIN — Internal Basic Auth
     // --------------------------------------------------
@@ -82,12 +84,14 @@ Route::prefix('v1')->group(function () {
         });
     });
 
+
     // --------------------------------------------------
     // CALLBACKS — Menerima callback dari sistem eksternal
     // --------------------------------------------------
     Route::controller(CallbackController::class)->group(function (): void {
         Route::post('callback/receive', 'receive');
     });
+
 
     // --------------------------------------------------
     // OCR — KTP Extraction
