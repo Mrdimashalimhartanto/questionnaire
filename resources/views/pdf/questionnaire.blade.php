@@ -133,7 +133,7 @@
         <table width="100%">
             <tr>
                 <td width="20%">
-                    <img src="{{ public_path('assets/pdf/logo.png') }}" alt="Logo" style="height:50px;">
+                    <img src="{{ public_path('assets/images/logo.png') }}" alt="Logo" style="height:50px;">
                 </td>
                 <td width="80%" align="right">
                     <div class="title">{{ $company ?? 'Questionnaire Asuransi Ciputra Life' }}</div>
