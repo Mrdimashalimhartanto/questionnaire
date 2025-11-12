@@ -135,7 +135,7 @@
                     <img src="{{ public_path('assets/pdf/logo-ciputra.png') }}" alt="Logo" style="height:50px;">
                 </td>
                 <td width="80%" align="right">
-                    <div class="title">{{ $company ?? 'Ciputra Life' }}</div>
+                    <div class="title">{{ $company ?? 'Asuransi Ciputra Life' }}</div>
                     <div class="subtitle">Questionnaire • QNR: {{ $qnr_id ?? '-' }}</div>
                     <div class="muted">Generated at: {{ $generated_at ?? now()->format('d M Y H:i') }}</div>
                 </td>
@@ -161,9 +161,9 @@
             <div class="row"><span class="cell-label">QNR ID</span><span
                     class="cell-value">{{ $qnr_id }}</span></div>
             <div class="row"><span class="cell-label">Nama Kuesioner</span><span
-                    class="cell-value">{{ $questionnaire->title ?? ($questionnaire->name ?? '-') }}</span></div>
+                    class="cell-value">{{ $questionnaire->questionnaire_name ?? ($questionnaire->questionnaire_name ?? '-') }}</span></div>
             <div class="row"><span class="cell-label">Deskripsi</span><span
-                    class="cell-value">{{ $questionnaire->description ?? '-' }}</span></div>
+                    class="cell-value">{{ $questionnaire->questionnaire_description ?? '-' }}</span></div>
             {{-- contoh property instance lain --}}
             @if (!empty($instance?->external_id))
                 <div class="row"><span class="cell-label">External ID</span><span
