@@ -1,17 +1,15 @@
 {{-- resources/views/pdf/questionnaire.blade.php --}}
 @php
-    $schema = $schema ?? [];
+    $schema  = $schema  ?? [];
     $answers = $answers ?? [];
 @endphp
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
     <meta charset="utf-8">
     <title>{{ $title ?? 'Questionnaire PDF' }}</title>
     <style>
-        @page { margin: 112px 40px 80px 40px; }
-        /* 80 header + 32 gap */
+        @page { margin: 112px 40px 80px 40px; } /* 80 header + 32 gap */
 
         body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #111; }
 
@@ -87,9 +85,20 @@
 
         /* Multiple choice group tetap vertikal */
         .multiple-choice-group{ display:block; margin-top:2px; }
+
+        /* === Green headings & divider (sesuai screenshot 2/3) === */
+        .heading-green { color:#0f766e; font-weight:700; }
+        .process-title { color:#0f766e; font-weight:700; margin: 4px 0 8px; }
+        .hr-green { height:2px; background:#0f766e; border:0; margin:10px 0 14px; }
+
+        /* Ordered lists */
+        ol.decimal { margin: 6px 0 0 16px; padding:0; list-style: decimal; }
+        ol.alpha   { margin: 6px 0 0 20px; padding:0; list-style: lower-alpha; }
+
+        /* Paragraf lebar untuk teks panjang */
+        .long-text { line-height:1.55; margin-top:6px; }
     </style>
 </head>
-
 <body>
 
     {{-- HEADER --}}
@@ -132,6 +141,21 @@
             @endif
         </div>
 
+        {{-- PREFACE (sesuai screenshot 2) --}}
+        <div class="section avoid-break">
+            <p class="heading-green">
+                Program yang Anda ambil membutuhkan tambahan kelengkapan informasi berikut ini untuk dapat diproses lebih lanjut:
+            </p>
+            <ol class="decimal">
+                <li>Konfirmasi Data Kesehatan</li>
+                <li>Persetujuan terkait Pinjaman Premi Otomatis</li>
+            </ol>
+
+            <div class="hr-green"></div>
+
+            <p class="process-title">Proses 1 : Questionnaire Asuransi Ciputra Indonesia</p>
+        </div>
+
         {{-- ========== DAFTAR PERTANYAAN + JAWABAN ========== --}}
         @php
             $toArray = $toArray ?? function ($v) {
@@ -169,7 +193,6 @@
                                         ($item['yes_or_no_with_other_question'] ??
                                             ($item['for_answer_with_nested_questionnaire'] ??
                                                 ($item['upload_ktp'] ?? null))))))));
-
                 $lowerAnswer = is_string($answer) ? strtolower($answer) : '';
             @endphp
 
@@ -194,82 +217,81 @@
                         @break
 
                         @case('3')
-                        {{-- SINGLE CHOICE --}}
-                        @php
-                            $rawOptions   = $toArray($item['single_choice_options'] ?? ($item['options'] ?? []));
-                            $options      = [];
-                            $valueToLabel = [];
+                            {{-- SINGLE CHOICE --}}
+                            @php
+                                $rawOptions   = $toArray($item['single_choice_options'] ?? ($item['options'] ?? []));
+                                $options      = [];
+                                $valueToLabel = [];
 
-                            foreach ($rawOptions as $row) {
-                                if (is_array($row)) {
-                                    $label = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? ($row['value'] ?? ''))));
-                                    $value = $row['value'] ?? null;
-                                    $label = (string)$label;
-                                    if ($label !== '') $options[] = $label;
-                                    if ($value !== null) $valueToLabel[(string)$value] = $label;
-                                } else {
-                                    $label = (string)$row;
-                                    if ($label !== '') $options[] = $label;
-                                }
-                            }
-                            $options = array_values(array_unique($options));
-
-                            $rawVal = $answer
-                                ?? ($item['selected_value']
-                                ?? ($item['selected_label']
-                                ?? ($item['selected']
-                                ?? ($item['answer_index'] ?? null))));
-
-                            if (is_array($rawVal)) {
-                                $ansValue   = $rawVal['value'] ?? null;
-                                $ansLabel   = $rawVal['label'] ?? ($rawVal['text'] ?? null);
-                                $currentRaw = $ansValue ?? ($ansLabel ?? '');
-                            } else {
-                                $currentRaw = is_bool($rawVal) ? ($rawVal ? 'ya' : 'tidak') : (string)($rawVal ?? '');
-                            }
-
-                            if ($currentRaw !== '' && is_numeric($currentRaw)) {
-                                $idx = (int)$currentRaw;
-                                if (isset($options[$idx]))       $currentRaw = (string)$options[$idx];
-                                elseif ($idx > 0 && isset($options[$idx-1])) $currentRaw = (string)$options[$idx-1];
-                            } else {
-                                if ($currentRaw !== '' && isset($valueToLabel[$currentRaw])) {
-                                    $currentRaw = $valueToLabel[$currentRaw];
-                                } elseif ($currentRaw !== '' && !empty($rawOptions) && is_array($rawOptions[0] ?? null)) {
-                                    foreach ($rawOptions as $row) {
-                                        $lbl = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? '')));
-                                        $val = $row['value'] ?? null;
-                                        if ($val !== null && $norm($val) === $norm($currentRaw)) { $currentRaw = (string)$lbl; break; }
+                                foreach ($rawOptions as $row) {
+                                    if (is_array($row)) {
+                                        $label = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? ($row['value'] ?? ''))));
+                                        $value = $row['value'] ?? null;
+                                        $label = (string)$label;
+                                        if ($label !== '') $options[] = $label;
+                                        if ($value !== null) $valueToLabel[(string)$value] = $label;
+                                    } else {
+                                        $label = (string)$row;
+                                        if ($label !== '') $options[] = $label;
                                     }
                                 }
-                            }
+                                $options = array_values(array_unique($options));
 
-                            $currentAliased = $aliasYN($currentRaw, 'ya', 'tidak');
-                        @endphp
+                                $rawVal = $answer
+                                    ?? ($item['selected_value']
+                                    ?? ($item['selected_label']
+                                    ?? ($item['selected']
+                                    ?? ($item['answer_index'] ?? null))));
 
-                        <div class="q-answers">
-                            @forelse($options as $label)
-                                @php $checked = $aliasYN($label,'ya','tidak') === $currentAliased; @endphp
-                                <span class="radio-label">
-                                    <span class="radio {{ $checked ? 'is-checked' : '' }}"><span class="fill"></span></span>
-                                    <span class="radio-text">{{ $label !== '' ? $label : '-' }}</span>
-                                </span>
-                            @empty
-                                @php $isYes = $currentAliased === 'ya'; $isNo = $currentAliased === 'tidak'; @endphp
-                                <span class="radio-label">
-                                    <span class="radio {{ $isYes ? 'is-checked' : '' }}"><span class="fill"></span></span>
-                                    <span class="radio-text">Ya</span>
-                                </span>
-                                <span class="radio-label">
-                                    <span class="radio {{ $isNo ? 'is-checked' : '' }}"><span class="fill"></span></span>
-                                    <span class="radio-text">Tidak</span>
-                                </span>
-                            @endforelse
-                        </div>
-                    @break
+                                if (is_array($rawVal)) {
+                                    $ansValue   = $rawVal['value'] ?? null;
+                                    $ansLabel   = $rawVal['label'] ?? ($rawVal['text'] ?? null);
+                                    $currentRaw = $ansValue ?? ($ansLabel ?? '');
+                                } else {
+                                    $currentRaw = is_bool($rawVal) ? ($rawVal ? 'ya' : 'tidak') : (string)($rawVal ?? '');
+                                }
 
+                                if ($currentRaw !== '' && is_numeric($currentRaw)) {
+                                    $idx = (int)$currentRaw;
+                                    if (isset($options[$idx]))       $currentRaw = (string)$options[$idx];
+                                    elseif ($idx > 0 && isset($options[$idx-1])) $currentRaw = (string)$options[$idx-1];
+                                } else {
+                                    if ($currentRaw !== '' && isset($valueToLabel[$currentRaw])) {
+                                        $currentRaw = $valueToLabel[$currentRaw];
+                                    } elseif ($currentRaw !== '' && !empty($rawOptions) && is_array($rawOptions[0] ?? null)) {
+                                        foreach ($rawOptions as $row) {
+                                            $lbl = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? '')));
+                                            $val = $row['value'] ?? null;
+                                            if ($val !== null && $norm($val) === $norm($currentRaw)) { $currentRaw = (string)$lbl; break; }
+                                        }
+                                    }
+                                }
 
-                       @case('4')
+                                $currentAliased = $aliasYN($currentRaw, 'ya', 'tidak');
+                            @endphp
+
+                            <div class="q-answers">
+                                @forelse($options as $label)
+                                    @php $checked = $aliasYN($label,'ya','tidak') === $currentAliased; @endphp
+                                    <span class="radio-label">
+                                        <span class="radio {{ $checked ? 'is-checked' : '' }}"><span class="fill"></span></span>
+                                        <span class="radio-text">{{ $label !== '' ? $label : '-' }}</span>
+                                    </span>
+                                @empty
+                                    @php $isYes = $currentAliased === 'ya'; $isNo = $currentAliased === 'tidak'; @endphp
+                                    <span class="radio-label">
+                                        <span class="radio {{ $isYes ? 'is-checked' : '' }}"><span class="fill"></span></span>
+                                        <span class="radio-text">Ya</span>
+                                    </span>
+                                    <span class="radio-label">
+                                        <span class="radio {{ $isNo ? 'is-checked' : '' }}"><span class="fill"></span></span>
+                                        <span class="radio-text">Tidak</span>
+                                    </span>
+                                @endforelse
+                            </div>
+                        @break
+
+                        @case('4')
                             {{-- MULTIPLE CHOICE --}}
                             @php
                                 $rawOpts = $toArray($item['multiple_choice_options'] ?? ($item['options'] ?? []));
@@ -371,7 +393,6 @@
                                 @endforelse
                             </div>
                         @break
-
 
                         @case('5')
                             {{-- YES/NO + ADDITIONAL --}}
@@ -519,14 +540,51 @@
         @endforeach
         {{-- ========== /END FOREACH ========== --}}
 
-        {{-- Pernyataan (sesuai UI) --}}
+        {{-- PROSES 2 (sesuai screenshot 3) --}}
         @php
-            // FIX: gunakan akses array yang aman, bukan $meta?['consent']
             $consentFromInstance = isset($instance) && !empty($instance->consent);
             $consentFromMeta = !empty(($meta['consent'] ?? null));
             $consentChecked = $consentFromInstance || $consentFromMeta;
         @endphp
+        <div class="section avoid-break">
+            <div class="hr-green" style="margin-top:2px;"></div>
+            <p class="process-title">Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis</p>
 
+            <div class="long-text">
+                <ol class="decimal">
+                    <li>Apabila pembayaran Premi tidak diterima sampai dengan berakhirnya Masa Leluasa, dan</li>
+                    <li>Polis sudah memiliki Nilai Tunai,</li>
+                </ol>
+
+                <p class="long-text" style="margin-top:8px;">
+                    Maka Penanggung akan memberlakukan Pinjaman Premi Otomatis untuk menjaga Polis tetap aktif dengan ketentuan sebagai berikut:
+                </p>
+
+                <ol class="alpha">
+                    <li>Hanya berlaku dengan jumlah tunggakan premi lebih kecil atau sama dengan 80% dari Nilai Tunai setelah dikurangi kewajiban lain;</li>
+                    <li>Selama berlakunya Pinjaman Premi Otomatis, Nilai Tunai yang terbentuk akan digunakan sebagai jaminan atas Pinjaman Premi Otomatis yang diberikan oleh Penanggung;</li>
+                    <li>Pinjaman Premi Otomatis ini akan dikenakan bunga yang besarnya akan ditetapkan sesuai dengan ketentuan Penanggung dari waktu ke waktu;</li>
+                    <li>Apabila selama berlakunya Pinjaman Premi Otomatis tersebut Nilai Tunai yang menjadi jaminan jumlahnya lebih kecil dari Premi tertunggak beserta beban bunga dan kewajiban lain (bila ada), maka Polis otomatis berakhir atau lapse sejak Tanggal Jatuh Tempo Premi terakhir yang tidak dibayar. Pemegang Polis dapat melakukan Pemulihan Polis dengan melunasi seluruh Premi yang tertunggak beserta beban bunga dan kewajiban lain (bila ada);</li>
+                    <li>Apabila Pemegang Polis mempunyai hak menerima Manfaat Asuransi, maka Penanggung akan membayarkan Manfaat Asuransi setelah dipotong dengan seluruh premi yang tertunggak beserta beban bunga dan kewajiban lain (bila ada);</li>
+                    <li>Apabila Pemegang Polis mengembalikan kepada Penanggung untuk memanfaatkan fasilitas Pinjaman Premi Otomatis, Pemegang Polis diwajibkan melunasi setiap dan seluruh premi yang tertunggak yang muncul dalam periode Pinjaman Premi Otomatis beserta beban bunga dan kewajiban lain (bila ada);</li>
+                    <li>Informasi saldo Nilai Tunai yang terbentuk dan data Pinjaman Premi Otomatis beserta beban bunga dan kewajiban lain (bila ada) dapat diakses melalui Dashboard yang disediakan Penanggung;</li>
+                    <li>Bapak/Ibu dapat membaca dan mempelajari lebih lanjut ketentuan Pinjaman Premi Otomatis ini di Ketentuan Polis dan juga di Ringkasan Informasi Produk dan Layanan yang kami kirimkan setelah Polis aktif.</li>
+                </ol>
+
+                <p class="long-text" style="margin-top:10px;">
+                    Saya dengan ini menyatakan sudah <strong>MEMBACA, MEMAHAMI</strong> dan <strong>MENYETUJUI</strong> ketentuan Pinjaman Premi Otomatis tersebut di atas.
+                </p>
+
+                <div style="margin-top:6px;">
+                    <label class="checkbox-label" style="display:inline-block;">
+                        <span class="checkbox {{ $consentChecked ? 'is-checked' : '' }}"><span class="fill"></span></span>
+                        <span class="checkbox-text">Setuju</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        {{-- Pernyataan (sesuai UI lama, tetap ditampilkan) --}}
         <div class="section avoid-break">
             <span class="badge">Pernyataan</span>
 
@@ -549,5 +607,4 @@
         </div>
     </main>
 </body>
-
 </html>
