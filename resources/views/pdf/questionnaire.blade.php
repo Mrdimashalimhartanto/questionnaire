@@ -37,7 +37,7 @@
         /* Table-like layout for summary */
         .row { display: block; }
         .row .cell-label { display: inline-block; width: 34%; vertical-align: top; font-weight: bold; }
-        .row .cell-value { display: inline-block; width: 64%; vertical-align: top; font-weight: bold; }
+        .row .cell-value { display: inline-block; width: 64%; vertical-align: top; font-weight: normal; }
 
         /* Utilities */
         .muted { color: #6b7280; font-size: 9.8px; }
@@ -111,7 +111,7 @@
 
     {{-- FOOTER --}}
     <footer class="avoid-break">
-        {{-- <div class="hr"></div> --}}
+        <div class="hr"></div>
         <table width="100%">
             <tr>
                 <td class="muted">© {{ date('Y') }} {{ $company ?? 'Asuransi Ciputra Life' }} — Confidential</td>
