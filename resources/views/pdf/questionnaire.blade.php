@@ -172,31 +172,78 @@
             @endif
         </div>
 
-        {{-- ========== DAFTAR PERTANYAAN + JAWABAN (FOREACH VERSI KAMU) ========== --}}
+        {{-- ========== DAFTAR PERTANYAAN + JAWABAN (FOREACH VERSI BUILDER FILAMENT) ========== --}}
+        @php
+            // helper kecil (kalau belum ada di atas)
+            $toArray ??= function ($v) {
+                if (is_array($v)) {
+                    return $v;
+                }
+                if (is_string($v)) {
+                    $d = json_decode($v, true);
+                    if (json_last_error() === JSON_ERROR_NONE && is_array($d)) {
+                        return $d;
+                    }
+                }
+                return [];
+            };
+            $norm ??= function ($s) {
+                return strtolower(trim(is_scalar($s) ? (string) $s : ''));
+            };
+            $aliasYN ??= function ($s, $yes = 'ya', $no = 'tidak') use ($norm) {
+                $n = $norm($s);
+                if (in_array($n, ['1', 'true', 'yes', 'y', 'iya', 'ya', 'setuju'])) {
+                    return $yes;
+                }
+                if (in_array($n, ['0', 'false', 'no', 'n', 'tidak', 'gak', 'enggak'])) {
+                    return $no;
+                }
+                return $n;
+            };
+        @endphp
+
         @foreach ($answers as $index => $item)
             @php
-                $type = $item['type'] ?? null;
-                $answer = $item['answer'] ?? '';
-                $lowerAnswer = strtolower(is_string($answer) ? $answer : '');
+                // normalisasi field utama agar cocok dg schema repeater
+                $type = (string) ($item['type'] ?? ($item['question_type'] ?? ''));
+                $question = $item['question'] ?? ($item['question_desc'] ?? '-');
+
+                // ambil "jawaban utama" secara defensif (semua kemungkinan key dari builder)
+                $answer =
+                    $item['answer'] ??
+                    ($item['value'] ??
+                        ($item['answer_value'] ?? ($item['answer_text'] ?? null)) ??
+                        ($item['simple_text'] ??
+                            null ??
+                            ($item['format_date'] ??
+                                null ??
+                                ($item['yes_or_no_with_other_question'] ??
+                                    null ??
+                                    ($item['for_answer_with_nested_questionnaire'] ??
+                                        null ??
+                                        ($item['upload_ktp'] ?? null)))))); // kalau ada
+
+                $lowerAnswer = is_string($answer) ? strtolower($answer) : '';
             @endphp
 
             <div class="section">
                 <div class="q">
-                    <p class="q-label">{{ $index + 1 . '. ' }}{{ $item['question'] ?? '-' }}</p>
+                    <p class="q-label">{{ $index + 1 . '. ' }}{{ $question }}</p>
 
                     @switch($type)
                         @case('1')
-                            {{-- TEXT --}}
-                            <div class="box">{{ $answer }}</div>
+                            {{-- SIMPLE TEXT --}}
+                            <div class="box">{{ $answer !== null && $answer !== '' ? $answer : '-' }}</div>
                         @break
 
                         @case('2')
-                            {{-- DATE --}}
+                            {{-- FORMAT DATE --}}
                             @php
+                                $raw = $answer ?? ($item['format_date'] ?? '');
                                 try {
-                                    $formatted = \Carbon\Carbon::parse($answer)->format('d/m/Y');
+                                    $formatted = $raw ? \Carbon\Carbon::parse($raw)->format('d/m/Y') : '-';
                                 } catch (\Exception $e) {
-                                    $formatted = $answer;
+                                    $formatted = (string) ($raw ?: '-');
                                 }
                             @endphp
                             <div class="box">{{ $formatted }}</div>
@@ -205,10 +252,10 @@
                         @case('3')
                             {{-- SINGLE CHOICE --}}
                             @php
+                                // opsi berasal dari builder: single_choice_options: [{option_text}]
                                 $rawOptions = $toArray($item['single_choice_options'] ?? ($item['options'] ?? []));
                                 $options = [];
                                 $valueToLabel = [];
-
                                 foreach ($rawOptions as $row) {
                                     if (is_array($row)) {
                                         $label =
@@ -232,21 +279,22 @@
                                 }
                                 $options = array_values(array_unique($options));
 
+                                // jawaban bisa berupa index/label/value
                                 $rawVal =
-                                    $item['answer'] ??
-                                    ($item['answer_value'] ??
-                                        ($item['answer_text'] ??
-                                            ($item['value'] ??
-                                                ($item['selected_value'] ??
-                                                    ($item['selected_label'] ??
-                                                        ($item['selected'] ??
-                                                            ($item['answer_index'] ?? ($answer ?? null))))))));
+                                    $answer ??
+                                    ($item['selected_value'] ??
+                                        ($item['selected_label'] ??
+                                            ($item['selected'] ?? ($item['answer_index'] ?? null))));
                                 if (is_array($rawVal)) {
                                     $ansValue = $rawVal['value'] ?? null;
                                     $ansLabel = $rawVal['label'] ?? ($rawVal['text'] ?? null);
                                     $currentRaw = $ansValue ?? ($ansLabel ?? '');
                                 } else {
-                                    $currentRaw = is_bool($rawVal) ? ($rawVal ? 'ya' : 'tidak') : (string) $rawVal;
+                                    $currentRaw = is_bool($rawVal)
+                                        ? ($rawVal
+                                            ? 'ya'
+                                            : 'tidak')
+                                        : (string) ($rawVal ?? '');
                                 }
 
                                 if ($currentRaw !== '' && is_numeric($currentRaw)) {
@@ -302,10 +350,25 @@
                         @case('4')
                             {{-- MULTIPLE CHOICE --}}
                             @php
+                                // dari builder: multiple_choice_options: [{option_text}] - jawaban biasanya array {option_text, selected}
                                 $opts = [];
-                                if (is_array($answer)) {
-                                    $opts = $answer;
-                                } elseif (is_string($answer)) {
+                                if (isset($item['multiple_choice_options'])) {
+                                    // jika yang datang sudah berbentuk [{option_text, selected}]
+                                    $opts = $toArray($item['multiple_choice_options']);
+                                    // kalau tidak ada flag selected tapi ada "answer" berupa array label -> tandai semua sebagai selected
+                                    if (!empty($answer) && is_array($answer) && empty($opts[0]['selected'])) {
+                                        $labels = $answer;
+                                        $opts = array_map(
+                                            fn($lbl) => ['option_text' => (string) $lbl, 'selected' => true],
+                                            $labels,
+                                        );
+                                    }
+                                } elseif (is_array($answer)) {
+                                    $opts = array_map(
+                                        fn($lbl) => ['option_text' => (string) $lbl, 'selected' => true],
+                                        $answer,
+                                    );
+                                } elseif (is_string($answer) && $answer !== '') {
                                     $decoded = json_decode($answer, true);
                                     if (is_array($decoded) && isset($decoded[0]['option_text'])) {
                                         $opts = $decoded;
@@ -317,27 +380,28 @@
                                     }
                                 }
                             @endphp
-                            @foreach ($opts as $opt)
+                            @forelse ($opts as $opt)
                                 @php $checked = !empty($opt['selected']); @endphp
                                 <span class="checkbox-label">
                                     <span class="checkbox {{ $checked ? 'is-checked' : '' }}"></span>
                                     <span>{{ $opt['option_text'] ?? '-' }}</span>
                                 </span>
-                            @endforeach
+                            @empty
+                                <div class="box">-</div>
+                            @endforelse
                         @break
 
                         @case('5')
                             {{-- YES/NO + ADDITIONAL --}}
                             @php
-                                $raw =
-                                    $item['yes_or_no_with_other_question'] ??
-                                    ($item['answer'] ??
-                                        ($item['answer_value'] ?? ($item['value'] ?? ($answer ?? null))));
+                                $raw = $answer ?? ($item['yes_or_no_with_other_question'] ?? null);
                                 $normYN = is_bool($raw) ? ($raw ? 'yes' : 'no') : $aliasYN($raw, 'yes', 'no');
-                                $qYes = $item['question_additional'] ?? ($item['question_yes'] ?? null);
-                                $aYes = $item['answer_additional'] ?? ($item['answer_yes'] ?? null);
-                                $qNo = $item['question_additional_no'] ?? ($item['question_no'] ?? null);
-                                $aNo = $item['answer_additional_no'] ?? ($item['answer_no'] ?? null);
+
+                                $qYes = $item['question_additional'] ?? null;
+                                $aYes = $item['answer_additional'] ?? null;
+
+                                $qNo = $item['question_additional_no'] ?? null;
+                                $aNo = $item['answer_additional_no'] ?? null;
                             @endphp
 
                             <div class="q-answers">
@@ -367,25 +431,21 @@
                             @php
                                 $mainAnswer = is_array($answer)
                                     ? json_encode($answer, JSON_UNESCAPED_UNICODE)
-                                    : (string) $answer;
+                                    : (string) ($answer ?? '');
                                 $childQ =
                                     $item['question_additional_type_with_child_question'] ??
-                                    ($item['child_question'] ?? ($item['question_additional'] ?? null));
+                                    ($item['child_question'] ?? null);
                                 $childTyp =
                                     $item['question_additional_type_with_child_question_options'] ??
-                                    ($item['child_type'] ?? ($item['question_additional_type'] ?? null));
+                                    ($item['child_type'] ?? null);
                                 $childTyp = is_string($childTyp) ? strtolower($childTyp) : $childTyp;
+
                                 $childRaw =
                                     $item['answer_additional_type_with_child_question'] ??
                                     ($item['answer_additional'] ?? ($item['child_answer'] ?? null));
-                                if ($childRaw === null && is_array($answer)) {
-                                    $childRaw =
-                                        $answer['child_answer'] ??
-                                        ($answer['answer_additional'] ?? ($answer['answer'] ?? null));
-                                }
+
                                 $childView = null;
                                 $childYN = null;
-
                                 switch ($childTyp) {
                                     case 'format_date':
                                         if (!empty($childRaw)) {
@@ -399,21 +459,31 @@
                                         }
                                         break;
                                     case 'yes_or_no':
-                                        $aliasYN2 = function ($s, $yes = 'yes', $no = 'no') {
-                                            $n = strtolower(trim((string) $s));
-                                            if (in_array($n, ['1', 'true', 'yes', 'y', 'iya', 'ya', 'setuju'])) {
-                                                return $yes;
-                                            }
-                                            if (in_array($n, ['0', 'false', 'no', 'n', 'tidak', 'gak', 'enggak'])) {
-                                                return $no;
-                                            }
-                                            return $n;
-                                        };
                                         $childYN = is_bool($childRaw)
                                             ? ($childRaw
                                                 ? 'yes'
                                                 : 'no')
-                                            : $aliasYN2($childRaw, 'yes', 'no');
+                                            : (in_array($norm($childRaw), [
+                                                '1',
+                                                'true',
+                                                'yes',
+                                                'y',
+                                                'iya',
+                                                'ya',
+                                                'setuju',
+                                            ])
+                                                ? 'yes'
+                                                : (in_array($norm($childRaw), [
+                                                    '0',
+                                                    'false',
+                                                    'no',
+                                                    'n',
+                                                    'tidak',
+                                                    'gak',
+                                                    'enggak',
+                                                ])
+                                                    ? 'no'
+                                                    : $norm($childRaw)));
                                         break;
                                     default:
                                         $childView =
@@ -426,7 +496,7 @@
                                 }
                             @endphp
 
-                            <div class="box">{{ $mainAnswer }}</div>
+                            <div class="box">{{ $mainAnswer !== '' ? $mainAnswer : '-' }}</div>
                             @if ($childQ)
                                 <div style="margin-top:8pt;">
                                     <p><strong>Pertanyaan Tambahan:</strong> {{ $childQ }}</p>
@@ -451,28 +521,35 @@
                         @break
 
                         @case('7')
-                            {{-- NESTED QUESTIONNAIRE (YA/TIDAK + nested list) --}}
+                            {{-- YES/NO + NESTED QUESTIONNAIRE --}}
+                            @php
+                                $rawYN = $answer ?? ($item['for_answer_with_nested_questionnaire'] ?? null);
+                                $normYN = is_bool($rawYN) ? ($rawYN ? 'yes' : 'no') : $aliasYN($rawYN, 'yes', 'no');
+                            @endphp
+
                             <span class="radio-label"><span
-                                    class="radio {{ $lowerAnswer === 'yes' ? 'is-checked' : '' }}"></span><span
+                                    class="radio {{ $normYN === 'yes' ? 'is-checked' : '' }}"></span><span
                                     class="radio-text">Ya</span></span>
                             <span class="radio-label"><span
-                                    class="radio {{ $lowerAnswer === 'no' ? 'is-checked' : '' }}"></span><span
+                                    class="radio {{ $normYN === 'no' ? 'is-checked' : '' }}"></span><span
                                     class="radio-text">Tidak</span></span>
 
                             @if (!empty($item['nested']) && is_array($item['nested']))
                                 <div style="margin-left:20px; margin-top:6px;">
                                     @foreach ($item['nested'] as $nested)
-                                        <p><strong>- {{ $nested['question'] ?? '-' }}</strong></p>
-                                        <div class="box">{{ $nested['answer'] ?? '-' }}</div>
+                                        <p><strong>- {{ $nested['question'] ?? ($nested['question_desc'] ?? '-') }}</strong>
+                                        </p>
+                                        <div class="box">{{ $nested['answer'] ?? ($nested['simple_text'] ?? '-') }}</div>
                                     @endforeach
                                 </div>
                             @endif
                         @break
 
                         @case('8')
-                            {{-- KTP UPLOAD (hasil OCR) --}}
+                            {{-- UPLOAD KTP (OCR) --}}
                             @php
-                                $ans = $answer;
+                                // Jika hasil OCR disimpan sebagai JSON di field lain, tangkap juga
+                                $ans = $answer ?? ($item['ktp_result'] ?? []);
                                 if (is_string($ans)) {
                                     $decoded = json_decode($ans, true);
                                     if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
@@ -563,12 +640,14 @@
                         @default
                             {{-- FALLBACK --}}
                             <div class="box">
-                                {{ is_scalar($answer) ? $answer : json_encode($answer, JSON_UNESCAPED_UNICODE) }}</div>
+                                {{ is_scalar($answer) ? ($answer === '' ? '-' : $answer) : json_encode($answer, JSON_UNESCAPED_UNICODE) }}
+                            </div>
                     @endswitch
                 </div>
             </div>
         @endforeach
         {{-- ========== /END FOREACH ========== --}}
+
 
         {{-- Statement/Confirmation (opsional) --}}
         <div class="section avoid-break">
