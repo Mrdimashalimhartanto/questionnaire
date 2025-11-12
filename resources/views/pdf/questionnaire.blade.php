@@ -9,183 +9,56 @@
     <meta charset="utf-8">
     <title>{{ $title ?? 'Questionnaire PDF' }}</title>
     <style>
-    @page {
-        margin: 112px 40px 80px 40px; /* 80 header + 32 gap */
-    }
+        @page { margin: 112px 40px 80px 40px; } /* 80 header + 32 gap */
 
-    body {
-        font-family: DejaVu Sans, sans-serif;
-        font-size: 11px;
-        color: #111;
-    }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #111; }
 
-    /* Header & Footer fixed */
-    header {
-        position: fixed;
-        top: -80px;
-        left: 0;
-        right: 0;
-        height: 80px;
-    }
+        /* Header & Footer fixed */
+        header { position: fixed; top: -80px; left: 0; right: 0; height: 80px; }
+        footer { position: fixed; bottom: -60px; left: 0; right: 0; height: 60px; }
 
-    footer {
-        position: fixed;
-        bottom: -60px;
-        left: 0;
-        right: 0;
-        height: 60px;
-    }
+        .hr { height: 1px; background: #e5e7eb; border: 0; margin: 8px 0 12px; }
 
-    .hr {
-        height: 1px;
-        background: #e5e7eb;
-        border: 0;
-        margin: 8px 0 12px;
-    }
+        /* Pagination */
+        .page-num:after { content: counter(page) " / " counter(pages); }
 
-    /* Pagination */
-    .page-num:after {
-        content: counter(page) " / " counter(pages);
-    }
+        /* Titles */
+        .title { font-size: 16px; font-weight: bold; margin-bottom: 6px; }
+        .subtitle { font-size: 12px; color: #374151; }
 
-    /* Titles */
-    .title {
-        font-size: 16px;
-        font-weight: bold;
-        margin-bottom: 6px;
-    }
+        /* Sections */
+        .section { page-break-inside: avoid; margin-bottom: 12px; }
+        .q { margin-bottom: 6px; }
+        .q-label { font-weight: bold; margin-bottom: 4px; }
+        .q-value { margin-left: 8px; }
 
-    .subtitle {
-        font-size: 12px;
-        color: #374151;
-    }
+        /* Avoid breaking complex blocks */
+        .avoid-break { page-break-inside: avoid; }
 
-    /* Sections */
-    .section {
-        page-break-inside: avoid;
-        margin-bottom: 14px;
-        padding-bottom: 4px;
-    }
+        /* Table-like layout for Q/A */
+        .row { display: block; }
+        .row .cell-label { display: inline-block; width: 34%; vertical-align: top; font-weight: bold; }
+        .row .cell-value { display: inline-block; width: 64%; vertical-align: top; font-weight: bold; }
 
-    /* Row styling untuk QNR info */
-    .row {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        padding: 6px 0; /* jarak vertikal antar baris */
-        border-bottom: 1px solid #e5e7eb; /* garis abu-abu pemisah */
-    }
+        /* Small utilities */
+        .muted { color: #6b7280; font-size: 10px; }
+        .badge { display: inline-block; padding: 2px 6px; border: 1px solid #9ca3af; border-radius: 4px; font-size: 10px; }
+        .img { max-width: 100%; height: auto; }
 
-    .row:last-child {
-        border-bottom: none; /* hilangkan garis di baris terakhir */
-    }
-
-    .cell-label {
-        font-weight: bold;
-        width: 35%;
-        color: #111;
-    }
-
-    .cell-value {
-        width: 63%;
-        font-weight: normal;
-        color: #111;
-    }
-
-    /* Question & Answers */
-    .q {
-        margin-bottom: 6px;
-    }
-
-    .q-label {
-        font-weight: bold;
-        margin-bottom: 4px;
-    }
-
-    .q-value {
-        margin-left: 8px;
-    }
-
-    /* Avoid breaking complex blocks */
-    .avoid-break {
-        page-break-inside: avoid;
-    }
-
-    /* Utilities */
-    .muted {
-        color: #6b7280;
-        font-size: 10px;
-    }
-
-    .badge {
-        display: inline-block;
-        padding: 2px 6px;
-        border: 1px solid #9ca3af;
-        border-radius: 4px;
-        font-size: 10px;
-    }
-
-    .img {
-        max-width: 100%;
-        height: auto;
-    }
-
-    /* Answer boxes */
-    .box {
-        border: 1px solid #d1d5db;
-        padding: 6px 8px;
-        border-radius: 4px;
-        background: #fafafa;
-        display: inline-block;
-        max-width: 100%;
-        word-wrap: break-word;
-    }
-
-    .q-answers {
-        margin: 6px 0 2px;
-    }
-
-    .radio-label,
-    .checkbox-label {
-        display: inline-flex;
-        align-items: center;
-        margin-right: 10px;
-        font-size: 11px;
-    }
-
-    .radio,
-    .checkbox {
-        width: 10px;
-        height: 10px;
-        border: 1px solid #6b7280;
-        display: inline-block;
-        margin-right: 6px;
-        border-radius: 50%;
-    }
-
-    .checkbox {
-        border-radius: 2px;
-    }
-
-    .radio.is-checked,
-    .checkbox.is-checked {
-        background: #374151;
-    }
-
-    .radio-text {
-        display: inline-block;
-    }
-
-    table {
-        border-collapse: collapse;
-    }
-
-    td {
-        vertical-align: top;
-        padding: 2px 4px;
-    }
-</style>
-
+        /* Styles dipakai di renderer jawaban */
+        .box {
+            border: 1px solid #d1d5db; padding: 6px 8px; border-radius: 4px;
+            background: #fafafa; display: inline-block; max-width: 100%; word-wrap: break-word;
+        }
+        .q-answers { margin: 6px 0 2px; }
+        .radio-label, .checkbox-label { display: inline-flex; align-items: center; margin-right: 10px; font-size: 11px; }
+        .radio, .checkbox { width: 10px; height: 10px; border: 1px solid #6b7280; display: inline-block; margin-right: 6px; border-radius: 50%; }
+        .checkbox { border-radius: 2px; }
+        .radio.is-checked, .checkbox.is-checked { background: #374151; }
+        .radio-text { display: inline-block; }
+        table { border-collapse: collapse; }
+        td { vertical-align: top; padding: 2px 4px; }
+    </style>
 </head>
 <body>
 
@@ -220,6 +93,7 @@
     <main>
         {{-- HERO / SUMMARY --}}
         <div class="section avoid-break">
+            <br/>
             <div class="row"><span class="cell-label">QNR ID</span><span class="cell-value">{{ $qnr_id }}</span></div>
             <div class="row"><span class="cell-label">Nama Kuesioner</span><span class="cell-value">{{ $questionnaire_name ?? '-' }}</span></div>
             <div class="row"><span class="cell-label">Deskripsi</span><span class="cell-value">{{ $questionnaire_description ?? '-' }}</span></div>
