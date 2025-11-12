@@ -65,10 +65,15 @@ class Questionnaire extends Model
 
     private static function generateQuestionnaireId(): string
     {
-        $lastId = self::orderBy('id', 'desc')->first();
-        $number = $lastId ? intval(substr($lastId->questionnaire_id, 5)) + 1 : 1;
+        // Ambil nilai numerik terbesar dari questionnaire_id (mengabaikan prefix 'QTC-')
+        $max = self::selectRaw("MAX(CAST(SUBSTRING(questionnaire_id, 5) AS UNSIGNED)) as max_number")
+            ->value('max_number');
+
+        $number = $max ? intval($max) + 1 : 1;
+
         return 'QTC-' . str_pad($number, 5, '0', STR_PAD_LEFT);
     }
+
 
     public static function storeJson($questionnaire): void
     {
