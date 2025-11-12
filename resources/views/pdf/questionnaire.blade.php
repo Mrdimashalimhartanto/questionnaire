@@ -111,7 +111,7 @@
 
     {{-- FOOTER --}}
     <footer class="avoid-break">
-        <div class="hr"></div>
+        {{-- <div class="hr"></div> --}}
         <table width="100%">
             <tr>
                 <td class="muted">© {{ date('Y') }} {{ $company ?? 'Asuransi Ciputra Life' }} — Confidential</td>
