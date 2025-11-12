@@ -22,19 +22,15 @@
         /* Pagination */
         .page-num:after { content: counter(page) " / " counter(pages); }
 
+        /* Sections */
+        .section { page-break-inside: avoid; margin-bottom: 12px; }
+        .avoid-break { page-break-inside: avoid; }
+        .keep-together { page-break-inside: avoid; }
+        .page-break { page-break-before: always; }
+
         /* Titles */
         .title { font-size: 16px; font-weight: bold; margin-bottom: 6px; }
         .subtitle { font-size: 12px; color: #374151; }
-
-        /* Sections */
-        .section { page-break-inside: avoid; margin-bottom: 12px; }
-
-        .q { margin-bottom: 6px; }
-        .q-label { font-weight: bold; margin-bottom: 4px; }
-        .q-value { margin-left: 8px; }
-
-        /* Avoid breaking complex blocks */
-        .avoid-break { page-break-inside: avoid; }
 
         /* Table-like layout for Q/A */
         .row { display: block; }
@@ -44,21 +40,23 @@
         /* Small utilities */
         .muted { color: #6b7280; font-size: 10px; }
         .badge { display: inline-block; padding: 2px 6px; border: 1px solid #9ca3af; border-radius: 4px; font-size: 10px; }
-
         .img { max-width: 100%; height: auto; }
 
         /* Styles dipakai di renderer jawaban */
+        .q { margin-bottom: 6px; }
+        .q-label { font-weight: bold; margin-bottom: 4px; }
+        .q-value { margin-left: 8px; }
+
         .box {
             border: 1px solid #d1d5db; padding: 6px 8px; border-radius: 4px;
             background: #fafafa; display: inline-block; max-width: 100%; word-wrap: break-word;
         }
         .q-answers { margin: 6px 0 2px; }
 
-        /* =============== [LABEL WRAPPER] =============== */
+        /* Radio & Checkbox */
         .radio-label{ display:inline-block; vertical-align:middle; margin:0 12px 4px 0; font-size:11px; }
         .checkbox-label{ display:block; vertical-align:middle; margin:0 0 4px 0; font-size:11px; }
 
-        /* =============== [RADIO ONLY] =============== */
         .radio{
             width:12px; height:12px; border:1px solid #333; border-radius:50%;
             display:inline-block; position:relative; margin-right:6px; vertical-align:middle;
@@ -69,7 +67,6 @@
         }
         .radio.is-checked .fill{ display:block; }
 
-        /* =============== [CHECKBOX ONLY] =============== */
         .checkbox{
             width:12px; height:12px; border:1px solid #333; border-radius:2px;
             display:inline-block; position:relative; margin-right:6px; vertical-align:middle;
@@ -79,11 +76,8 @@
             margin-left:-4px; margin-top:-4px; background:#333; border-radius:1px;
         }
         .checkbox.is-checked .fill{ display:block; }
-
-        /* =============== [HELPERS] =============== */
         .radio-text, .checkbox-text{ display:inline-block; vertical-align:middle; }
 
-        /* Multiple choice group tetap vertikal */
         .multiple-choice-group{ display:block; margin-top:2px; }
 
         /* === Green headings & divider (sesuai screenshot 2/3) === */
@@ -95,7 +89,7 @@
         ol.decimal { margin: 6px 0 0 16px; padding:0; list-style: decimal; }
         ol.alpha   { margin: 6px 0 0 20px; padding:0; list-style: lower-alpha; }
 
-        /* Paragraf lebar untuk teks panjang */
+        /* Paragraf panjang */
         .long-text { line-height:1.55; margin-top:6px; }
     </style>
 </head>
@@ -156,7 +150,7 @@
             <p class="process-title">Proses 1 : Questionnaire Asuransi Ciputra Indonesia</p>
         </div>
 
-        {{-- ========== DAFTAR PERTANYAAN + JAWABAN ========== --}}
+        {{-- ====== DAFTAR PERTANYAAN + JAWABAN ====== --}}
         @php
             $toArray = $toArray ?? function ($v) {
                 if (is_array($v)) return $v;
@@ -182,7 +176,6 @@
                 $type = (string) ($item['type'] ?? ($item['question_type'] ?? ''));
                 $question = $item['question'] ?? ($item['question_desc'] ?? '-');
 
-                // FLAT coalesce: ambil jawaban dari semua kemungkinan key builder
                 $answer =
                     $item['answer'] ??
                     ($item['value'] ??
@@ -193,7 +186,6 @@
                                         ($item['yes_or_no_with_other_question'] ??
                                             ($item['for_answer_with_nested_questionnaire'] ??
                                                 ($item['upload_ktp'] ?? null))))))));
-                $lowerAnswer = is_string($answer) ? strtolower($answer) : '';
             @endphp
 
             <div class="section">
@@ -202,12 +194,10 @@
 
                     @switch($type)
                         @case('1')
-                            {{-- SIMPLE TEXT --}}
                             <div class="box">{{ $answer !== null && $answer !== '' ? $answer : '-' }}</div>
                         @break
 
                         @case('2')
-                            {{-- FORMAT DATE --}}
                             @php
                                 $raw = $answer ?? ($item['format_date'] ?? '');
                                 try { $formatted = $raw ? \Carbon\Carbon::parse($raw)->format('d/m/Y') : '-'; }
@@ -217,12 +207,10 @@
                         @break
 
                         @case('3')
-                            {{-- SINGLE CHOICE --}}
                             @php
                                 $rawOptions   = $toArray($item['single_choice_options'] ?? ($item['options'] ?? []));
                                 $options      = [];
                                 $valueToLabel = [];
-
                                 foreach ($rawOptions as $row) {
                                     if (is_array($row)) {
                                         $label = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? ($row['value'] ?? ''))));
@@ -292,11 +280,9 @@
                         @break
 
                         @case('4')
-                            {{-- MULTIPLE CHOICE --}}
                             @php
                                 $rawOpts = $toArray($item['multiple_choice_options'] ?? ($item['options'] ?? []));
                                 $selectedSet = [];
-
                                 $answerRaw = $answer
                                     ?? ($item['selected_values']
                                     ?? ($item['selected_labels']
@@ -321,7 +307,6 @@
                                         if ($s === '') return;
                                         $dec = json_decode($s, true);
                                         if (json_last_error() === JSON_ERROR_NONE && is_array($dec)) {
-                                            $dec = array_values($dec);
                                             foreach ($dec as $vv) {
                                                 if (is_array($vv)) {
                                                     $lbl = $vv['option_text'] ?? ($vv['label'] ?? ($vv['text'] ?? ($vv['name'] ?? ($vv['value'] ?? ''))));
@@ -350,11 +335,9 @@
                                             $label = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? ($row['value'] ?? ''))));
                                             $value = $row['value'] ?? null;
                                             $sel   = isset($row['selected']) ? (bool)$row['selected'] : false;
-
                                             if (!$sel && !empty($selectedSet)) {
                                                 $sel = isset($selectedSet[$norm($label)]) || ($value !== null && isset($selectedSet[$norm($value)]));
                                             }
-
                                             $label = (string)$label;
                                             if ($label !== '') $opts[] = ['option_text' => $label, 'selected' => $sel];
                                         } else {
@@ -371,8 +354,7 @@
                                     }
                                 }
 
-                                $seen = [];
-                                $final = [];
+                                $seen = []; $final = [];
                                 foreach ($opts as $o) {
                                     $k = $norm($o['option_text']);
                                     if (!isset($seen[$k])) { $seen[$k] = count($final); $final[] = $o; }
@@ -395,7 +377,6 @@
                         @break
 
                         @case('5')
-                            {{-- YES/NO + ADDITIONAL --}}
                             @php
                                 $raw = $answer ?? ($item['yes_or_no_with_other_question'] ?? null);
                                 $normYN = is_bool($raw) ? ($raw ? 'yes' : 'no') : $aliasYN($raw, 'yes', 'no');
@@ -422,7 +403,6 @@
                         @break
 
                         @case('6')
-                            {{-- CHILD QUESTION --}}
                             @php
                                 $mainAnswer = is_array($answer) ? json_encode($answer, JSON_UNESCAPED_UNICODE) : (string)($answer ?? '');
                                 $childQ   = $item['question_additional_type_with_child_question'] ?? ($item['child_question'] ?? null);
@@ -466,7 +446,6 @@
                         @break
 
                         @case('7')
-                            {{-- YES/NO + NESTED QUESTIONNAIRE --}}
                             @php
                                 $rawYN = $answer ?? ($item['for_answer_with_nested_questionnaire'] ?? null);
                                 $normYN = is_bool($rawYN) ? ($rawYN ? 'yes' : 'no') : $aliasYN($rawYN, 'yes', 'no');
@@ -484,7 +463,6 @@
                         @break
 
                         @case('8')
-                            {{-- UPLOAD KTP (OCR) --}}
                             @php
                                 $ans = $answer ?? ($item['ktp_result'] ?? []);
                                 if (is_string($ans)) {
@@ -530,7 +508,6 @@
                         @break
 
                         @default
-                            {{-- FALLBACK --}}
                             <div class="box">
                                 {{ is_scalar($answer) ? ($answer === '' ? '-' : $answer) : json_encode($answer, JSON_UNESCAPED_UNICODE) }}
                             </div>
@@ -538,14 +515,37 @@
                 </div>
             </div>
         @endforeach
-        {{-- ========== /END FOREACH ========== --}}
+        {{-- ====== /END FOREACH ====== --}}
 
-        {{-- PROSES 2 (sesuai screenshot 3) --}}
+        {{-- ====== PERNYATAAN (dipaksa tetap satu blok & tetap di halaman 1) ====== --}}
         @php
             $consentFromInstance = isset($instance) && !empty($instance->consent);
             $consentFromMeta = !empty(($meta['consent'] ?? null));
             $consentChecked = $consentFromInstance || $consentFromMeta;
         @endphp
+        <div class="section keep-together">
+            <span class="badge">Pernyataan</span>
+
+            <div class="box" style="margin-top:6px;">
+                <div style="line-height:1.5;">
+                    Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
+                    asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas,
+                    serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan tidak
+                    wajib membayar klaim manfaat asuransi dan ganti rugi apapun, apabila pernyataan dan jawaban yang saya
+                    sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
+                </div>
+            </div>
+
+            <div style="margin-top:8px;">
+                <label class="checkbox-label" style="display:inline-block;">
+                    <span class="checkbox {{ $consentChecked ? 'is-checked' : '' }}"><span class="fill"></span></span>
+                    <span class="checkbox-text">Setuju</span>
+                </label>
+            </div>
+        </div>
+
+        {{-- ====== PROSES 2 (mulai HALAMAN BARU) ====== --}}
+        <div class="page-break"></div>
         <div class="section avoid-break">
             <div class="hr-green" style="margin-top:2px;"></div>
             <p class="process-title">Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis</p>
@@ -581,28 +581,6 @@
                         <span class="checkbox-text">Setuju</span>
                     </label>
                 </div>
-            </div>
-        </div>
-
-        {{-- Pernyataan (sesuai UI lama, tetap ditampilkan) --}}
-        <div class="section avoid-break">
-            <span class="badge">Pernyataan</span>
-
-            <div class="box" style="margin-top:6px;">
-                <div style="line-height:1.5;">
-                    Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
-                    asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas,
-                    serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan tidak
-                    wajib membayar klaim manfaat asuransi dan ganti rugi apapun, apabila pernyataan dan jawaban yang saya
-                    sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
-                </div>
-            </div>
-
-            <div style="margin-top:8px;">
-                <label class="checkbox-label" style="display:inline-block;">
-                    <span class="checkbox {{ $consentChecked ? 'is-checked' : '' }}"><span class="fill"></span></span>
-                    <span class="checkbox-text">Setuju</span>
-                </label>
             </div>
         </div>
     </main>
