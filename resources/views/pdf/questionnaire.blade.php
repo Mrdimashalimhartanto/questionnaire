@@ -114,7 +114,7 @@
         <div class="hr"></div>
         <table width="100%">
             <tr>
-                <td class="muted">© {{ date('Y') }} {{ $company ?? 'Ciputra Life' }} — Confidential</td>
+                <td class="muted">© {{ date('Y') }} {{ $company ?? 'Asuransi Ciputra Life' }} — Confidential</td>
                 <td align="right" class="muted">Halaman <span class="page-num"></span></td>
             </tr>
         </table>
@@ -481,18 +481,25 @@
         </div>
 
 
-        {{-- ====== PROSES 2 (tanpa paksa break; otomatis jatuh ke page 2) ====== --}}
-        <div class="section avoid-break">
-            <div class="hr-green" style="margin-top:2px;"></div>
-            <p class="process-title">Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis</p>
+       {{-- ====== PROSES 2 : Tetap dengan garis hijau ====== --}}
+        <div class="section avoid-break" style="margin-top:20px;">
+            {{-- ✅ ini garis hijau (boleh atur tebalnya di CSS .hr-green) --}}
+            <div class="hr-green" style="margin-top:4px; margin-bottom:8px;"></div>
+
+            <p class="process-title">
+                Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis
+            </p>
+
             <div class="long-text">
                 <ol class="decimal">
                     <li>Apabila pembayaran Premi tidak diterima sampai dengan berakhirnya Masa Leluasa, dan</li>
                     <li>Polis sudah memiliki Nilai Tunai,</li>
                 </ol>
+
                 <p class="long-text" style="margin-top:6px;">
                     Maka Penanggung akan memberlakukan Pinjaman Premi Otomatis untuk menjaga Polis tetap aktif dengan ketentuan sebagai berikut:
                 </p>
+
                 <ol class="alpha">
                     <li>Hanya berlaku dengan jumlah tunggakan premi lebih kecil atau sama dengan 80% dari Nilai Tunai setelah dikurangi kewajiban lain;</li>
                     <li>Selama berlakunya Pinjaman Premi Otomatis, Nilai Tunai yang terbentuk akan digunakan sebagai jaminan atas Pinjaman Premi Otomatis yang diberikan oleh Penanggung;</li>
@@ -503,10 +510,12 @@
                     <li>Informasi saldo Nilai Tunai yang terbentuk dan data Pinjaman Premi Otomatis beserta beban bunga dan kewajiban lain (bila ada) dapat diakses melalui Dashboard yang disediakan Penanggung;</li>
                     <li>Bapak/Ibu dapat membaca dan mempelajari lebih lanjut ketentuan Pinjaman Premi Otomatis ini di Ketentuan Polis dan juga di Ringkasan Informasi Produk dan Layanan yang kami kirimkan setelah Polis aktif.</li>
                 </ol>
+
                 <p class="long-text" style="margin-top:8px;">
                     Saya dengan ini menyatakan sudah <strong>MEMBACA, MEMAHAMI</strong> dan <strong>MENYETUJUI</strong> ketentuan Pinjaman Premi Otomatis tersebut di atas.
                 </p>
-                <div style="margin-top:4px;">
+
+                <div style="margin-top:6px;">
                     <label class="checkbox-label" style="display:inline-block;">
                         <span class="checkbox {{ $consentChecked ? 'is-checked' : '' }}"><span class="fill"></span></span>
                         <span class="checkbox-text">Setuju</span>
@@ -514,6 +523,7 @@
                 </div>
             </div>
         </div>
+
     </main>
 </body>
 </html>
