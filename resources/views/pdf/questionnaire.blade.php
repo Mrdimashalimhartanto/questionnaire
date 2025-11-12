@@ -240,7 +240,7 @@
             @endif
         </div>
 
-        {{-- ========== DAFTAR PERTANYAAN + JAWABAN (FOREACH VERSI BUILDER FILAMENT) ========== --}}
+        {{-- ========== DAFTAR PERTANYAAN + JAWABAN ========== --}}
         @php
             $toArray =
                 $toArray ??
@@ -325,7 +325,6 @@
         $options      = [];
         $valueToLabel = [];
 
-        // Kumpulkan label & map value->label (kalau ada)
         foreach ($rawOptions as $row) {
             if (is_array($row)) {
                 $label = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? ($row['value'] ?? ''))));
@@ -338,10 +337,8 @@
                 if ($label !== '') $options[] = $label;
             }
         }
-        // dedupe
         $options = array_values(array_unique($options));
 
-        // Ambil nilai jawaban
         $rawVal = $answer
             ?? ($item['selected_value']
             ?? ($item['selected_label']
@@ -356,7 +353,6 @@
             $currentRaw = is_bool($rawVal) ? ($rawVal ? 'ya' : 'tidak') : (string)($rawVal ?? '');
         }
 
-        // Normalisasi index/value ke label
         if ($currentRaw !== '' && is_numeric($currentRaw)) {
             $idx = (int)$currentRaw;
             if (isset($options[$idx])) {
@@ -376,7 +372,6 @@
             }
         }
 
-        // Alias ya/tidak biar konsisten
         $currentAliased = $aliasYN($currentRaw, 'ya', 'tidak');
     @endphp
 
@@ -405,10 +400,8 @@
                        @case('4')
     {{-- MULTIPLE CHOICE --}}
     @php
-        // --- 1) Kumpulkan opsi mentah dari builder ---
         $rawOpts = $toArray($item['multiple_choice_options'] ?? ($item['options'] ?? []));
 
-        // --- 2) Kumpulkan "selected set" dari jawaban (bisa label / value) ---
         $selectedSet = [];
 
         $answerRaw = $answer
@@ -433,7 +426,6 @@
             } else {
                 $s = trim((string)$v);
                 if ($s === '') return;
-                // coba decode JSON, jika gagal anggap CSV
                 $dec = json_decode($s, true);
                 if (json_last_error() === JSON_ERROR_NONE && is_array($dec)) {
                     $dec = array_values($dec);
@@ -449,7 +441,6 @@
                         }
                     }
                 } else {
-                    // CSV
                     foreach (explode(',', $s) as $part) {
                         $ss = trim($part);
                         if ($ss !== '') $selectedSet[$norm($ss)] = true;
@@ -459,7 +450,6 @@
         };
         $pushToSet($answerRaw);
 
-        // --- 3) Bangun opsi final [ ['option_text'=>..., 'selected'=>bool], ... ] ---
         $opts = [];
         if (!empty($rawOpts)) {
             foreach ($rawOpts as $row) {
@@ -468,7 +458,6 @@
                     $value = $row['value'] ?? null;
                     $sel   = isset($row['selected']) ? (bool)$row['selected'] : false;
 
-                    // jika builder tidak memberi selected, tentukan dari selectedSet (cocokkan label atau value)
                     if (!$sel && !empty($selectedSet)) {
                         $sel = isset($selectedSet[$norm($label)]) || ($value !== null && isset($selectedSet[$norm($value)]));
                     }
@@ -482,7 +471,6 @@
                 }
             }
         } else {
-            // Tidak ada opsi dari builder -> bentuk dari selectedSet/jawaban
             if (!empty($selectedSet)) {
                 foreach (array_keys($selectedSet) as $key) {
                     $opts[] = ['option_text' => $key, 'selected' => true];
@@ -490,7 +478,6 @@
             }
         }
 
-        // dedupe by option_text, keep first selected=true jika ada
         $seen = [];
         $final = [];
         foreach ($opts as $o) {
@@ -499,7 +486,6 @@
                 $seen[$k] = count($final);
                 $final[] = $o;
             } else {
-                // merge selected
                 if ($o['selected']) $final[$seen[$k]]['selected'] = true;
             }
         }
@@ -767,11 +753,31 @@
         @endforeach
         {{-- ========== /END FOREACH ========== --}}
 
-        {{-- Statement/Confirmation (opsional) --}}
+        {{-- Pernyataan (sesuai UI) --}}
+        @php
+            // set true/false dari sumber datamu bila ada:
+            $consentChecked = !empty($instance?->consent) || (!empty($meta?['consent']) && $meta['consent'] === true);
+        @endphp
+
+        {{-- Pernyataan --}}
         <div class="section avoid-break">
             <span class="badge">Pernyataan</span>
-            <div class="q-value" style="margin-top:6px;">
-                Dengan ini saya menyatakan bahwa seluruh jawaban telah diisi dengan jujur dan sesuai kondisi sebenarnya.
+
+            <div class="box" style="margin-top:6px;">
+                <div style="line-height:1.5;">
+                    Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
+                    asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas,
+                    serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan tidak
+                    wajib membayar klaim manfaat asuransi dan ganti rugi apapun, apabila pernyataan dan jawaban yang saya
+                    sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
+                </div>
+            </div>
+
+            <div style="margin-top:8px;">
+                <label class="checkbox-label" style="display:inline-block;">
+                    <span class="checkbox {{ $consentChecked ? 'is-checked' : '' }}"><span class="fill"></span></span>
+                    <span class="checkbox-text">Setuju</span>
+                </label>
             </div>
         </div>
     </main>
