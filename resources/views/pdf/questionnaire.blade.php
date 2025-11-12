@@ -9,88 +9,85 @@
     <meta charset="utf-8">
     <title>{{ $title ?? 'Questionnaire PDF' }}</title>
     <style>
-        @page { margin: 112px 40px 80px 40px; } /* 80 header + 32 gap */
+        /* ===== Page box =====
+         * Top margin 112 = header 80 + gap 32 (tetap)
+         * Bottom margin diperkecil dari 80 -> 64 agar ada ruang ekstra
+         */
+        @page { margin: 112px 40px 64px 40px; }
 
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #111; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 10.5px; color: #111; }
 
         /* Header & Footer fixed */
         header { position: fixed; top: -80px; left: 0; right: 0; height: 80px; }
         footer { position: fixed; bottom: -60px; left: 0; right: 0; height: 60px; }
 
-        .hr { height: 1px; background: #e5e7eb; border: 0; margin: 8px 0 12px; }
+        .hr { height: 1px; background: #e5e7eb; border: 0; margin: 6px 0 10px; }
 
         /* Pagination */
         .page-num:after { content: counter(page) " / " counter(pages); }
 
-        /* Sections */
-        .section { page-break-inside: avoid; margin-bottom: 12px; }
-        .avoid-break { page-break-inside: avoid; }
-        .keep-together { page-break-inside: avoid; }
-        .page-break { page-break-before: always; }
+        /* Sections & keep rules */
+        .section { page-break-inside: avoid; margin-bottom: 8px; }
+        .avoid-break, .keep-together { page-break-inside: avoid; }
 
         /* Titles */
-        .title { font-size: 16px; font-weight: bold; margin-bottom: 6px; }
-        .subtitle { font-size: 12px; color: #374151; }
+        .title { font-size: 15px; font-weight: bold; margin-bottom: 4px; }
+        .subtitle { font-size: 11px; color: #374151; }
 
-        /* Table-like layout for Q/A */
+        /* Table-like layout for summary */
         .row { display: block; }
         .row .cell-label { display: inline-block; width: 34%; vertical-align: top; font-weight: bold; }
         .row .cell-value { display: inline-block; width: 64%; vertical-align: top; font-weight: bold; }
 
-        /* Small utilities */
-        .muted { color: #6b7280; font-size: 10px; }
+        /* Utilities */
+        .muted { color: #6b7280; font-size: 9.8px; }
         .badge { display: inline-block; padding: 2px 6px; border: 1px solid #9ca3af; border-radius: 4px; font-size: 10px; }
         .img { max-width: 100%; height: auto; }
 
-        /* Styles dipakai di renderer jawaban */
-        .q { margin-bottom: 6px; }
-        .q-label { font-weight: bold; margin-bottom: 4px; }
+        /* Q & A */
+        .q { margin-bottom: 4px; }
+        .q-label { font-weight: bold; margin-bottom: 2px; }
         .q-value { margin-left: 8px; }
 
         .box {
-            border: 1px solid #d1d5db; padding: 6px 8px; border-radius: 4px;
+            border: 1px solid #d1d5db; padding: 5px 7px; border-radius: 4px;
             background: #fafafa; display: inline-block; max-width: 100%; word-wrap: break-word;
         }
-        .q-answers { margin: 6px 0 2px; }
+        .q-answers { margin: 4px 0 0; }
 
         /* Radio & Checkbox */
-        .radio-label{ display:inline-block; vertical-align:middle; margin:0 12px 4px 0; font-size:11px; }
-        .checkbox-label{ display:block; vertical-align:middle; margin:0 0 4px 0; font-size:11px; }
+        .radio-label{ display:inline-block; vertical-align:middle; margin:0 10px 2px 0; font-size:10.5px; }
+        .checkbox-label{ display:block; vertical-align:middle; margin:0 0 2px 0; font-size:10.5px; }
 
         .radio{
             width:12px; height:12px; border:1px solid #333; border-radius:50%;
             display:inline-block; position:relative; margin-right:6px; vertical-align:middle;
         }
-        .radio .fill{
-            display:none; position:absolute; left:50%; top:50%; width:6px; height:6px;
-            margin-left:-3px; margin-top:-3px; border-radius:50%; background:#333;
-        }
+        .radio .fill{ display:none; position:absolute; left:50%; top:50%; width:6px; height:6px;
+            margin-left:-3px; margin-top:-3px; border-radius:50%; background:#333; }
         .radio.is-checked .fill{ display:block; }
 
         .checkbox{
             width:12px; height:12px; border:1px solid #333; border-radius:2px;
             display:inline-block; position:relative; margin-right:6px; vertical-align:middle;
         }
-        .checkbox .fill{
-            display:none; position:absolute; left:50%; top:50%; width:8px; height:8px;
-            margin-left:-4px; margin-top:-4px; background:#333; border-radius:1px;
-        }
+        .checkbox .fill{ display:none; position:absolute; left:50%; top:50%; width:8px; height:8px;
+            margin-left:-4px; margin-top:-4px; background:#333; border-radius:1px; }
         .checkbox.is-checked .fill{ display:block; }
         .radio-text, .checkbox-text{ display:inline-block; vertical-align:middle; }
 
-        .multiple-choice-group{ display:block; margin-top:2px; }
+        .multiple-choice-group{ display:block; margin-top:1px; }
 
-        /* === Green headings & divider (sesuai screenshot 2/3) === */
+        /* Green headings & divider */
         .heading-green { color:#0f766e; font-weight:700; }
-        .process-title { color:#0f766e; font-weight:700; margin: 4px 0 8px; }
-        .hr-green { height:2px; background:#0f766e; border:0; margin:10px 0 14px; }
+        .process-title { color:#0f766e; font-weight:700; margin: 2px 0 6px; }
+        .hr-green { height:2px; background:#0f766e; border:0; margin:8px 0 10px; }
 
-        /* Ordered lists */
-        ol.decimal { margin: 6px 0 0 16px; padding:0; list-style: decimal; }
-        ol.alpha   { margin: 6px 0 0 20px; padding:0; list-style: lower-alpha; }
+        /* Lists */
+        ol.decimal { margin: 4px 0 0 16px; padding:0; list-style: decimal; }
+        ol.alpha   { margin: 4px 0 0 20px; padding:0; list-style: lower-alpha; }
 
-        /* Paragraf panjang */
-        .long-text { line-height:1.55; margin-top:6px; }
+        .long-text { line-height:1.48; margin-top:4px; }
     </style>
 </head>
 <body>
@@ -135,7 +132,7 @@
             @endif
         </div>
 
-        {{-- PREFACE (sesuai screenshot 2) --}}
+        {{-- PREFACE (gambar 2) --}}
         <div class="section avoid-break">
             <p class="heading-green">
                 Program yang Anda ambil membutuhkan tambahan kelengkapan informasi berikut ini untuk dapat diproses lebih lanjut:
@@ -144,29 +141,22 @@
                 <li>Konfirmasi Data Kesehatan</li>
                 <li>Persetujuan terkait Pinjaman Premi Otomatis</li>
             </ol>
-
             <div class="hr-green"></div>
-
             <p class="process-title">Proses 1 : Questionnaire Asuransi Ciputra Indonesia</p>
         </div>
 
-        {{-- ====== DAFTAR PERTANYAAN + JAWABAN ====== --}}
+        {{-- ====== Q&A LOOP ====== --}}
         @php
             $toArray = $toArray ?? function ($v) {
                 if (is_array($v)) return $v;
-                if (is_string($v)) {
-                    $d = json_decode($v, true);
-                    if (json_last_error() === JSON_ERROR_NONE && is_array($d)) return $d;
-                }
+                if (is_string($v)) { $d = json_decode($v, true); if (json_last_error()===JSON_ERROR_NONE && is_array($d)) return $d; }
                 return [];
             };
-            $norm = $norm ?? function ($s) {
-                return strtolower(trim(is_scalar($s) ? (string)$s : ''));
-            };
-            $aliasYN = $aliasYN ?? function ($s, $yes = 'ya', $no = 'tidak') use ($norm) {
+            $norm = $norm ?? function ($s) { return strtolower(trim(is_scalar($s) ? (string)$s : '')); };
+            $aliasYN = $aliasYN ?? function ($s, $yes='ya', $no='tidak') use($norm) {
                 $n = $norm($s);
-                if (in_array($n, ['1','true','yes','y','iya','ya','setuju'])) return $yes;
-                if (in_array($n, ['0','false','no','n','tidak','gak','enggak'])) return $no;
+                if (in_array($n,['1','true','yes','y','iya','ya','setuju'])) return $yes;
+                if (in_array($n,['0','false','no','n','tidak','gak','enggak'])) return $no;
                 return $n;
             };
         @endphp
@@ -175,7 +165,6 @@
             @php
                 $type = (string) ($item['type'] ?? ($item['question_type'] ?? ''));
                 $question = $item['question'] ?? ($item['question_desc'] ?? '-');
-
                 $answer =
                     $item['answer'] ??
                     ($item['value'] ??
@@ -225,28 +214,21 @@
                                 }
                                 $options = array_values(array_unique($options));
 
-                                $rawVal = $answer
-                                    ?? ($item['selected_value']
-                                    ?? ($item['selected_label']
-                                    ?? ($item['selected']
-                                    ?? ($item['answer_index'] ?? null))));
-
+                                $rawVal = $answer ?? ($item['selected_value'] ?? ($item['selected_label'] ?? ($item['selected'] ?? ($item['answer_index'] ?? null))));
                                 if (is_array($rawVal)) {
-                                    $ansValue   = $rawVal['value'] ?? null;
-                                    $ansLabel   = $rawVal['label'] ?? ($rawVal['text'] ?? null);
+                                    $ansValue = $rawVal['value'] ?? null; $ansLabel = $rawVal['label'] ?? ($rawVal['text'] ?? null);
                                     $currentRaw = $ansValue ?? ($ansLabel ?? '');
                                 } else {
-                                    $currentRaw = is_bool($rawVal) ? ($rawVal ? 'ya' : 'tidak') : (string)($rawVal ?? '');
+                                    $currentRaw = is_bool($rawVal) ? ($rawVal ? 'ya':'tidak') : (string)($rawVal ?? '');
                                 }
 
                                 if ($currentRaw !== '' && is_numeric($currentRaw)) {
                                     $idx = (int)$currentRaw;
-                                    if (isset($options[$idx]))       $currentRaw = (string)$options[$idx];
-                                    elseif ($idx > 0 && isset($options[$idx-1])) $currentRaw = (string)$options[$idx-1];
+                                    if (isset($options[$idx])) $currentRaw = (string)$options[$idx];
+                                    elseif ($idx>0 && isset($options[$idx-1])) $currentRaw = (string)$options[$idx-1];
                                 } else {
-                                    if ($currentRaw !== '' && isset($valueToLabel[$currentRaw])) {
-                                        $currentRaw = $valueToLabel[$currentRaw];
-                                    } elseif ($currentRaw !== '' && !empty($rawOptions) && is_array($rawOptions[0] ?? null)) {
+                                    if ($currentRaw !== '' && isset($valueToLabel[$currentRaw])) $currentRaw = $valueToLabel[$currentRaw];
+                                    elseif ($currentRaw !== '' && !empty($rawOptions) && is_array($rawOptions[0] ?? null)) {
                                         foreach ($rawOptions as $row) {
                                             $lbl = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? '')));
                                             $val = $row['value'] ?? null;
@@ -254,27 +236,16 @@
                                         }
                                     }
                                 }
-
                                 $currentAliased = $aliasYN($currentRaw, 'ya', 'tidak');
                             @endphp
-
                             <div class="q-answers">
                                 @forelse($options as $label)
                                     @php $checked = $aliasYN($label,'ya','tidak') === $currentAliased; @endphp
-                                    <span class="radio-label">
-                                        <span class="radio {{ $checked ? 'is-checked' : '' }}"><span class="fill"></span></span>
-                                        <span class="radio-text">{{ $label !== '' ? $label : '-' }}</span>
-                                    </span>
+                                    <span class="radio-label"><span class="radio {{ $checked ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">{{ $label !== '' ? $label : '-' }}</span></span>
                                 @empty
                                     @php $isYes = $currentAliased === 'ya'; $isNo = $currentAliased === 'tidak'; @endphp
-                                    <span class="radio-label">
-                                        <span class="radio {{ $isYes ? 'is-checked' : '' }}"><span class="fill"></span></span>
-                                        <span class="radio-text">Ya</span>
-                                    </span>
-                                    <span class="radio-label">
-                                        <span class="radio {{ $isNo ? 'is-checked' : '' }}"><span class="fill"></span></span>
-                                        <span class="radio-text">Tidak</span>
-                                    </span>
+                                    <span class="radio-label"><span class="radio {{ $isYes ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Ya</span></span>
+                                    <span class="radio-label"><span class="radio {{ $isNo ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Tidak</span></span>
                                 @endforelse
                             </div>
                         @break
@@ -283,46 +254,27 @@
                             @php
                                 $rawOpts = $toArray($item['multiple_choice_options'] ?? ($item['options'] ?? []));
                                 $selectedSet = [];
-                                $answerRaw = $answer
-                                    ?? ($item['selected_values']
-                                    ?? ($item['selected_labels']
-                                    ?? ($item['selected'] ?? null)));
-
+                                $answerRaw = $answer ?? ($item['selected_values'] ?? ($item['selected_labels'] ?? ($item['selected'] ?? null)));
                                 $pushToSet = function($v) use (&$selectedSet, $norm) {
                                     if ($v === null) return;
-                                    if (is_array($v)) {
-                                        foreach ($v as $vv) {
-                                            if (is_array($vv)) {
-                                                $lbl = $vv['option_text'] ?? ($vv['label'] ?? ($vv['text'] ?? ($vv['name'] ?? ($vv['value'] ?? ''))));
-                                                if ($lbl !== '') $selectedSet[$norm($lbl)] = true;
-                                                if (!empty($vv['value'])) $selectedSet[$norm($vv['value'])] = true;
-                                                if (!empty($vv['selected']) && $lbl !== '') $selectedSet[$norm($lbl)] = true;
-                                            } else {
-                                                $s = trim((string)$vv);
-                                                if ($s !== '') $selectedSet[$norm($s)] = true;
-                                            }
-                                        }
-                                    } else {
-                                        $s = trim((string)$v);
-                                        if ($s === '') return;
+                                    if (is_array($v)) { foreach ($v as $vv) { if (is_array($vv)) {
+                                        $lbl = $vv['option_text'] ?? ($vv['label'] ?? ($vv['text'] ?? ($vv['name'] ?? ($vv['value'] ?? ''))));
+                                        if ($lbl !== '') $selectedSet[$norm($lbl)]=true;
+                                        if (!empty($vv['value'])) $selectedSet[$norm($vv['value'])]=true;
+                                        if (!empty($vv['selected']) && $lbl!=='') $selectedSet[$norm($lbl)]=true;
+                                    } else { $s=trim((string)$vv); if($s!=='') $selectedSet[$norm($s)]=true; } } }
+                                    else {
+                                        $s = trim((string)$v); if ($s==='') return;
                                         $dec = json_decode($s, true);
-                                        if (json_last_error() === JSON_ERROR_NONE && is_array($dec)) {
-                                            foreach ($dec as $vv) {
-                                                if (is_array($vv)) {
-                                                    $lbl = $vv['option_text'] ?? ($vv['label'] ?? ($vv['text'] ?? ($vv['name'] ?? ($vv['value'] ?? ''))));
-                                                    if ($lbl !== '') $selectedSet[$norm($lbl)] = true;
-                                                    if (!empty($vv['value'])) $selectedSet[$norm($vv['value'])] = true;
-                                                    if (!empty($vv['selected']) && $lbl !== '') $selectedSet[$norm($lbl)] = true;
-                                                } else {
-                                                    $ss = trim((string)$vv);
-                                                    if ($ss !== '') $selectedSet[$norm($ss)] = true;
-                                                }
-                                            }
+                                        if (json_last_error()===JSON_ERROR_NONE && is_array($dec)) {
+                                            foreach ($dec as $vv) { if (is_array($vv)) {
+                                                $lbl = $vv['option_text'] ?? ($vv['label'] ?? ($vv['text'] ?? ($vv['name'] ?? ($vv['value'] ?? ''))));
+                                                if ($lbl!=='') $selectedSet[$norm($lbl)]=true;
+                                                if (!empty($vv['value'])) $selectedSet[$norm($vv['value'])]=true;
+                                                if (!empty($vv['selected']) && $lbl!=='') $selectedSet[$norm($lbl)]=true;
+                                            } else { $ss=trim((string)$vv); if($ss!=='') $selectedSet[$norm($ss)]=true; } }
                                         } else {
-                                            foreach (explode(',', $s) as $part) {
-                                                $ss = trim($part);
-                                                if ($ss !== '') $selectedSet[$norm($ss)] = true;
-                                            }
+                                            foreach (explode(',', $s) as $part) { $ss=trim($part); if($ss!=='') $selectedSet[$norm($ss)]=true; }
                                         }
                                     }
                                 };
@@ -347,22 +299,13 @@
                                         }
                                     }
                                 } else {
-                                    if (!empty($selectedSet)) {
-                                        foreach (array_keys($selectedSet) as $key) {
-                                            $opts[] = ['option_text' => $key, 'selected' => true];
-                                        }
-                                    }
+                                    if (!empty($selectedSet)) { foreach (array_keys($selectedSet) as $key) { $opts[] = ['option_text'=>$key,'selected'=>true]; } }
                                 }
 
-                                $seen = []; $final = [];
-                                foreach ($opts as $o) {
-                                    $k = $norm($o['option_text']);
-                                    if (!isset($seen[$k])) { $seen[$k] = count($final); $final[] = $o; }
-                                    else { if ($o['selected']) $final[$seen[$k]]['selected'] = true; }
-                                }
-                                $opts = $final;
+                                $seen=[]; $final=[];
+                                foreach ($opts as $o) { $k=$norm($o['option_text']); if(!isset($seen[$k])){ $seen[$k]=count($final); $final[]=$o; } else { if($o['selected']) $final[$seen[$k]]['selected']=true; } }
+                                $opts=$final;
                             @endphp
-
                             <div class="multiple-choice-group">
                                 @forelse ($opts as $opt)
                                     @php $checked = !empty($opt['selected']); @endphp
@@ -390,12 +333,12 @@
                                 <span class="radio-label"><span class="radio {{ $normYN === 'no' ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Tidak</span></span>
                             </div>
                             @if ($normYN === 'yes')
-                                <div class="q-value" style="margin-top:6px;">
+                                <div class="q-value" style="margin-top:4px;">
                                     <p><strong>Pertanyaan Tambahan:</strong> {{ $qYes ?: '-' }}</p>
                                     <p><strong>Jawaban:</strong> {{ $aYes === '' || $aYes === null ? '-' : $aYes }}</p>
                                 </div>
                             @elseif($normYN === 'no')
-                                <div class="q-value" style="margin-top:6px;">
+                                <div class="q-value" style="margin-top:4px;">
                                     <p><strong>Pertanyaan Tambahan (No):</strong> {{ $qNo ?: '-' }}</p>
                                     <p><strong>Jawaban:</strong> {{ $aNo === '' || $aNo === null ? '-' : $aNo }}</p>
                                 </div>
@@ -412,25 +355,23 @@
                                 $childView = null; $childYN = null;
                                 switch ($childTyp) {
                                     case 'format_date':
-                                        if (!empty($childRaw)) {
-                                            try { $childView = \Carbon\Carbon::parse($childRaw)->format('d/m/Y'); }
-                                            catch (\Exception $e) { $childView = (string)$childRaw; }
-                                        } else { $childView = '-'; }
+                                        if (!empty($childRaw)) { try { $childView = \Carbon\Carbon::parse($childRaw)->format('d/m/Y'); } catch (\Exception $e) { $childView = (string)$childRaw; } }
+                                        else { $childView = '-'; }
                                         break;
                                     case 'yes_or_no':
-                                        $childYN = is_bool($childRaw) ? ($childRaw ? 'yes' : 'no')
-                                            : (in_array($norm($childRaw), ['1','true','yes','y','iya','ya','setuju']) ? 'yes'
-                                            : (in_array($norm($childRaw), ['0','false','no','n','tidak','gak','enggak']) ? 'no' : $norm($childRaw)));
+                                        $childYN = is_bool($childRaw) ? ($childRaw ? 'yes' : 'no') :
+                                            (in_array($norm($childRaw), ['1','true','yes','y','iya','ya','setuju']) ? 'yes' :
+                                            (in_array($norm($childRaw), ['0','false','no','n','tidak','gak','enggak']) ? 'no' : $norm($childRaw)));
                                         break;
                                     default:
-                                        $childView = ($childRaw === '' || $childRaw === null) ? '-'
-                                            : (is_array($childRaw) ? json_encode($childRaw, JSON_UNESCAPED_UNICODE) : (string)$childRaw);
+                                        $childView = ($childRaw === '' || $childRaw === null) ? '-' :
+                                            (is_array($childRaw) ? json_encode($childRaw, JSON_UNESCAPED_UNICODE) : (string)$childRaw);
                                         break;
                                 }
                             @endphp
                             <div class="box">{{ $mainAnswer !== '' ? $mainAnswer : '-' }}</div>
                             @if ($childQ)
-                                <div style="margin-top:8pt;">
+                                <div style="margin-top:6pt;">
                                     <p><strong>Pertanyaan Tambahan:</strong> {{ $childQ }}</p>
                                     @if ($childTyp === 'yes_or_no')
                                         @php $isYes = $childYN === 'yes'; $isNo = $childYN === 'no'; @endphp
@@ -453,7 +394,7 @@
                             <span class="radio-label"><span class="radio {{ $normYN === 'yes' ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Ya</span></span>
                             <span class="radio-label"><span class="radio {{ $normYN === 'no' ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Tidak</span></span>
                             @if (!empty($item['nested']) && is_array($item['nested']))
-                                <div style="margin-left:20px; margin-top:6px;">
+                                <div style="margin-left:20px; margin-top:4px;">
                                     @foreach ($item['nested'] as $nested)
                                         <p><strong>- {{ $nested['question'] ?? ($nested['question_desc'] ?? '-') }}</strong></p>
                                         <div class="box">{{ $nested['answer'] ?? ($nested['simple_text'] ?? '-') }}</div>
@@ -465,20 +406,15 @@
                         @case('8')
                             @php
                                 $ans = $answer ?? ($item['ktp_result'] ?? []);
-                                if (is_string($ans)) {
-                                    $decoded = json_decode($ans, true);
-                                    if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) $ans = $decoded;
-                                }
+                                if (is_string($ans)) { $decoded = json_decode($ans, true); if (json_last_error()===JSON_ERROR_NONE && is_array($decoded)) $ans = $decoded; }
                                 $ans = is_array($ans) ? $ans : [];
-                                $nik = $ans['nik'] ?? '-';
-                                $nama = $ans['nama'] ?? '-';
+                                $nik = $ans['nik'] ?? '-'; $nama = $ans['nama'] ?? '-';
                                 $tempat_lahir = $ans['tempat_lahir'] ?? ($ans['tempat'] ?? '-');
                                 $tanggal_lahir = $ans['tanggal_lahir'] ?? ($ans['tgl_lahir'] ?? '-');
                                 $jk = $ans['jenis_kelamin'] ?? ($ans['gender'] ?? '-');
                                 $gol_darah = $ans['golongan_darah'] ?? ($ans['gol_darah'] ?? '-');
                                 $alamat = $ans['alamat'] ?? '-';
-                                $rt = $ans['rt'] ?? '-';
-                                $rw = $ans['rw'] ?? '-';
+                                $rt = $ans['rt'] ?? '-'; $rw = $ans['rw'] ?? '-';
                                 $kelurahan_desa = $ans['kelurahan_desa'] ?? ($ans['kelurahan'] ?? ($ans['desa'] ?? '-'));
                                 $kecamatan = $ans['kecamatan'] ?? '-';
                                 $agama = $ans['agama'] ?? '-';
@@ -515,9 +451,9 @@
                 </div>
             </div>
         @endforeach
-        {{-- ====== /END FOREACH ====== --}}
+        {{-- ====== /END Q&A ====== --}}
 
-        {{-- ====== PERNYATAAN (dipaksa tetap satu blok & tetap di halaman 1) ====== --}}
+        {{-- ====== PERNYATAAN (fixed di akhir page 1 bila ruang cukup) ====== --}}
         @php
             $consentFromInstance = isset($instance) && !empty($instance->consent);
             $consentFromMeta = !empty(($meta['consent'] ?? null));
@@ -525,9 +461,8 @@
         @endphp
         <div class="section keep-together">
             <span class="badge">Pernyataan</span>
-
             <div class="box" style="margin-top:6px;">
-                <div style="line-height:1.5;">
+                <div style="line-height:1.48;">
                     Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
                     asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas,
                     serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan tidak
@@ -535,8 +470,7 @@
                     sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
                 </div>
             </div>
-
-            <div style="margin-top:8px;">
+            <div style="margin-top:6px;">
                 <label class="checkbox-label" style="display:inline-block;">
                     <span class="checkbox {{ $consentChecked ? 'is-checked' : '' }}"><span class="fill"></span></span>
                     <span class="checkbox-text">Setuju</span>
@@ -544,22 +478,18 @@
             </div>
         </div>
 
-        {{-- ====== PROSES 2 (mulai HALAMAN BARU) ====== --}}
-        <div class="page-break"></div>
+        {{-- ====== PROSES 2 (tanpa paksa break; otomatis jatuh ke page 2) ====== --}}
         <div class="section avoid-break">
             <div class="hr-green" style="margin-top:2px;"></div>
             <p class="process-title">Proses 2 : Persetujuan terkait Ketentuan Pinjaman Premi Otomatis</p>
-
             <div class="long-text">
                 <ol class="decimal">
                     <li>Apabila pembayaran Premi tidak diterima sampai dengan berakhirnya Masa Leluasa, dan</li>
                     <li>Polis sudah memiliki Nilai Tunai,</li>
                 </ol>
-
-                <p class="long-text" style="margin-top:8px;">
+                <p class="long-text" style="margin-top:6px;">
                     Maka Penanggung akan memberlakukan Pinjaman Premi Otomatis untuk menjaga Polis tetap aktif dengan ketentuan sebagai berikut:
                 </p>
-
                 <ol class="alpha">
                     <li>Hanya berlaku dengan jumlah tunggakan premi lebih kecil atau sama dengan 80% dari Nilai Tunai setelah dikurangi kewajiban lain;</li>
                     <li>Selama berlakunya Pinjaman Premi Otomatis, Nilai Tunai yang terbentuk akan digunakan sebagai jaminan atas Pinjaman Premi Otomatis yang diberikan oleh Penanggung;</li>
@@ -570,12 +500,10 @@
                     <li>Informasi saldo Nilai Tunai yang terbentuk dan data Pinjaman Premi Otomatis beserta beban bunga dan kewajiban lain (bila ada) dapat diakses melalui Dashboard yang disediakan Penanggung;</li>
                     <li>Bapak/Ibu dapat membaca dan mempelajari lebih lanjut ketentuan Pinjaman Premi Otomatis ini di Ketentuan Polis dan juga di Ringkasan Informasi Produk dan Layanan yang kami kirimkan setelah Polis aktif.</li>
                 </ol>
-
-                <p class="long-text" style="margin-top:10px;">
+                <p class="long-text" style="margin-top:8px;">
                     Saya dengan ini menyatakan sudah <strong>MEMBACA, MEMAHAMI</strong> dan <strong>MENYETUJUI</strong> ketentuan Pinjaman Premi Otomatis tersebut di atas.
                 </p>
-
-                <div style="margin-top:6px;">
+                <div style="margin-top:4px;">
                     <label class="checkbox-label" style="display:inline-block;">
                         <span class="checkbox {{ $consentChecked ? 'is-checked' : '' }}"><span class="fill"></span></span>
                         <span class="checkbox-text">Setuju</span>
