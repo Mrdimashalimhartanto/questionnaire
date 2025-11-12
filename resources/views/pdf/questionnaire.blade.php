@@ -27,7 +27,7 @@
         .page-num:after { content: counter(page) " / " counter(pages); }
 
         /* Sections & keep rules */
-        .section { page-break-inside: avoid; margin-bottom: 8px; }
+        .section { page-break-inside: avoid; margin-bottom: 10px; }
         .avoid-break, .keep-together { page-break-inside: avoid; }
 
         /* Titles */
@@ -453,16 +453,17 @@
         @endforeach
         {{-- ====== /END Q&A ====== --}}
 
-        {{-- ====== PERNYATAAN (fixed di akhir page 1 bila ruang cukup) ====== --}}
+        {{-- ====== PERNYATAAN (revisi spacing agar lebih lega) ====== --}}
         @php
             $consentFromInstance = isset($instance) && !empty($instance->consent);
             $consentFromMeta = !empty(($meta['consent'] ?? null));
             $consentChecked = $consentFromInstance || $consentFromMeta;
         @endphp
-        <div class="section keep-together">
+        <div class="section keep-together" style="margin-top:16px;"> {{-- tambah jarak atas --}}
             <span class="badge">Pernyataan</span>
-            <div class="box" style="margin-top:6px;">
-                <div style="line-height:1.48;">
+
+            <div class="box" style="margin-top:8px; line-height:1.55;"> {{-- longgar dikit --}}
+                <div>
                     Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
                     asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas,
                     serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan tidak
@@ -470,13 +471,15 @@
                     sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
                 </div>
             </div>
-            <div style="margin-top:6px;">
+
+            <div style="margin-top:10px;"> {{-- jarak checkbox lebih luas --}}
                 <label class="checkbox-label" style="display:inline-block;">
                     <span class="checkbox {{ $consentChecked ? 'is-checked' : '' }}"><span class="fill"></span></span>
                     <span class="checkbox-text">Setuju</span>
                 </label>
             </div>
         </div>
+
 
         {{-- ====== PROSES 2 (tanpa paksa break; otomatis jatuh ke page 2) ====== --}}
         <div class="section avoid-break">
