@@ -84,6 +84,8 @@
         /* Avoid breaking complex blocks */
         .avoid-break {
             page-break-inside: avoid;
+            margin-bottom: 16px; /* Jarak antar blok */
+            padding-bottom: 6px; 
         }
 
         /* Table-like layout for Q/A (sturdy in DOMPDF) */
