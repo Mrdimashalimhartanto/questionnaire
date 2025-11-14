@@ -475,26 +475,26 @@
             $consentFromMeta = !empty(($meta['consent'] ?? null));
             $consentChecked = $consentFromInstance || $consentFromMeta;
         @endphp
-        <div class="section keep-together" style="margin-top:16px;"> {{-- tambah jarak atas --}}
-            {{-- <span class="badge">Pernyataan</span> --}}
+       <div class="section keep-together" style="margin-top:16px;">
 
-            <div class="box" style="margin-top:8px; line-height:1.55;"> {{-- longgar dikit --}}
-                <div>
-                    Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
-                    asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas,
-                    serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan tidak
-                    wajib membayar klaim manfaat asuransi dan ganti rugi apapun, apabila pernyataan dan jawaban yang saya
-                    sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
-                </div>
-            </div>
-
-            <div style="margin-top:10px;"> {{-- jarak checkbox lebih luas --}}
-                <label class="checkbox-label" style="display:inline-block;">
-                    <span class="checkbox {{ $consentChecked ? 'is-checked' : '' }}"><span class="fill"></span></span>
-                    <span class="checkbox-text">Setuju</span>
-                </label>
+        <div class="box" style="margin-top:8px; line-height:1.55;">
+            <div>
+                Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
+                asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas,
+                serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan tidak
+                wajib membayar klaim manfaat asuransi dan ganti rugi apapun, apabila pernyataan dan jawaban yang saya
+                sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
             </div>
         </div>
+
+        <div style="margin-top:10px;">
+            <label class="checkbox-label" style="display:inline-block;">
+                <span class="checkbox is-checked"><span class="fill"></span></span>
+                <span class="checkbox-text">Setuju</span>
+            </label>
+        </div>
+    </div>
+
 
 
        {{-- ====== PROSES 2 : Tetap dengan garis hijau ====== --}}
