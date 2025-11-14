@@ -290,73 +290,56 @@
 
                             @case('4') {{-- MULTIPLE CHOICE --}}
                                 @php
-                                    // Helper normalisasi label
+                                    // helper normalisasi
                                     $norm = function ($v) {
                                         return mb_strtolower(trim((string) $v));
                                     };
 
-                                    /*
-                                    * 0. Ambil SEMUA opsi dari TEMPLATE (questionnaire_json)
-                                    *    supaya opsi yang tidak dipilih juga tetap muncul.
-                                    */
+                                    // 1. Ambil SEMUA opsi dari schema (questionnaire_json / builder)
+                                    $questionSchema = $schema[$index] ?? [];
+                                    $rawOptions     = $questionSchema['multiple_choice_options'] ?? [];
+
+                                    // pastikan jadi array of array
+                                    if (is_string($rawOptions)) {
+                                        $tmp = json_decode($rawOptions, true);
+                                        $rawOptions = is_array($tmp) ? $tmp : [];
+                                    } elseif (!is_array($rawOptions)) {
+                                        $rawOptions = [];
+                                    }
+
+                                    // normalisasi opsi builder
                                     $builderOpts = [];
+                                    foreach ($rawOptions as $row) {
+                                        if (!is_array($row)) continue;
 
-                                    // Prioritas: ambil dari $questionnaire->questionnaire_json
-                                    if (!empty($questionnaire?->questionnaire_json) && is_array($questionnaire->questionnaire_json)) {
-                                        $allQuestions = $questionnaire->questionnaire_json;
-                                        $qItem        = $allQuestions[$index] ?? null;
+                                        $label =
+                                            $row['option_text']
+                                            ?? ($row['label']
+                                            ?? ($row['text']
+                                            ?? ($row['name']
+                                            ?? ($row['value'] ?? ''))));
 
-                                        if (is_array($qItem)) {
-                                            $builderOpts = $qItem['multiple_choice_options'] ?? [];
-                                        }
+                                        $label = trim((string) $label);
+                                        if ($label === '') continue;
+
+                                        $builderOpts[] = $label;
                                     }
 
-                                    // Fallback: ambil dari $schema kalau di atas kosong
-                                    if (empty($builderOpts)) {
-                                        $schemaItem = $schema[$index] ?? null;
-                                        if (is_array($schemaItem)) {
-                                            $builderOpts = $toArray(
-                                                $schemaItem['multiple_choice_options'] ?? ($schemaItem['options'] ?? [])
-                                            );
-                                        }
-                                    }
+                                    // 2. Kumpulkan label yang DIPILIH user dari $answer / $item
+                                    $selectedSet = [];
 
-                                    // Fallback terakhir: kalau masih kosong, ambil dari $item (data jawaban)
-                                    if (empty($builderOpts)) {
-                                        $builderOpts = $toArray(
-                                            $item['multiple_choice_options'] ?? ($item['options'] ?? [])
-                                        );
-                                    }
-
-                                    /*
-                                    * 1. Bangun set label yang DIPILIH user dari data jawaban.
-                                    *    Apapun bentuknya (array of object, array string, JSON, comma string)
-                                    *    kita normalisasi jadi map: label_norm => true.
-                                    */
-
-                                    // Jawaban mentah bisa ada di beberapa field
+                                    // ambil jawaban mentah
                                     $answerRaw = $answer
-                                        ?? ($item['multiple_choice_options'] ?? null)  // kalau backend kirim full array
                                         ?? ($item['selected_values']
                                         ?? ($item['selected_labels']
                                         ?? ($item['selected'] ?? null)));
 
-                                    $selectedMap = [];
-                                    $labelMap    = []; // simpan label asli (case aslinya)
-
-                                    $pushSelected = function ($lbl) use (&$selectedMap, &$labelMap, $norm) {
+                                    $pushSelected = function ($lbl) use (&$selectedSet, $norm) {
                                         $lbl = trim((string) $lbl);
                                         if ($lbl === '') return;
-
-                                        $key               = $norm($lbl);
-                                        $selectedMap[$key] = true;
-
-                                        if (!isset($labelMap[$key])) {
-                                            $labelMap[$key] = $lbl;
-                                        }
+                                        $selectedSet[$norm($lbl)] = true;
                                     };
 
-                                    // Handle berbagai bentuk $answerRaw
                                     if (is_array($answerRaw)) {
                                         foreach ($answerRaw as $row) {
                                             if (is_array($row)) {
@@ -367,7 +350,7 @@
                                                     ?? ($row['name']
                                                     ?? ($row['value'] ?? ''))));
 
-                                                // kalau ada field selected → hanya masuk kalau true
+                                                // kalau ada field selected, hanya masuk kalau true
                                                 $sel = array_key_exists('selected', $row)
                                                     ? (bool) $row['selected']
                                                     : true;
@@ -376,7 +359,6 @@
                                                     $pushSelected($lbl);
                                                 }
                                             } else {
-                                                // array string
                                                 $pushSelected($row);
                                             }
                                         }
@@ -404,54 +386,20 @@
                                                 }
                                             }
                                         } else {
-                                            // string biasa → pisah koma
+                                            // string "A,B,C"
                                             foreach (explode(',', $answerRaw) as $part) {
                                                 $pushSelected($part);
                                             }
                                         }
                                     }
 
-                                    /*
-                                    * 2. Build list final $opts:
-                                    *    - label selalu dari $builderOpts (template) → SEMUA opsi muncul
-                                    *    - selected diambil dari $selectedMap (jawaban)
-                                    */
-
-                                    $opts         = [];
-                                    $existingKeys = [];
-
-                                    foreach ($builderOpts as $row) {
-                                        if (is_array($row)) {
-                                            $label =
-                                                $row['option_text']
-                                                ?? ($row['label']
-                                                ?? ($row['text']
-                                                ?? ($row['name']
-                                                ?? ($row['value'] ?? ''))));
-                                        } else {
-                                            $label = (string) $row;
-                                        }
-
-                                        $label = trim((string) $label);
-                                        if ($label === '') continue;
-
-                                        $key                = $norm($label);
-                                        $existingKeys[$key] = true;
-
+                                    // 3. Build opsi final: SEMUA dari builder, centang kalau ada di selectedSet
+                                    $opts = [];
+                                    foreach ($builderOpts as $label) {
                                         $opts[] = [
                                             'option_text' => $label,
-                                            'selected'    => !empty($selectedMap[$key]), // hanya centang kalau user pilih
+                                            'selected'    => !empty($selectedSet[$norm($label)]),
                                         ];
-                                    }
-
-                                    // 3. Kalau ada jawaban yang tidak ada di template, tampilkan juga di bawahnya
-                                    foreach ($selectedMap as $key => $isSelected) {
-                                        if (!isset($existingKeys[$key])) {
-                                            $opts[] = [
-                                                'option_text' => $labelMap[$key] ?? $key,
-                                                'selected'    => true,
-                                            ];
-                                        }
                                     }
                                 @endphp
 
@@ -471,7 +419,6 @@
                                     @endforelse
                                 </div>
                             @break
-
 
                             @case('5') {{-- YES/NO WITH OTHER QUESTION --}}
                                 @php
