@@ -313,67 +313,160 @@
                             
                             @case('4') {{-- MULTIPLE CHOICE --}}
                                 @php
-                                    $rawOptions = $toArray($item['multiple_choice_options'] ?? ($item['options'] ?? []));
-                                    $options = [];
-                                    $valueToLabel = [];
-                                    foreach ($rawOptions as $row) {
-                                        if (is_array($row)) {
-                                            $label = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? ($row['value'] ?? ''))));
-                                            $value = $row['value'] ?? null;
-                                            $label = (string)$label;
-                                            if ($label !== '') $options[] = $label;
-                                            if ($value !== null) $valueToLabel[(string)$value] = $label;
-                                        } else {
-                                            $label = (string)$row;
-                                            if ($label !== '') $options[] = $label;
-                                        }
-                                    }
-                                    $options = array_values(array_unique($options));
+                                    $norm = $norm ?? fn($v) => mb_strtolower(trim((string) $v));
 
-                                    $rawAns = $answer ?? ($item['selected_values'] ?? ($item['selected_labels'] ?? ($item['selected'] ?? ($item['answer_indices'] ?? []))));
-                                    $currentArr = is_array($rawAns) ? $rawAns : [];
-                                    $currentNorms = [];
-                                    foreach ($currentArr as $v) {
-                                        if (is_bool($v)) {
-                                            $currentNorms[] = $v ? 'ya' : 'tidak';
-                                        } else {
-                                            $strV = (string)$v;
-                                            if (is_numeric($strV)) {
-                                                $idx = (int)$strV;
-                                                if (isset($options[$idx])) {
-                                                    $currentNorms[] = $norm($options[$idx]);
-                                                } elseif ($idx>0 && isset($options[$idx-1])) {
-                                                    $currentNorms[] = $norm($options[$idx-1]);
+                                    // Helper
+                                    $toArray = $toArray ?? function ($v) {
+                                        if (is_array($v)) return $v;
+                                        if (is_null($v)) return [];
+                                        return (array) $v;
+                                    };
+
+                                    /**
+                                     * 1. Ambil SEMUA opsi dari schema template
+                                     *    - match pakai question_code (kalau ada)
+                                     *    - kalau nggak ada code, match pakai question_desc
+                                     */
+                                    $schemaOpts = [];
+                                    $currentCode = $item['question_code'] ?? null;
+                                    $currentDesc = $item['question_desc'] ?? ($item['question'] ?? null);
+                                    $currentDescNorm = $currentDesc ? $norm($currentDesc) : null;
+
+                                    if (!empty($schema)) {
+                                        foreach ($schema as $q) {
+                                            $codeMatch = $currentCode && (($q['question_code'] ?? null) === $currentCode);
+
+                                            $descMatch = false;
+                                            if (!$codeMatch && $currentDescNorm) {
+                                                $qDesc = $q['question_desc'] ?? ($q['question'] ?? null);
+                                                if ($qDesc !== null && $norm($qDesc) === $currentDescNorm) {
+                                                    $descMatch = true;
                                                 }
-                                            } else {
-                                                if (isset($valueToLabel[$strV])) {
-                                                    $currentNorms[] = $norm($valueToLabel[$strV]);
-                                                } else {
-                                                    foreach ($rawOptions as $row) {
-                                                        $lbl = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? '')));
-                                                        $val = $row['value'] ?? null;
-                                                        if ($val !== null && $norm($val) === $
-                                                        strV) {
-                                                            $currentNorms[] = $norm($lbl);
-                                                            break;
-                                                        }
-                                                    }
-                                                }
+                                            }
+
+                                            if ($codeMatch || $descMatch) {
+                                                $schemaOpts = $toArray(
+                                                    $q['multiple_choice_options'] ?? ($q['options'] ?? [])
+                                                );
+                                                break;
                                             }
                                         }
                                     }
+
+                                    // Fallback kalau di schema nggak ketemu (jarang)
+                                    if (empty($schemaOpts)) {
+                                        $schemaOpts = $toArray(
+                                            $item['multiple_choice_options'] ?? ($item['options'] ?? [])
+                                        );
+                                    }
+
+                                    /**
+                                     * 2. Ambil jawaban mentah (daftar pilihan yang dipilih user)
+                                     *    -> JANGAN ambil dari multiple_choice_options lagi
+                                     */
+                                    $answerRaw =
+                                        $answer
+                                        ?? ($item['selected_values'] ?? null)
+                                        ?? ($item['selected_labels'] ?? null)
+                                        ?? ($item['selected'] ?? null);
+
+                                    // 3. Bentuk map: label_normalized => selected(true/false)
+                                    $selectedMap = [];
+                                    $collectSelected = function ($label, $selected = true) use (&$selectedMap, $norm) {
+                                        $label = trim((string) $label);
+                                        if ($label === '') return;
+                                        $selectedMap[$norm($label)] = (bool) $selected;
+                                    };
+
+                                    if (is_array($answerRaw)) {
+                                        foreach ($answerRaw as $row) {
+                                            if (is_array($row)) {
+                                                $lbl = $row['option_text']
+                                                    ?? ($row['label'] ?? ($row['text'] ?? ($row['value'] ?? null)));
+                                                $sel = $row['selected'] ?? true;
+                                                if ($lbl !== null) $collectSelected($lbl, $sel);
+                                            } else {
+                                                $collectSelected($row, true);
+                                            }
+                                        }
+                                    } elseif (is_string($answerRaw) && $answerRaw !== '') {
+                                        $decoded = json_decode($answerRaw, true);
+                                        if (is_array($decoded)) {
+                                            foreach ($decoded as $row) {
+                                                if (is_array($row)) {
+                                                    $lbl = $row['option_text']
+                                                        ?? ($row['label'] ?? ($row['text'] ?? ($row['value'] ?? null)));
+                                                    $sel = $row['selected'] ?? true;
+                                                    if ($lbl !== null) $collectSelected($lbl, $sel);
+                                                } else {
+                                                    $collectSelected($row, true);
+                                                }
+                                            }
+                                        } else {
+                                            // string biasa: "opsi 1, opsi 2"
+                                            $parts = array_filter(
+                                                array_map('trim', explode(',', $answerRaw)),
+                                                fn($v) => $v !== ''
+                                            );
+                                            foreach ($parts as $p) $collectSelected($p, true);
+                                        }
+                                    }
+
+                                    /**
+                                     * 4. Build final list opsi: SELALU pakai $schemaOpts
+                                     *    - yang ada di $selectedMap dikasih ceklis
+                                     *    - yang nggak ada tetap tampil, cuma kotaknya kosong
+                                     */
+                                    $optsFinal = [];
+
+                                    if (!empty($schemaOpts)) {
+                                        foreach ($schemaOpts as $row) {
+                                            if (is_array($row)) {
+                                                $lbl = $row['option_text']
+                                                    ?? ($row['label'] ?? ($row['text'] ?? ($row['value'] ?? null)));
+                                            } else {
+                                                $lbl = $row;
+                                            }
+
+                                            $lbl = trim((string) $lbl);
+                                            if ($lbl === '') continue;
+
+                                            $key = $norm($lbl);
+                                            $sel = $selectedMap[$key] ?? false;
+
+                                            $optsFinal[] = [
+                                                'option_text' => $lbl,
+                                                'selected'    => $sel,
+                                            ];
+                                        }
+                                    } else {
+                                        // kalau schema bener-bener kosong, minimal tampilkan yang kepilih
+                                        foreach ($selectedMap as $lblKey => $sel) {
+                                            $optsFinal[] = [
+                                                'option_text' => $lblKey,
+                                                'selected'    => $sel,
+                                            ];
+                                        }
+                                    }
                                 @endphp
+
                                 <div class="answer multiple-choice-group" style="{{ $ansGap }}">
-                                    @foreach ($options as $label)
-                                        @php $checked = in_array($norm($label), $currentNorms, true); @endphp
-                                        <span class="checkbox-label">
-                                            <span class="checkbox {{ $checked ? 'is-checked' : '' }}"><span class="fill"></span></span>
-                                            <span class="checkbox-text">{{ $label !== '' ? $label : '-' }}</span>
-                                        </span>
-                                    @endforeach
+                                    @forelse ($optsFinal as $opt)
+                                        @php $checked = !empty($opt['selected']); @endphp
+
+                                        <label class="checkbox-label">
+                                            <span class="checkbox {{ $checked ? 'is-checked' : '' }}">
+                                                <span class="fill"></span>
+                                            </span>
+                                            <span class="checkbox-text">
+                                                {{ $opt['option_text'] ?? '-' }}
+                                            </span>
+                                        </label>
+                                    @empty
+                                        <div>-</div>
+                                    @endforelse
                                 </div>
                             @break
-
 
                             @case('5') {{-- YES/NO WITH OTHER QUESTION --}}
                                 @php
