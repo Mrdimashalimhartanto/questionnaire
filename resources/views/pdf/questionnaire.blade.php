@@ -10,9 +10,9 @@
     <title>{{ $title ?? 'Questionnaire PDF' }}</title>
     <style>
         /* ===== Page box =====
-         * Top margin 112 = header 80 + gap 32 (tetap)
-         * Bottom margin diperkecil dari 80 -> 64 agar ada ruang ekstra
-         */
+        * Top margin 112 = header 80 + gap 32 (tetap)
+        * Bottom margin diperkecil dari 80 -> 64 agar ada ruang ekstra
+        */
         @page { margin: 112px 40px 64px 40px; }
 
         body { font-family: DejaVu Sans, sans-serif; font-size: 10.5px; color: #111; }
@@ -72,9 +72,22 @@
             width:12px; height:12px; border:1px solid #333; border-radius:2px;
             display:inline-block; position:relative; margin-right:6px; vertical-align:middle;
         }
-        .checkbox .fill{ display:none; position:absolute; left:50%; top:50%; width:8px; height:8px;
-            margin-left:-4px; margin-top:-4px; background:#333; border-radius:1px; }
+
+        /* === centang, bukan kotak solid === */
+        .checkbox .fill{
+            display:none;
+            position:absolute;
+            left:2px;
+            top:0px;
+            width:7px;
+            height:10px;
+            border-style: solid;
+            border-color:#333;
+            border-width:0 2px 2px 0;   /* bikin garis miring */
+            transform: rotate(45deg);   /* putar jadi ceklis */
+        }
         .checkbox.is-checked .fill{ display:block; }
+
         .radio-text, .checkbox-text{ display:inline-block; vertical-align:middle; }
 
         .multiple-choice-group{ display:block; margin-top:1px; }
@@ -89,7 +102,8 @@
         ol.alpha   { margin: 4px 0 0 20px; padding:0; list-style: lower-alpha; }
 
         .long-text { line-height:1.48; margin-top:4px; }
-    </style>
+</style>
+
 </head>
 <body>
 
