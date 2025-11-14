@@ -285,7 +285,7 @@
                                 </div>
                             @break
 
-                             @case('4') {{-- MULTIPLE CHOICE --}}
+                           @case('4') {{-- MULTIPLE CHOICE --}}
                                 @php
                                     // normalisasi teks buat key
                                     $norm = $norm ?? fn($v) => mb_strtolower(trim((string) $v));
@@ -402,7 +402,6 @@
                                     @endforelse
                                 </div>
                             @break
-
 
                             @case('5') {{-- YES/NO WITH OTHER QUESTION --}}
                                 @php
