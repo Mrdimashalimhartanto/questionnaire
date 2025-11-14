@@ -311,11 +311,12 @@
                                 </div>
                             @break
                             
-                            @case('4') {{-- MULTIPLE CHOICE --}}
+                           @case('4') {{-- MULTIPLE CHOICE --}}
                                 @php
+                                    // Normalizer buat compare teks
                                     $norm = $norm ?? fn($v) => mb_strtolower(trim((string) $v));
 
-                                    // Helper
+                                    // Helper array
                                     $toArray = $toArray ?? function ($v) {
                                         if (is_array($v)) return $v;
                                         if (is_null($v)) return [];
@@ -323,17 +324,22 @@
                                     };
 
                                     /**
-                                     * 1. Ambil SEMUA opsi dari schema template
-                                     *    - match pakai question_code (kalau ada)
-                                     *    - kalau nggak ada code, match pakai question_desc
+                                     * 1. Ambil SEMUA opsi dari schema (questionnaire_json)
+                                     *    -> match pakai question_code (kalau ada)
+                                     *    -> kalau nggak ada, match pakai question_desc
                                      */
-                                    $schemaOpts = [];
-                                    $currentCode = $item['question_code'] ?? null;
-                                    $currentDesc = $item['question_desc'] ?? ($item['question'] ?? null);
+                                    $allOptions      = [];
+                                    $currentCode     = $item['question_code'] ?? null;
+                                    $currentDesc     = $item['question_desc'] ?? ($item['question'] ?? null);
                                     $currentDescNorm = $currentDesc ? $norm($currentDesc) : null;
 
                                     if (!empty($schema)) {
                                         foreach ($schema as $q) {
+                                            // pastikan ini juga multiple choice
+                                            if ((int) ($q['question_type'] ?? 0) !== 4) {
+                                                continue;
+                                            }
+
                                             $codeMatch = $currentCode && (($q['question_code'] ?? null) === $currentCode);
 
                                             $descMatch = false;
@@ -345,24 +351,21 @@
                                             }
 
                                             if ($codeMatch || $descMatch) {
-                                                $schemaOpts = $toArray(
-                                                    $q['multiple_choice_options'] ?? ($q['options'] ?? [])
-                                                );
+                                                // INI yang dari builder (Repeater multiple_choice_options)
+                                                $allOptions = $toArray($q['multiple_choice_options'] ?? []);
                                                 break;
                                             }
                                         }
                                     }
 
-                                    // Fallback kalau di schema nggak ketemu (jarang)
-                                    if (empty($schemaOpts)) {
-                                        $schemaOpts = $toArray(
-                                            $item['multiple_choice_options'] ?? ($item['options'] ?? [])
-                                        );
+                                    // Fallback: kalau karena suatu alasan schema kosong, pakai yang ada di item
+                                    if (empty($allOptions)) {
+                                        $allOptions = $toArray($item['multiple_choice_options'] ?? []);
                                     }
 
                                     /**
-                                     * 2. Ambil jawaban mentah (daftar pilihan yang dipilih user)
-                                     *    -> JANGAN ambil dari multiple_choice_options lagi
+                                     * 2. Ambil jawaban user (daftar opsi yang dipilih)
+                                     *    -> bisa array string, array object, atau JSON string
                                      */
                                     $answerRaw =
                                         $answer
@@ -370,8 +373,8 @@
                                         ?? ($item['selected_labels'] ?? null)
                                         ?? ($item['selected'] ?? null);
 
-                                    // 3. Bentuk map: label_normalized => selected(true/false)
                                     $selectedMap = [];
+
                                     $collectSelected = function ($label, $selected = true) use (&$selectedMap, $norm) {
                                         $label = trim((string) $label);
                                         if ($label === '') return;
@@ -379,6 +382,8 @@
                                     };
 
                                     if (is_array($answerRaw)) {
+                                        // Bisa array ["opsi 1", "opsi 2"] atau
+                                        // array [['option_text' => '...', 'selected' => true], ...]
                                         foreach ($answerRaw as $row) {
                                             if (is_array($row)) {
                                                 $lbl = $row['option_text']
@@ -392,6 +397,7 @@
                                     } elseif (is_string($answerRaw) && $answerRaw !== '') {
                                         $decoded = json_decode($answerRaw, true);
                                         if (is_array($decoded)) {
+                                            // JSON array, sama seperti di atas
                                             foreach ($decoded as $row) {
                                                 if (is_array($row)) {
                                                     $lbl = $row['option_text']
@@ -403,7 +409,7 @@
                                                 }
                                             }
                                         } else {
-                                            // string biasa: "opsi 1, opsi 2"
+                                            // String biasa: "opsi 1, opsi 2"
                                             $parts = array_filter(
                                                 array_map('trim', explode(',', $answerRaw)),
                                                 fn($v) => $v !== ''
@@ -413,14 +419,14 @@
                                     }
 
                                     /**
-                                     * 4. Build final list opsi: SELALU pakai $schemaOpts
-                                     *    - yang ada di $selectedMap dikasih ceklis
-                                     *    - yang nggak ada tetap tampil, cuma kotaknya kosong
+                                     * 3. Build final list:
+                                     *    -> SELALU pakai $allOptions dari builder
+                                     *    -> centang kalau ada di $selectedMap
                                      */
                                     $optsFinal = [];
 
-                                    if (!empty($schemaOpts)) {
-                                        foreach ($schemaOpts as $row) {
+                                    if (!empty($allOptions)) {
+                                        foreach ($allOptions as $row) {
                                             if (is_array($row)) {
                                                 $lbl = $row['option_text']
                                                     ?? ($row['label'] ?? ($row['text'] ?? ($row['value'] ?? null)));
@@ -440,7 +446,7 @@
                                             ];
                                         }
                                     } else {
-                                        // kalau schema bener-bener kosong, minimal tampilkan yang kepilih
+                                        // Kalau bener-bener nggak ada schema, tampilkan minimal yang kepilih
                                         foreach ($selectedMap as $lblKey => $sel) {
                                             $optsFinal[] = [
                                                 'option_text' => $lblKey,
@@ -467,6 +473,7 @@
                                     @endforelse
                                 </div>
                             @break
+
 
                             @case('5') {{-- YES/NO WITH OTHER QUESTION --}}
                                 @php
