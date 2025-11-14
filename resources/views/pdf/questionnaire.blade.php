@@ -69,33 +69,36 @@
         .radio.is-checked .fill{ display:block; }
 
         .checkbox{
-            width: 11px;
-            height: 11px;
-            border: 1px solid #0c8261;
-            border-radius: 2px;
-            display: inline-block;
-            vertical-align: middle;
-            margin-right: 5px;
-            box-sizing: border-box;
-        }
+        width: 11px;
+        height: 11px;
+        border: 1px solid #0c8261;
+        border-radius: 2px;
+        display: inline-block;
+        vertical-align: middle;
+        margin-right: 5px;
+        box-sizing: border-box;
+        position: relative;          /* ⬅️ penting buat posisi centang */
+    }
+
 
         /* === centang, bukan kotak solid === */
         
         .checkbox .fill{
-            display:none;
-            position:absolute;
-            left:2px;
-            top:0px;
-            width:7px;
-            height:10px;
-            border-style: solid;
-            border-color:#333;
-            border-width:0 2px 2px 0;   
-            transform: rotate(45deg);   
-        }
-        .checkbox.is-checked .fill{
-        background: #0c8261; /* fill ungu ketika dicentang */
+        display: none;
+        position: absolute;
+        left: 2px;
+        top: 0px;
+        width: 7px;
+        height: 10px;
+        border-style: solid;
+        border-color: #0c8261;       /* warna centang */
+        border-width: 0 2px 2px 0;   /* garis “V” */
+        transform: rotate(45deg);    /* jadi bentuk ceklis */
     }
+        .checkbox.is-checked .fill{
+        display: block;              /* ⬅️ cukup show, jangan di-fill background */
+    }
+
     .checkbox-text{
         vertical-align: middle;
     }
@@ -173,20 +176,43 @@
         </div>
 
         {{-- ====== Q&A LOOP ====== --}}
-        @php
-            $toArray = $toArray ?? function ($v) {
-                if (is_array($v)) return $v;
-                if (is_string($v)) { $d = json_decode($v, true); if (json_last_error()===JSON_ERROR_NONE && is_array($d)) return $d; }
-                return [];
-            };
-            $norm = $norm ?? function ($s) { return strtolower(trim(is_scalar($s) ? (string)$s : '')); };
-            $aliasYN = $aliasYN ?? function ($s, $yes='ya', $no='tidak') use($norm) {
-                $n = $norm($s);
-                if (in_array($n,['1','true','yes','y','iya','ya','setuju'])) return $yes;
-                if (in_array($n,['0','false','no','n','tidak','gak','enggak'])) return $no;
-                return $n;
-            };
-        @endphp
+       @php
+                    if (
+                        !isset($answers) ||
+                        (!is_array($answers) && !($answers instanceof \Illuminate\Support\Collection))
+                    ) {
+                        $answers = [];
+                    } elseif ($answers instanceof \Illuminate\Support\Collection) {
+                        $answers = $answers->toArray();
+                    }
+                    $norm = fn($s) => strtolower(trim((string) $s));
+                    $aliasYN = function ($s, $yes = 'yes', $no = 'no') {
+                        $x = strtolower(trim((string) $s));
+                        if (in_array($x, ['1', 'true', 'yes', 'y', 'iya', 'ya', 'setuju'], true)) {
+                            return $yes;
+                        }
+                        if (in_array($x, ['0', 'false', 'no', 'n', 'tidak', 'gak', 'enggak'], true)) {
+                            return $no;
+                        }
+                        return $x;
+                    };
+                    $toArray = function ($maybe) {
+                        if ($maybe instanceof \Illuminate\Support\Collection) {
+                            return $maybe->toArray();
+                        }
+                        if (is_string($maybe)) {
+                            $t = trim($maybe);
+                            if ($t !== '' && in_array($t[0], ['[', '{'])) {
+                                $dec = json_decode($t, true);
+                                if (json_last_error() === JSON_ERROR_NONE) {
+                                    return (array) $dec;
+                                }
+                            }
+                            return array_map('trim', explode(',', $maybe));
+                        }
+                        return is_array($maybe) ? $maybe : [];
+                    };
+                @endphp
 
        @foreach ($answers as $index => $item)
                 @php
@@ -285,123 +311,114 @@
                                 </div>
                             @break
 
-                           @case('4') {{-- MULTIPLE CHOICE --}}
-                            @php
-                                // normalisasi teks buat key
-                                $norm = $norm ?? fn($v) => mb_strtolower(trim((string) $v));
+                            
+                            @case('4') {{-- Question Type MULTIPLE CHOICE bro --}}
+    @php
+        $norm = $norm ?? fn($v) => mb_strtolower(trim((string) $v));
 
-                                // 1. Ambil semua opsi dari schema builder
-                                $schemaOpts = $toArray($item['multiple_choice_options'] ?? ($item['options'] ?? []));
+        // 1. Ambil semua opsi dari schema builder
+        $schemaOpts = $toArray($item['multiple_choice_options'] ?? ($item['options'] ?? []));
 
-                                // 2. Ambil jawaban mentah
-                                $answerRaw =
-                                    $answer
-                                    ?? ($item['multiple_choice_options'] ?? null)
-                                    ?? ($item['selected_values'] ?? null)
-                                    ?? ($item['selected_labels'] ?? null)
-                                    ?? ($item['selected'] ?? null);
+        // 2. Ambil jawaban mentah
+        $answerRaw =
+            $answer
+            ?? ($item['multiple_choice_options'] ?? null)
+            ?? ($item['selected_values'] ?? null)
+            ?? ($item['selected_labels'] ?? null)
+            ?? ($item['selected'] ?? null);
 
-                                // 3. Bentuk map: label_normalized => selected(true/false)
-                                $selectedMap = [];
+        // 3. Bentuk map: label_normalized => selected(true/false)
+        $selectedMap = [];
 
-                                $collectSelected = function ($label, $selected = true) use (&$selectedMap, $norm) {
-                                    $label = trim((string) $label);
-                                    if ($label === '') return;
-                                    $selectedMap[$norm($label)] = (bool) $selected;
-                                };
+        $collectSelected = function ($label, $selected = true) use (&$selectedMap, $norm) {
+            $label = trim((string) $label);
+            if ($label === '') return;
+            $selectedMap[$norm($label)] = (bool) $selected;
+        };
 
-                                // --- kalau answerRaw array ---
-                                if (is_array($answerRaw)) {
-                                    foreach ($answerRaw as $row) {
-                                        if (is_array($row)) {
-                                            // bentuk: ['option_text' => 'yes', 'selected' => true]
-                                            $lbl = $row['option_text']
-                                                ?? ($row['label'] ?? ($row['text'] ?? ($row['value'] ?? null)));
-                                            $sel = $row['selected'] ?? true;
-                                            if ($lbl !== null) $collectSelected($lbl, $sel);
-                                        } else {
-                                            // bentuk: ['yes', 'maybe']
-                                            $collectSelected($row, true);
-                                        }
-                                    }
-                                }
-                                // --- kalau string / json ---
-                                elseif (is_string($answerRaw) && $answerRaw !== '') {
-                                    $decoded = json_decode($answerRaw, true);
-                                    if (is_array($decoded)) {
-                                        foreach ($decoded as $row) {
-                                            if (is_array($row)) {
-                                                $lbl = $row['option_text']
-                                                    ?? ($row['label'] ?? ($row['text'] ?? ($row['value'] ?? null)));
-                                                $sel = $row['selected'] ?? true;
-                                                if ($lbl !== null) $collectSelected($lbl, $sel);
-                                            } else {
-                                                $collectSelected($row, true);
-                                            }
-                                        }
-                                    } else {
-                                        // "yes,maybe"
-                                        $parts = array_filter(
-                                            array_map('trim', explode(',', $answerRaw)),
-                                            fn($v) => $v !== ''
-                                        );
-                                        foreach ($parts as $p) $collectSelected($p, true);
-                                    }
-                                }
+        if (is_array($answerRaw)) {
+            foreach ($answerRaw as $row) {
+                if (is_array($row)) {
+                    $lbl = $row['option_text']
+                        ?? ($row['label'] ?? ($row['text'] ?? ($row['value'] ?? null)));
+                    $sel = $row['selected'] ?? true;
+                    if ($lbl !== null) $collectSelected($lbl, $sel);
+                } else {
+                    $collectSelected($row, true);
+                }
+            }
+        } elseif (is_string($answerRaw) && $answerRaw !== '') {
+            $decoded = json_decode($answerRaw, true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $row) {
+                    if (is_array($row)) {
+                        $lbl = $row['option_text']
+                            ?? ($row['label'] ?? ($row['text'] ?? ($row['value'] ?? null)));
+                        $sel = $row['selected'] ?? true;
+                        if ($lbl !== null) $collectSelected($lbl, $sel);
+                    } else {
+                        $collectSelected($row, true);
+                    }
+                }
+            } else {
+                $parts = array_filter(
+                    array_map('trim', explode(',', $answerRaw)),
+                    fn($v) => $v !== ''
+                );
+                foreach ($parts as $p) $collectSelected($p, true);
+            }
+        }
 
-                                // 4. Build final list opsi:
-                                //    - SELALU dari schemaOpts
-                                //    - centang berdasarkan selectedMap
-                                $optsFinal = [];
+        // 4. Build final list opsi: selalu pakai schemaOpts
+        $optsFinal = [];
 
-                                if (!empty($schemaOpts)) {
-                                    foreach ($schemaOpts as $row) {
-                                        if (is_array($row)) {
-                                            $lbl = $row['option_text']
-                                                ?? ($row['label'] ?? ($row['text'] ?? ($row['value'] ?? null)));
-                                        } else {
-                                            $lbl = $row;
-                                        }
+        if (!empty($schemaOpts)) {
+            foreach ($schemaOpts as $row) {
+                if (is_array($row)) {
+                    $lbl = $row['option_text']
+                        ?? ($row['label'] ?? ($row['text'] ?? ($row['value'] ?? null)));
+                } else {
+                    $lbl = $row;
+                }
 
-                                        $lbl = trim((string) $lbl);
-                                        if ($lbl === '') continue;
+                $lbl = trim((string) $lbl);
+                if ($lbl === '') continue;
 
-                                        $key = $norm($lbl);
-                                        $sel = $selectedMap[$key] ?? false;
+                $key = $norm($lbl);
+                $sel = $selectedMap[$key] ?? false;
 
-                                        $optsFinal[] = [
-                                            'option_text' => $lbl,
-                                            'selected'    => $sel,
-                                        ];
-                                    }
-                                } else {
-                                    // fallback kalau schema kosong (jarang banget)
-                                    foreach ($selectedMap as $lblKey => $sel) {
-                                        $optsFinal[] = [
-                                            'option_text' => $lblKey,
-                                            'selected'    => $sel,
-                                        ];
-                                    }
-                                }
-                            @endphp
+                $optsFinal[] = [
+                    'option_text' => $lbl,
+                    'selected'    => $sel,
+                ];
+            }
+        } else {
+            foreach ($selectedMap as $lblKey => $sel) {
+                $optsFinal[] = [
+                    'option_text' => $lblKey,
+                    'selected'    => $sel,
+                ];
+            }
+        }
+    @endphp
 
-                            <div class="answer multiple-choice-group" style="{{ $ansGap }}">
-                                @forelse ($optsFinal as $opt)
-                                    @php $checked = !empty($opt['selected']); @endphp
+    <div class="answer multiple-choice-group" style="{{ $ansGap }}">
+        @forelse ($optsFinal as $opt)
+            @php $checked = !empty($opt['selected']); @endphp
 
-                                    <label class="checkbox-label">
-                                        <span class="checkbox {{ $checked ? 'is-checked' : '' }}">
-                                            <span class="fill"></span>
-                                        </span>
-                                        <span class="checkbox-text">
-                                            {{ $opt['option_text'] ?? '-' }}
-                                        </span>
-                                    </label>
-                                @empty
-                                    <div>-</div>
-                                @endforelse
-                            </div>
-                        @break
+            <label class="checkbox-label">
+                <span class="checkbox {{ $checked ? 'is-checked' : '' }}">
+                    <span class="fill"></span>
+                </span>
+                <span class="checkbox-text">
+                    {{ $opt['option_text'] ?? '-' }}
+                </span>
+            </label>
+        @empty
+            <div>-</div>
+        @endforelse
+    </div>
+@break
 
 
 
@@ -553,29 +570,28 @@
             $consentFromMeta = !empty(($meta['consent'] ?? null));
             $consentChecked = $consentFromInstance || $consentFromMeta;
         @endphp
-       <div class="section keep-together" style="margin-top:16px;">
+       <div class="section avoid-break" style="margin-top:30px;">
 
-        <div style="margin-top:8px; line-height:1.55; text-align:justify;">
-            <div>
-                Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami informasi dan manfaat
-                asuransi ini serta telah menjawab dengan lengkap, benar dan sejujur-jujurnya seluruh pertanyaan di atas,
-                serta menyetujui bahwa Penanggung berhak untuk membatalkan perjanjian asuransi ini sejak awal dan tidak
-                wajib membayar klaim manfaat asuransi dan ganti rugi apapun, apabila pernyataan dan jawaban yang saya
-                sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
-            </div>
-        </div>
+    <div style="line-height:1.55; text-align:justify;">
+        Dengan ini Saya <strong>MENYATAKAN</strong> bahwa Saya telah membaca, memahami
+        informasi dan manfaat asuransi ini serta telah menjawab dengan lengkap, benar dan
+        sejujur-jujurnya seluruh pertanyaan di atas, serta menyetujui bahwa Penanggung berhak
+        untuk membatalkan perjanjian asuransi ini sejak awal dan tidak wajib membayar klaim
+        manfaat asuransi dan ganti rugi apapun, apabila pernyataan dan jawaban yang saya
+        sampaikan tidak benar dan tidak sesuai dengan kondisi yang sebenarnya.
+    </div>
 
-        <div style="margin-top:10px;">
-             <label class="checkbox-label" style="display:inline-block;">
+    <div style="margin-top:40px;">
+        <label class="checkbox-label" style="display:inline-flex; align-items:center;">
+            <img src="{{ public_path('assets/images/check-approve.png') }}"
+                 alt="checked"
+                 style="width:14px; height:14px; margin-right:6px;">
+            <span class="checkbox-text">Setuju</span>
+        </label>
+    </div>
 
-                {{-- GANTI checkbox nya dengan image --}}
-                <img src="{{ public_path('assets/images/check-approve.png') }}" 
-                    alt="checked" 
-                    style="width:14px; height:14px; margin-right:6px; vertical-align:middle;">
+</div>
 
-                <span class="checkbox-text">Setuju</span>
-            </label>
-        </div>
     </div>
 
 
