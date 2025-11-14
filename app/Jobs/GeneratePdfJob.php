@@ -53,24 +53,12 @@ class GeneratePdfJob implements ShouldQueue
         Carbon::setLocale('id');
         $formattedDate = Carbon::now()->translatedFormat('d F Y') . ' pukul ' . Carbon::now()->format('H:i');
 
-        // 👉 AMBIL SCHEMA (questionnaire_json) DARI TEMPLATE
-        $schema = json_decode($instance->questionnaire->questionnaire_json ?? '[]', true);
-
-        // 👉 JAWABAN
-        $answers = json_decode($answer->answers_json ?? '[]', true);
-
         $data = [
             'qnr_id' => $instance->qnr_id,
             'questionnaire_name' => $instance->questionnaire->questionnaire_name,
             'questionnaire_description' => $instance->questionnaire->questionnaire_description ?? '-',
+            'answers' => json_decode($answer->answers_json, true),
             'formatted_date' => $formattedDate,
-
-            // === PENTING: kirim ke view ===
-            'schema' => $schema,
-            'answers' => $answers,
-            'questionnaire' => $instance->questionnaire,
-            'instance' => $instance,
-            'title' => 'Questionnaire Asuransi Ciputra Life',
         ];
 
         $storagePath = public_path('pdf');
@@ -84,15 +72,12 @@ class GeneratePdfJob implements ShouldQueue
         }
 
         try {
-            $pdf = Pdf::loadView('pdf.questionnaire', $data)
-                ->setPaper('A4', 'portrait');
-
+            $pdf = Pdf::loadView('pdf.questionnaire', $data)->setPaper('A4', 'portrait');
             $pdf->save($pdfPath);
         } catch (\Throwable $e) {
             Log::error("Gagal generate PDF untuk QNR ID: {$this->qnrId}", [
-                'error' => $e->getMessage(),
+                'error' => $e->getMessage()
             ]);
         }
     }
-
 }
