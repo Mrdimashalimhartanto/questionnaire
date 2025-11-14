@@ -290,17 +290,23 @@
 
                             @case('4') {{-- MULTIPLE CHOICE --}}
                                 @php
+                                    // 1. Ambil opsi mentah
                                     $rawOpts = $toArray($item['multiple_choice_options'] ?? ($item['options'] ?? []));
+
+                                    // ✅ fallback: kalau dari jawaban tidak ada / tidak lengkap, ambil dari schema
+                                    if (empty($rawOpts) && !empty($schema)) {
+                                        $qSchema = $schema[$index] ?? null;
+                                        if (is_array($qSchema)) {
+                                            $rawOpts = $toArray($qSchema['multiple_choice_options'] ?? ($qSchema['options'] ?? []));
+                                        }
+                                    }
+
                                     $answerRaw = $answer ?? ($item['selected_values'] ?? ($item['selected_labels'] ?? ($item['selected'] ?? null)));
 
                                     // helper: normalisasi teks
                                     $norm = $norm ?? fn($v) => mb_strtolower(trim((string) $v));
 
-                                    /**
-                                    * 1. Bangun mapping label => selected(true/false) dari jawaban
-                                    *    Supaya kalau formatnya JSON (ada field "selected"),
-                                    *    yang tidak dicentang juga tetap kebaca.
-                                    */
+                                    // --- 1. Bangun mapping label => selected(true/false) dari jawaban ---
                                     $labelSelected = [];
 
                                     $collectLabel = function ($lbl, $selected = true) use (&$labelSelected, $norm) {
@@ -308,7 +314,6 @@
                                         if ($lbl === '') return;
                                         $key = $norm($lbl);
 
-                                        // jika sudah ada, jangan overwrite true dengan false
                                         if (!array_key_exists($key, $labelSelected)) {
                                             $labelSelected[$key] = (bool) $selected;
                                         } elseif ($selected) {
@@ -317,7 +322,6 @@
                                     };
 
                                     if (is_array($answerRaw)) {
-                                        // Bisa array label sederhana ATAU array objek { option_text, selected, ... }
                                         foreach ($answerRaw as $row) {
                                             if (is_array($row)) {
                                                 $lbl = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? ($row['value'] ?? ''))));
@@ -340,21 +344,13 @@
                                                 }
                                             }
                                         } else {
-                                            // fallback: "A,B,C"
                                             foreach (explode(',', $answerRaw) as $part) {
                                                 $collectLabel($part, true);
                                             }
                                         }
                                     }
 
-                                    /**
-                                    * 2. Bangun daftar opsi final:
-                                    *    - Kalau ada multiple_choice_options (builder), SELALU pakai itu
-                                    *      supaya semua opsi tampil.
-                                    *    - selected = true kalau:
-                                    *      a) di builder memang sudah selected, ATAU
-                                    *      b) ada di mapping labelSelected dengan true.
-                                    */
+                                    // --- 2. Bangun daftar opsi final (selalu dari rawOpts = schema/answer) ---
                                     $opts = [];
 
                                     if (!empty($rawOpts)) {
@@ -362,7 +358,6 @@
                                             if (is_array($row)) {
                                                 $label = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? ($row['value'] ?? ''))));
                                                 $label = (string) $label;
-
                                                 if ($label === '') continue;
 
                                                 $key = $norm($label);
@@ -389,7 +384,6 @@
                                             }
                                         }
                                     } else {
-                                        // Tidak ada daftar builder, pakai map dari jawaban (tetap simpan yang selected=false kalau ada)
                                         foreach ($labelSelected as $labelKey => $selectedFlag) {
                                             $opts[] = [
                                                 'option_text' => $labelKey,
@@ -398,7 +392,7 @@
                                         }
                                     }
 
-                                    // 3. Deduplicate jika ada label sama
+                                    // --- 3. Deduplicate label yang sama ---
                                     $seen = [];
                                     $final = [];
                                     foreach ($opts as $o) {
@@ -431,6 +425,7 @@
                                     @endforelse
                                 </div>
                             @break
+
 
 
                             @case('5') {{-- YES/NO WITH OTHER QUESTION --}}
