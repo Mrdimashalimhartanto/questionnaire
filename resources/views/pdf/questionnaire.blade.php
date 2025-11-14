@@ -316,45 +316,29 @@
                                     $norm = $norm ?? fn($v) => mb_strtolower(trim((string) $v));
 
                                     /**
-                                     * 1. Ambil SEMUA opsi dari schema builder
-                                     *    - prioritas: cari di $schema (global) berdasarkan question_code / question_desc
-                                     *    - fallback: pakai $item['multiple_choice_options'] kalau ada
+                                     * 1. Ambil SEMUA opsi dari schema builder (berdasarkan index pertanyaan)
                                      */
                                     $schemaOpts = [];
 
-                                    // coba ambil dari $schema (daftar pertanyaan builder)
-                                    if (!empty($schema ?? null)) {
-                                        $currentCode = $item['question_code'] ?? null;
-                                        $currentDesc = $item['question_desc'] ?? ($item['question'] ?? null);
-                                        $currentDescNorm = $currentDesc ? $norm($currentDesc) : null;
+                                    if (!empty($schema) && isset($schema[$index])) {
+                                        $schemaRow = $schema[$index];
 
-                                        foreach ($schema as $q) {
-                                            // match by question_code kalau ada
-                                            $codeMatch = $currentCode && ($q['question_code'] ?? null) === $currentCode;
-
-                                            // kalau nggak ada code, coba match by question_desc (case-insensitive)
-                                            $descMatch = false;
-                                            if (!$codeMatch && $currentDescNorm) {
-                                                $qDesc = $q['question_desc'] ?? ($q['question'] ?? null);
-                                                if ($qDesc !== null && $norm($qDesc) === $currentDescNorm) {
-                                                    $descMatch = true;
-                                                }
-                                            }
-
-                                            if ($codeMatch || $descMatch) {
-                                                $schemaOpts = $toArray($q['multiple_choice_options'] ?? ($q['options'] ?? []));
-                                                break;
-                                            }
-                                        }
+                                        $schemaOpts = $toArray(
+                                            $schemaRow['multiple_choice_options']
+                                                ?? ($schemaRow['options'] ?? [])
+                                        );
                                     }
 
-                                    // fallback kalau dari $schema nggak ketemu
+                                    // fallback kalau dari $schema nggak ada
                                     if (empty($schemaOpts)) {
-                                        $schemaOpts = $toArray($item['multiple_choice_options'] ?? ($item['options'] ?? []));
+                                        $schemaOpts = $toArray(
+                                            $item['multiple_choice_options']
+                                                ?? ($item['options'] ?? [])
+                                        );
                                     }
 
                                     /**
-                                     * 2. Ambil jawaban mentah (yang dicentang)
+                                     * 2. Ambil jawaban mentah (hanya dari field jawaban, BUKAN dari multiple_choice_options)
                                      */
                                     $answerRaw =
                                         $answer
@@ -362,7 +346,9 @@
                                         ?? ($item['selected_labels'] ?? null)
                                         ?? ($item['selected'] ?? null);
 
-                                    // 3. Bentuk map: label_normalized => selected(true/false)
+                                    /**
+                                     * 3. Bentuk map: label_normalized => selected(true/false)
+                                     */
                                     $selectedMap = [];
 
                                     $collectSelected = function ($label, $selected = true) use (&$selectedMap, $norm) {
@@ -374,11 +360,13 @@
                                     if (is_array($answerRaw)) {
                                         foreach ($answerRaw as $row) {
                                             if (is_array($row)) {
+                                                // format: ['option_text' => '...', 'selected' => true/false]
                                                 $lbl = $row['option_text']
                                                     ?? ($row['label'] ?? ($row['text'] ?? ($row['value'] ?? null)));
                                                 $sel = $row['selected'] ?? true;
                                                 if ($lbl !== null) $collectSelected($lbl, $sel);
                                             } else {
+                                                // format: ['label1', 'label2']
                                                 $collectSelected($row, true);
                                             }
                                         }
@@ -396,6 +384,7 @@
                                                 }
                                             }
                                         } else {
+                                            // string biasa: "opsi 1, opsi 2"
                                             $parts = array_filter(
                                                 array_map('trim', explode(',', $answerRaw)),
                                                 fn($v) => $v !== ''
@@ -432,7 +421,7 @@
                                             ];
                                         }
                                     } else {
-                                        // fallback terakhir: kalau nggak ada schema, minimal tampilkan yang kebaca
+                                        // kalau schema bener-bener kosong, minimal tampilkan yang kebaca
                                         foreach ($selectedMap as $lblKey => $sel) {
                                             $optsFinal[] = [
                                                 'option_text' => $lblKey,
@@ -459,6 +448,7 @@
                                     @endforelse
                                 </div>
                             @break
+
 
                             @case('5') {{-- YES/NO WITH OTHER QUESTION --}}
                                 @php
