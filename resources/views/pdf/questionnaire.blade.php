@@ -546,23 +546,17 @@
                     <li>Bapak/Ibu dapat membaca dan mempelajari lebih lanjut ketentuan Pinjaman Premi Otomatis ini di Ketentuan Polis dan juga di Ringkasan Informasi Produk dan Layanan yang kami kirimkan setelah Polis aktif.</li>
                 </ol>
 
-                <p class="long-text" style="margin-top:8px;">
+               <p class="long-text" style="margin-top:8px;">
                     Saya dengan ini menyatakan sudah <strong>MEMBACA, MEMAHAMI</strong> dan <strong>MENYETUJUI</strong> ketentuan Pinjaman Premi Otomatis tersebut di atas.
                 </p>
 
                 <div style="margin-top:6px;">
                     <label class="checkbox-label" style="display:inline-block;">
-                    @if ($consentChecked)
-                        {{-- Checkbox checked = pakai gambar centang --}}
                         <img src="{{ public_path('assets/images/check-approve.png') }}"
                             alt="checked"
                             style="width:14px; height:14px; margin-right:6px; vertical-align:middle;">
-                    @else
-                        {{-- Checkbox tidak dicentang = kotak kosong --}}
-                        <span class="checkbox" style="width:12px; height:12px; border:1px solid #333; border-radius:2px; display:inline-block; margin-right:6px; vertical-align:middle;"></span>
-                    @endif
-                    <span class="checkbox-text">Setuju</span>
-                </label>
+                        <span class="checkbox-text">Setuju</span>
+                    </label>
                 </div>
             </div>
         </div>
