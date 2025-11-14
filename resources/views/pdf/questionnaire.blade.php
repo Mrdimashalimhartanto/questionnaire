@@ -502,8 +502,13 @@
         </div>
 
         <div style="margin-top:10px;">
-            <label class="checkbox-label" style="display:inline-block;">
-                <span class="checkbox is-checked"><span class="fill"></span></span>
+             <label class="checkbox-label" style="display:inline-block;">
+
+                {{-- GANTI checkbox nya dengan image --}}
+                <img src="{{ public_path('assets/images/check-approve.png') }}" 
+                    alt="checked" 
+                    style="width:14px; height:14px; margin-right:6px; vertical-align:middle;">
+
                 <span class="checkbox-text">Setuju</span>
             </label>
         </div>
@@ -547,13 +552,20 @@
 
                 <div style="margin-top:6px;">
                     <label class="checkbox-label" style="display:inline-block;">
-                        <span class="checkbox {{ $consentChecked ? 'is-checked' : '' }}"><span class="fill"></span></span>
-                        <span class="checkbox-text">Setuju</span>
-                    </label>
+                    @if ($consentChecked)
+                        {{-- Checkbox checked = pakai gambar centang --}}
+                        <img src="{{ public_path('assets/images/check-approve.png') }}"
+                            alt="checked"
+                            style="width:14px; height:14px; margin-right:6px; vertical-align:middle;">
+                    @else
+                        {{-- Checkbox tidak dicentang = kotak kosong --}}
+                        <span class="checkbox" style="width:12px; height:12px; border:1px solid #333; border-radius:2px; display:inline-block; margin-right:6px; vertical-align:middle;"></span>
+                    @endif
+                    <span class="checkbox-text">Setuju</span>
+                </label>
                 </div>
             </div>
         </div>
-
     </main>
 </body>
 </html>
