@@ -188,103 +188,142 @@
             };
         @endphp
 
-       @foreach ($answers as $index => $item)
+         @foreach ($answers as $index => $item)
                 @php
-                    $type = (string) ($item['type'] ?? ($item['question_type'] ?? ''));
-                    $question = $item['question'] ?? ($item['question_desc'] ?? '-');
-                    $answer =
-                        $item['answer'] ??
-                        ($item['value'] ??
-                            ($item['answer_value'] ??
-                                ($item['answer_text'] ??
-                                    ($item['simple_text'] ??
-                                        ($item['format_date'] ??
-                                            ($item['yes_or_no_with_other_question'] ??
-                                                ($item['for_answer_with_nested_questionnaire'] ??
-                                                    ($item['upload_ktp'] ?? null))))))));
-                    $ansGap = 'margin-top:8px;'; // << jarak pertanyaan -> jawaban
+                    $type = $item['type'] ?? null;
+                    $answer = $item['answer'] ?? '';
+                    $lowerAnswer = strtolower(is_string($answer) ? $answer : '');
                 @endphp
 
-                <div class="section">
-                    <div class="q">
-                        <p class="q-label">{{ $index + 1 . '. ' }}{{ $question }}</p>
+                {{-- SATU PERTANYAAN --}}
+                <tr>
+                    <td style="width:2.5mm; white-space:nowrap; vertical-align:top;">{{ $index + 1 }}.</td>
+                    <td style="width:247.5mm;">
+                        <div class="q-title">{{ $item['question'] ?? '-' }}</div>
 
                         @switch($type)
-                            @case('1') {{-- SIMPLE TEXT --}}
-                                <div class="answer" style="{{ $ansGap }}">
-                                    <div class="box">{{ $answer !== null && $answer !== '' ? $answer : '-' }}</div>
-                                </div>
+                            {{-- Text --}}
+                            @case('1')
+                                <div class="box" style="margin-top:4px;">{{ $answer }}</div>
                             @break
 
-                            @case('2') {{-- FORMAT DATE --}}
+                            {{-- Date --}}
+                            @case('2')
                                 @php
-                                    $raw = $answer ?? ($item['format_date'] ?? '');
-                                    try { $formatted = $raw ? \Carbon\Carbon::parse($raw)->format('d/m/Y') : '-'; }
-                                    catch (\Exception $e) { $formatted = (string)($raw ?: '-'); }
+                                    try {
+                                        $formatted = \Carbon\Carbon::parse($answer)->format('d/m/Y');
+                                    } catch (\Exception $e) {
+                                        $formatted = $answer;
+                                    }
                                 @endphp
-                                <div class="answer" style="{{ $ansGap }}">
-                                    <div class="box">{{ $formatted }}</div>
-                                </div>
+                                <div class="box" style="margin-top:4px;">{{ $formatted }}</div>
                             @break
 
-                            @case('3') {{-- SINGLE CHOICE --}}
+                            {{-- Single choice / Yes-No --}}
+                            @case('3')
                                 @php
-                                    $rawOptions   = $toArray($item['single_choice_options'] ?? ($item['options'] ?? []));
-                                    $options      = [];
+                                    $rawOptions = $toArray($item['single_choice_options'] ?? ($item['options'] ?? []));
+                                    $options = [];
                                     $valueToLabel = [];
                                     foreach ($rawOptions as $row) {
                                         if (is_array($row)) {
-                                            $label = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? ($row['value'] ?? ''))));
+                                            $label =
+                                                $row['option_text'] ??
+                                                ($row['label'] ??
+                                                    ($row['text'] ?? ($row['name'] ?? ($row['value'] ?? ''))));
                                             $value = $row['value'] ?? null;
-                                            $label = (string)$label;
-                                            if ($label !== '') $options[] = $label;
-                                            if ($value !== null) $valueToLabel[(string)$value] = $label;
+                                            $label = (string) $label;
+                                            if ($label !== '') {
+                                                $options[] = $label;
+                                            }
+                                            if ($value !== null) {
+                                                $valueToLabel[(string) $value] = $label;
+                                            }
                                         } else {
-                                            $label = (string)$row;
-                                            if ($label !== '') $options[] = $label;
+                                            $label = (string) $row;
+                                            if ($label !== '') {
+                                                $options[] = $label;
+                                            }
                                         }
                                     }
                                     $options = array_values(array_unique($options));
-
-                                    $rawVal = $answer ?? ($item['selected_value'] ?? ($item['selected_label'] ?? ($item['selected'] ?? ($item['answer_index'] ?? null))));
+                                    $rawVal =
+                                        $item['answer'] ??
+                                        ($item['answer_value'] ??
+                                            ($item['answer_text'] ??
+                                                ($item['value'] ??
+                                                    ($item['selected_value'] ??
+                                                        ($item['selected_label'] ??
+                                                            ($item['selected'] ??
+                                                                ($item['answer_index'] ?? ($answer ?? null))))))));
                                     if (is_array($rawVal)) {
-                                        $ansValue = $rawVal['value'] ?? null; $ansLabel = $rawVal['label'] ?? ($rawVal['text'] ?? null);
+                                        $ansValue = $rawVal['value'] ?? null;
+                                        $ansLabel = $rawVal['label'] ?? ($rawVal['text'] ?? null);
                                         $currentRaw = $ansValue ?? ($ansLabel ?? '');
                                     } else {
-                                        $currentRaw = is_bool($rawVal) ? ($rawVal ? 'ya':'tidak') : (string)($rawVal ?? '');
+                                        $currentRaw = is_bool($rawVal) ? ($rawVal ? 'ya' : 'tidak') : (string) $rawVal;
                                     }
-
                                     if ($currentRaw !== '' && is_numeric($currentRaw)) {
-                                        $idx = (int)$currentRaw;
-                                        if (isset($options[$idx])) $currentRaw = (string)$options[$idx];
-                                        elseif ($idx>0 && isset($options[$idx-1])) $currentRaw = (string)$options[$idx-1];
+                                        $idx = (int) $currentRaw;
+                                        if (isset($options[$idx])) {
+                                            $currentRaw = (string) $options[$idx];
+                                        } elseif ($idx > 0 && isset($options[$idx - 1])) {
+                                            $currentRaw = (string) $options[$idx - 1];
+                                        }
                                     } else {
-                                        if ($currentRaw !== '' && isset($valueToLabel[$currentRaw])) $currentRaw = $valueToLabel[$currentRaw];
-                                        elseif ($currentRaw !== '' && !empty($rawOptions) && is_array($rawOptions[0] ?? null)) {
+                                        if ($currentRaw !== '' && isset($valueToLabel[$currentRaw])) {
+                                            $currentRaw = $valueToLabel[$currentRaw];
+                                        } elseif (
+                                            $currentRaw !== '' &&
+                                            !empty($rawOptions) &&
+                                            is_array($rawOptions[0] ?? null)
+                                        ) {
                                             foreach ($rawOptions as $row) {
-                                                $lbl = $row['option_text'] ?? ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? '')));
+                                                $lbl =
+                                                    $row['option_text'] ??
+                                                    ($row['label'] ?? ($row['text'] ?? ($row['name'] ?? '')));
                                                 $val = $row['value'] ?? null;
-                                                if ($val !== null && $norm($val) === $norm($currentRaw)) { $currentRaw = (string)$lbl; break; }
+                                                if ($val !== null && $norm($val) === $norm($currentRaw)) {
+                                                    $currentRaw = (string) $lbl;
+                                                    break;
+                                                }
                                             }
                                         }
                                     }
                                     $currentAliased = $aliasYN($currentRaw, 'ya', 'tidak');
                                 @endphp
-                                <div class="answer q-answers" style="{{ $ansGap }}">
-                                    @forelse($options as $label)
-                                        @php $checked = $aliasYN($label,'ya','tidak') === $currentAliased; @endphp
-                                        <span class="radio-label">
-                                            <span class="radio {{ $checked ? 'is-checked' : '' }}"><span class="fill"></span></span>
-                                            <span class="radio-text">{{ $label !== '' ? $label : '-' }}</span>
+
+                                <div class="q-answers" style="margin-top:6px;">
+                                    @forelse ($options as $label)
+                                        @php $checked = ($aliasYN($label,'ya','tidak') === $currentAliased); @endphp
+                                        <span class="radio-line">
+                                            <span class="image-and-text">
+                                                <img src="{{ $checked ? $iconChecked : $iconEmpty }}" width="18px">
+                                                <span class="radio-text"> {{ $label !== '' ? $label : '-' }}</span>
+                                            </span>
                                         </span>
                                     @empty
-                                        @php $isYes = $currentAliased === 'ya'; $isNo = $currentAliased === 'tidak'; @endphp
-                                        <span class="radio-label"><span class="radio {{ $isYes ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Ya</span></span>
-                                        <span class="radio-label"><span class="radio {{ $isNo ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Tidak</span></span>
+                                        @php
+                                            $isYes = $currentAliased === 'ya';
+                                            $isNo = $currentAliased === 'tidak';
+                                        @endphp
+                                        <span class="radio-line">
+                                            <span class="image-and-text">
+                                                <img src="{{ $isYes ? $iconChecked : $iconEmpty }}" width="18px"><span
+                                                    class="radio-text"> Ya</span>
+                                            </span>
+                                        </span>
+                                        <span class="radio-line">
+                                            <span class="image-and-text">
+                                                <img src="{{ $isNo ? $iconChecked : $iconEmpty }}" width="18px"><span
+                                                    class="radio-text"> Tidak</span>
+                                            </span>
+                                        </span>
                                     @endforelse
                                 </div>
                             @break
 
+                            {{-- Multiple choice --}}
                             @case('4')
                                 @php
                                     $opts = [];
@@ -302,75 +341,146 @@
                                         }
                                     }
                                 @endphp
-                                @foreach ($opts as $opt)
-                                    <label class="checkbox-label">
-                                        <input type="checkbox" {{ !empty($opt['selected']) ? 'checked' : '' }} disabled>
-                                        <span>{{ $opt['option_text'] ?? '-' }}</span>
-                                    </label><br>
-                                @endforeach
+                                <div style="margin-top:6px;">
+                                    @foreach ($opts as $opt)
+                                        <div class="image-and-text" style="margin-bottom:2px;">
+                                            <img src="{{ !empty($opt['selected']) ? $iconChecked : $iconEmpty }}"
+                                                width="18px">
+                                            <span class="radio-text"> {{ $opt['option_text'] ?? '-' }}</span>
+                                        </div><br>
+                                    @endforeach
+                                </div>
                             @break
 
-                            @case('5') {{-- YES/NO WITH OTHER QUESTION --}}
+                            {{-- Yes/No with additional question --}}
+                            @case('5')
                                 @php
-                                    $raw = $answer ?? ($item['yes_or_no_with_other_question'] ?? null);
+                                    $raw =
+                                        $item['yes_or_no_with_other_question'] ??
+                                        ($item['answer'] ??
+                                            ($item['answer_value'] ?? ($item['value'] ?? ($answer ?? null))));
                                     $normYN = is_bool($raw) ? ($raw ? 'yes' : 'no') : $aliasYN($raw, 'yes', 'no');
-                                    $qYes = $item['question_additional'] ?? null;
-                                    $aYes = $item['answer_additional'] ?? null;
-                                    $qNo = $item['question_additional_no'] ?? null;
-                                    $aNo = $item['answer_additional_no'] ?? null;
+                                    $qYes = $item['question_additional'] ?? ($item['question_yes'] ?? null);
+                                    $aYes = $item['answer_additional'] ?? ($item['answer_yes'] ?? null);
+                                    $qNo = $item['question_additional_no'] ?? ($item['question_no'] ?? null);
+                                    $aNo = $item['answer_additional_no'] ?? ($item['answer_no'] ?? null);
                                 @endphp
-                                <div class="answer q-answers" style="{{ $ansGap }}">
-                                    <span class="radio-label"><span class="radio {{ $normYN === 'yes' ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Ya</span></span>
-                                    <span class="radio-label"><span class="radio {{ $normYN === 'no' ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Tidak</span></span>
+
+                                <div class="q-answers" style="margin-top:6px;">
+                                    <span class="radio-line">
+                                        <span class="image-and-text">
+                                            <img src="{{ $normYN === 'yes' ? $iconChecked : $iconEmpty }}" width="18px"><span
+                                                class="radio-text"> Ya</span>
+                                        </span>
+                                    </span>
+                                    <span class="radio-line">
+                                        <span class="image-and-text">
+                                            <img src="{{ $normYN === 'no' ? $iconChecked : $iconEmpty }}" width="18px"><span
+                                                class="radio-text"> Tidak</span>
+                                        </span>
+                                    </span>
                                 </div>
+
                                 @if ($normYN === 'yes')
-                                    <div class="q-value" style="margin-top:6px;">
+                                    <div style="margin-top:6px;">
                                         <p><strong>Pertanyaan Tambahan:</strong> {{ $qYes ?: '-' }}</p>
                                         <p><strong>Jawaban:</strong> {{ $aYes === '' || $aYes === null ? '-' : $aYes }}</p>
                                     </div>
                                 @elseif($normYN === 'no')
-                                    <div class="q-value" style="margin-top:6px;">
+                                    <div style="margin-top:6px;">
                                         <p><strong>Pertanyaan Tambahan (No):</strong> {{ $qNo ?: '-' }}</p>
                                         <p><strong>Jawaban:</strong> {{ $aNo === '' || $aNo === null ? '-' : $aNo }}</p>
                                     </div>
                                 @endif
                             @break
 
-                            @case('6') {{-- WITH CHILD QUESTION --}}
+                            {{-- Additional type with child question --}}
+                            @case('6')
                                 @php
-                                    $mainAnswer = is_array($answer) ? json_encode($answer, JSON_UNESCAPED_UNICODE) : (string)($answer ?? '');
-                                    $childQ   = $item['question_additional_type_with_child_question'] ?? ($item['child_question'] ?? null);
-                                    $childTyp = $item['question_additional_type_with_child_question_options'] ?? ($item['child_type'] ?? null);
+                                    $mainAnswer = is_array($answer)
+                                        ? json_encode($answer, JSON_UNESCAPED_UNICODE)
+                                        : (string) $answer;
+                                    $childQ =
+                                        $item['question_additional_type_with_child_question'] ??
+                                        ($item['child_question'] ?? ($item['question_additional'] ?? null));
+                                    $childTyp =
+                                        $item['question_additional_type_with_child_question_options'] ??
+                                        ($item['child_type'] ?? ($item['question_additional_type'] ?? null));
                                     $childTyp = is_string($childTyp) ? strtolower($childTyp) : $childTyp;
-                                    $childRaw = $item['answer_additional_type_with_child_question'] ?? ($item['answer_additional'] ?? ($item['child_answer'] ?? null));
-                                    $childView = null; $childYN = null;
+                                    $childRaw =
+                                        $item['answer_additional_type_with_child_question'] ??
+                                        ($item['answer_additional'] ?? ($item['child_answer'] ?? null));
+                                    if ($childRaw === null && is_array($answer)) {
+                                        $childRaw =
+                                            $answer['child_answer'] ??
+                                            ($answer['answer_additional'] ?? ($answer['answer'] ?? null));
+                                    }
+                                    $childView = null;
+                                    $childYN = null;
                                     switch ($childTyp) {
                                         case 'format_date':
-                                            if (!empty($childRaw)) { try { $childView = \Carbon\Carbon::parse($childRaw)->format('d/m/Y'); } catch (\Exception $e) { $childView = (string)$childRaw; } }
-                                            else { $childView = '-'; }
+                                            if (!empty($childRaw)) {
+                                                try {
+                                                    $childView = \Carbon\Carbon::parse($childRaw)->format('d/m/Y');
+                                                } catch (\Exception $e) {
+                                                    $childView = (string) $childRaw;
+                                                }
+                                            } else {
+                                                $childView = '-';
+                                            }
                                             break;
                                         case 'yes_or_no':
-                                            $childYN = is_bool($childRaw) ? ($childRaw ? 'yes' : 'no') :
-                                                (in_array($norm($childRaw), ['1','true','yes','y','iya','ya','setuju']) ? 'yes' :
-                                                (in_array($norm($childRaw), ['0','false','no','n','tidak','gak','enggak']) ? 'no' : $norm($childRaw)));
+                                            $aliasYN2 = fn($s, $yes = 'yes', $no = 'no') => in_array(
+                                                strtolower(trim((string) $s)),
+                                                ['1', 'true', 'yes', 'y', 'iya', 'ya', 'setuju'],
+                                            )
+                                                ? $yes
+                                                : (in_array(strtolower(trim((string) $s)), [
+                                                    '0',
+                                                    'false',
+                                                    'no',
+                                                    'n',
+                                                    'tidak',
+                                                    'gak',
+                                                    'enggak',
+                                                ])
+                                                    ? $no
+                                                    : strtolower(trim((string) $s)));
+                                            $childYN = is_bool($childRaw)
+                                                ? ($childRaw
+                                                    ? 'yes'
+                                                    : 'no')
+                                                : $aliasYN2($childRaw, 'yes', 'no');
                                             break;
                                         default:
-                                            $childView = ($childRaw === '' || $childRaw === null) ? '-' :
-                                                (is_array($childRaw) ? json_encode($childRaw, JSON_UNESCAPED_UNICODE) : (string)$childRaw);
+                                            $childView =
+                                                $childRaw === '' || $childRaw === null
+                                                    ? '-'
+                                                    : (is_array($childRaw)
+                                                        ? json_encode($childRaw, JSON_UNESCAPED_UNICODE)
+                                                        : (string) $childRaw);
                                             break;
                                     }
                                 @endphp
-                                <div class="answer" style="{{ $ansGap }}">
-                                    <div class="box">{{ $mainAnswer !== '' ? $mainAnswer : '-' }}</div>
-                                </div>
+
+                                <div class="box" style="margin-top:6px;">{{ $mainAnswer }}</div>
                                 @if ($childQ)
-                                    <div style="margin-top:6px;">
+                                    <div style="margin-top:8px;">
                                         <p><strong>Pertanyaan Tambahan:</strong> {{ $childQ }}</p>
                                         @if ($childTyp === 'yes_or_no')
-                                            @php $isYes = $childYN === 'yes'; $isNo = $childYN === 'no'; @endphp
-                                            <div class="q-answers" style="margin-top:4px;">
-                                                <span class="radio-label"><span class="radio {{ $isYes ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Ya</span></span>
-                                                <span class="radio-label"><span class="radio {{ $isNo ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Tidak</span></span>
+                                            <div class="q-answers">
+                                                <span class="radio-line">
+                                                    <span class="image-and-text">
+                                                        <img src="{{ $childYN === 'yes' ? $iconChecked : $iconEmpty }}"
+                                                            width="18px"><span class="radio-text"> Ya</span>
+                                                    </span>
+                                                </span>
+                                                <span class="radio-line">
+                                                    <span class="image-and-text">
+                                                        <img src="{{ $childYN === 'no' ? $iconChecked : $iconEmpty }}"
+                                                            width="18px"><span class="radio-text"> Tidak</span>
+                                                    </span>
+                                                </span>
                                             </div>
                                         @else
                                             <p><strong>Jawaban:</strong> {{ $childView }}</p>
@@ -379,38 +489,55 @@
                                 @endif
                             @break
 
-                            @case('7') {{-- YES/NO WITH NESTED --}}
-                                @php
-                                    $rawYN = $answer ?? ($item['for_answer_with_nested_questionnaire'] ?? null);
-                                    $normYN = is_bool($rawYN) ? ($rawYN ? 'yes' : 'no') : $aliasYN($rawYN, 'yes', 'no');
-                                @endphp
-                                <div class="answer" style="{{ $ansGap }}">
-                                    <span class="radio-label"><span class="radio {{ $normYN === 'yes' ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Ya</span></span>
-                                    <span class="radio-label"><span class="radio {{ $normYN === 'no' ? 'is-checked' : '' }}"><span class="fill"></span></span><span class="radio-text">Tidak</span></span>
+                            {{-- Nested questionnaire --}}
+                            @case('7')
+                                <div class="q-answers" style="margin-top:6px;">
+                                    <span class="radio-line">
+                                        <span class="image-and-text">
+                                            <img src="{{ $lowerAnswer === 'yes' ? $iconChecked : $iconEmpty }}"
+                                                width="18px"><span class="radio-text"> Ya</span>
+                                        </span>
+                                    </span>
+                                    <span class="radio-line">
+                                        <span class="image-and-text">
+                                            <img src="{{ $lowerAnswer === 'no' ? $iconChecked : $iconEmpty }}"
+                                                width="18px"><span class="radio-text"> Tidak</span>
+                                        </span>
+                                    </span>
                                 </div>
+
                                 @if (!empty($item['nested']) && is_array($item['nested']))
-                                    <div style="margin-left:20px; margin-top:6px;">
+                                    <div style="margin-left:10mm; margin-top:4px;">
                                         @foreach ($item['nested'] as $nested)
-                                            <p><strong>- {{ $nested['question'] ?? ($nested['question_desc'] ?? '-') }}</strong></p>
-                                            <div class="box">{{ $nested['answer'] ?? ($nested['simple_text'] ?? '-') }}</div>
+                                            <p><strong>- {{ $nested['question'] ?? '-' }}</strong></p>
+                                            <div class="box">{{ $nested['answer'] ?? '-' }}</div>
                                         @endforeach
                                     </div>
                                 @endif
                             @break
 
-                            @case('8') {{-- KTP RESULT --}}
+                            {{-- KTP Upload (OCR fields) --}}
+                            @case('8')
                                 @php
-                                    $ans = $answer ?? ($item['ktp_result'] ?? []);
-                                    if (is_string($ans)) { $decoded = json_decode($ans, true); if (json_last_error()===JSON_ERROR_NONE && is_array($decoded)) $ans = $decoded; }
+                                    $ans = $answer;
+                                    if (is_string($ans)) {
+                                        $decoded = json_decode($ans, true);
+                                        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                                            $ans = $decoded;
+                                        }
+                                    }
                                     $ans = is_array($ans) ? $ans : [];
-                                    $nik = $ans['nik'] ?? '-'; $nama = $ans['nama'] ?? '-';
+                                    $nik = $ans['nik'] ?? '-';
+                                    $nama = $ans['nama'] ?? '-';
                                     $tempat_lahir = $ans['tempat_lahir'] ?? ($ans['tempat'] ?? '-');
                                     $tanggal_lahir = $ans['tanggal_lahir'] ?? ($ans['tgl_lahir'] ?? '-');
                                     $jk = $ans['jenis_kelamin'] ?? ($ans['gender'] ?? '-');
                                     $gol_darah = $ans['golongan_darah'] ?? ($ans['gol_darah'] ?? '-');
                                     $alamat = $ans['alamat'] ?? '-';
-                                    $rt = $ans['rt'] ?? '-'; $rw = $ans['rw'] ?? '-';
-                                    $kelurahan_desa = $ans['kelurahan_desa'] ?? ($ans['kelurahan'] ?? ($ans['desa'] ?? '-'));
+                                    $rt = $ans['rt'] ?? '-';
+                                    $rw = $ans['rw'] ?? '-';
+                                    $kelurahan_desa =
+                                        $ans['kelurahan_desa'] ?? ($ans['kelurahan'] ?? ($ans['desa'] ?? '-'));
                                     $kecamatan = $ans['kecamatan'] ?? '-';
                                     $agama = $ans['agama'] ?? '-';
                                     $status_kawin = $ans['status_perkawinan'] ?? ($ans['status'] ?? '-');
@@ -418,37 +545,81 @@
                                     $kewarganegaraan = $ans['kewarganegaraan'] ?? ($ans['kwn'] ?? '-');
                                     $berlaku_hingga = $ans['berlaku_hingga'] ?? ($ans['berlaku'] ?? '-');
                                 @endphp
-                                <div class="answer" style="{{ $ansGap }}">
-                                    <div class="box">
-                                        <table>
-                                            <tr><td style="width:38%;">NIK</td><td>: {{ $nik }}</td></tr>
-                                            <tr><td>Nama</td><td>: {{ $nama }}</td></tr>
-                                            <tr><td>Tempat / Tanggal Lahir</td><td>: {{ $tempat_lahir }}{{ $tanggal_lahir ? ', ' . $tanggal_lahir : '' }}</td></tr>
-                                            <tr><td>Jenis Kelamin</td><td>: {{ $jk }}</td></tr>
-                                            <tr><td>Golongan Darah</td><td>: {{ $gol_darah }}</td></tr>
-                                            <tr><td>Alamat</td><td>: {{ $alamat }}</td></tr>
-                                            <tr><td>RT / RW</td><td>: {{ $rt }}/{{ $rw }}</td></tr>
-                                            <tr><td>Kelurahan / Desa</td><td>: {{ $kelurahan_desa }}</td></tr>
-                                            <tr><td>Kecamatan</td><td>: {{ $kecamatan }}</td></tr>
-                                            <tr><td>Agama</td><td>: {{ $agama }}</td></tr>
-                                            <tr><td>Status Perkawinan</td><td>: {{ $status_kawin }}</td></tr>
-                                            <tr><td>Pekerjaan</td><td>: {{ $pekerjaan }}</td></tr>
-                                            <tr><td>Kewarganegaraan</td><td>: {{ $kewarganegaraan }}</td></tr>
-                                            <tr><td>Berlaku Hingga</td><td>: {{ $berlaku_hingga }}</td></tr>
-                                        </table>
-                                    </div>
+
+                                <div class="box" style="margin-top:6px;">
+                                    <table class="table" cellspacing="0" cellpadding="0">
+                                        <tr>
+                                            <td style="width:38%;">NIK</td>
+                                            <td>: {{ $nik }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Nama</td>
+                                            <td>: {{ $nama }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Tempat / Tanggal Lahir</td>
+                                            <td>: {{ $tempat_lahir }}{{ $tanggal_lahir ? ', ' . $tanggal_lahir : '' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Jenis Kelamin</td>
+                                            <td>: {{ $jk }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Golongan Darah</td>
+                                            <td>: {{ $gol_darah }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Alamat</td>
+                                            <td>: {{ $alamat }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>RT / RW</td>
+                                            <td>: {{ $rt }}/{{ $rw }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Kelurahan / Desa</td>
+                                            <td>: {{ $kelurahan_desa }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Kecamatan</td>
+                                            <td>: {{ $kecamatan }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Agama</td>
+                                            <td>: {{ $agama }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Status Perkawinan</td>
+                                            <td>: {{ $status_kawin }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Pekerjaan</td>
+                                            <td>: {{ $pekerjaan }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Kewarganegaraan</td>
+                                            <td>: {{ $kewarganegaraan }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Berlaku Hingga</td>
+                                            <td>: {{ $berlaku_hingga }}</td>
+                                        </tr>
+                                    </table>
                                 </div>
                             @break
 
+                            {{-- Default fallback --}}
+
                             @default
-                                <div class="answer" style="{{ $ansGap }}">
-                                    <div class="box">
-                                        {{ is_scalar($answer) ? ($answer === '' ? '-' : $answer) : json_encode($answer, JSON_UNESCAPED_UNICODE) }}
-                                    </div>
-                                </div>
+                                <div class="box" style="margin-top:4px;">{{ $answer }}</div>
                         @endswitch
-                    </div>
-                </div>
+                    </td>
+                </tr>
+                {{-- spacer antar pertanyaan --}}
+                <tr>
+                    <td style="height:6px;"></td>
+                    <td></td>
+                </tr>
             @endforeach
         {{-- ====== /END Q&A ====== --}}
 
