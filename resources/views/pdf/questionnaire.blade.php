@@ -290,122 +290,41 @@
 
                             @case('4') {{-- MULTIPLE CHOICE --}}
                                 @php
-                                    // helper normalisasi
-                                    $norm = function ($v) {
-                                        return mb_strtolower(trim((string) $v));
-                                    };
-
-                                    // 1. Ambil SEMUA opsi dari schema (questionnaire_json / builder)
-                                    $questionSchema = $schema[$index] ?? [];
-                                    $rawOptions     = $questionSchema['multiple_choice_options'] ?? [];
-
-                                    // pastikan jadi array of array
-                                    if (is_string($rawOptions)) {
-                                        $tmp = json_decode($rawOptions, true);
-                                        $rawOptions = is_array($tmp) ? $tmp : [];
-                                    } elseif (!is_array($rawOptions)) {
-                                        $rawOptions = [];
-                                    }
-
-                                    // normalisasi opsi builder
-                                    $builderOpts = [];
-                                    foreach ($rawOptions as $row) {
-                                        if (!is_array($row)) continue;
-
-                                        $label =
-                                            $row['option_text']
-                                            ?? ($row['label']
-                                            ?? ($row['text']
-                                            ?? ($row['name']
-                                            ?? ($row['value'] ?? ''))));
-
-                                        $label = trim((string) $label);
-                                        if ($label === '') continue;
-
-                                        $builderOpts[] = $label;
-                                    }
-
-                                    // 2. Kumpulkan label yang DIPILIH user dari $answer / $item
-                                    $selectedSet = [];
-
-                                    // ambil jawaban mentah
-                                    $answerRaw = $answer
-                                        ?? ($item['selected_values']
-                                        ?? ($item['selected_labels']
-                                        ?? ($item['selected'] ?? null)));
-
-                                    $pushSelected = function ($lbl) use (&$selectedSet, $norm) {
-                                        $lbl = trim((string) $lbl);
-                                        if ($lbl === '') return;
-                                        $selectedSet[$norm($lbl)] = true;
-                                    };
-
-                                    if (is_array($answerRaw)) {
-                                        foreach ($answerRaw as $row) {
-                                            if (is_array($row)) {
-                                                $lbl =
-                                                    $row['option_text']
-                                                    ?? ($row['label']
-                                                    ?? ($row['text']
-                                                    ?? ($row['name']
-                                                    ?? ($row['value'] ?? ''))));
-
-                                                // kalau ada field selected, hanya masuk kalau true
-                                                $sel = array_key_exists('selected', $row)
-                                                    ? (bool) $row['selected']
-                                                    : true;
-
-                                                if ($sel) {
-                                                    $pushSelected($lbl);
-                                                }
-                                            } else {
-                                                $pushSelected($row);
-                                            }
-                                        }
-                                    } elseif (is_string($answerRaw) && $answerRaw !== '') {
-                                        $decoded = json_decode($answerRaw, true);
-                                        if (is_array($decoded)) {
-                                            foreach ($decoded as $row) {
-                                                if (is_array($row)) {
-                                                    $lbl =
-                                                        $row['option_text']
-                                                        ?? ($row['label']
-                                                        ?? ($row['text']
-                                                        ?? ($row['name']
-                                                        ?? ($row['value'] ?? ''))));
-
-                                                    $sel = array_key_exists('selected', $row)
-                                                        ? (bool) $row['selected']
-                                                        : true;
-
-                                                    if ($sel) {
-                                                        $pushSelected($lbl);
-                                                    }
-                                                } else {
-                                                    $pushSelected($row);
-                                                }
-                                            }
-                                        } else {
-                                            // string "A,B,C"
-                                            foreach (explode(',', $answerRaw) as $part) {
-                                                $pushSelected($part);
-                                            }
-                                        }
-                                    }
-
-                                    // 3. Build opsi final: SEMUA dari builder, centang kalau ada di selectedSet
                                     $opts = [];
-                                    foreach ($builderOpts as $label) {
-                                        $opts[] = [
-                                            'option_text' => $label,
-                                            'selected'    => !empty($selectedSet[$norm($label)]),
-                                        ];
+
+                                    // 💡 LOGIC LAMA (yang lu bilang sudah sesuai)
+                                    if (is_array($answer)) {
+                                        // contoh: [
+                                        //   ['option_text' => 'Dimas', 'selected' => true],
+                                        //   ['option_text' => 'Dimas Halim', 'selected' => false],
+                                        //   ...
+                                        // ]
+                                        $opts = $answer;
+                                    } elseif (is_string($answer) && $answer !== '') {
+                                        $decoded = json_decode($answer, true);
+
+                                        if (is_array($decoded) && isset($decoded[0]['option_text'])) {
+                                            // contoh: JSON array of object dengan option_text & selected
+                                            $opts = $decoded;
+                                        } else {
+                                            // contoh: "Dimas,Dimas Halim" -> semua dianggap selected
+                                            $parts = array_filter(
+                                                array_map('trim', explode(',', $answer)),
+                                                fn ($v) => $v !== ''
+                                            );
+
+                                            $opts = array_map(
+                                                fn ($v) => ['option_text' => $v, 'selected' => true],
+                                                $parts
+                                            );
+                                        }
                                     }
                                 @endphp
 
                                 <div class="answer multiple-choice-group" style="{{ $ansGap }}">
                                     @forelse ($opts as $opt)
                                         @php $checked = !empty($opt['selected']); @endphp
+
                                         <label class="checkbox-label">
                                             <span class="checkbox {{ $checked ? 'is-checked' : '' }}">
                                                 <span class="fill"></span>
@@ -419,6 +338,7 @@
                                     @endforelse
                                 </div>
                             @break
+
 
                             @case('5') {{-- YES/NO WITH OTHER QUESTION --}}
                                 @php
