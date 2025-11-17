@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Helpers\ResponseFormatter;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateBrokerRequest;
 use App\Models\Broker;
@@ -104,21 +105,16 @@ class BrokerController extends Controller
             $validator = Validator::make($request->all(), [
                 'broker_name' => ['required', 'string', 'max:150'],
                 'email' => ['required', 'email:rfc', 'max:191', 'unique:brokers,email'],
-                // 'email' => ['required', 'email:rfc,dns', 'max:191', 'unique:brokers,email'],
                 'password' => ['required', 'string', 'min:8'],
             ], [
                 'email.unique' => 'Email sudah terdaftar. Gunakan email lain.',
             ]);
 
             if ($validator->fails()) {
-                return response()->json([
-                    'meta' => [
-                        'code' => 422,
-                        'status' => 'fail',
-                        'message' => 'Validasi gagal',
-                    ],
-                    'errors' => $validator->errors(),
-                ], 422);
+                return ResponseFormatter::validationError(
+                    errors: $validator->errors()->toArray(),
+                    message: 'Validasi gagal'
+                );
             }
 
             // 2) NORMALISASI
@@ -128,34 +124,28 @@ class BrokerController extends Controller
             $pass = (string) $payload['password'];
 
             if ($name === '' || $email === '' || $pass === '') {
-                return response()->json([
-                    'meta' => [
-                        'code' => 422,
-                        'status' => 'fail',
-                        'message' => 'Validasi gagal',
+                return ResponseFormatter::validationError(
+                    errors: [
+                        'general' => ['broker_name, email, dan password wajib diisi.'],
                     ],
-                    'errors' => ['general' => ['broker_name, email, dan password wajib diisi.']],
-                ], 422);
+                    message: 'Validasi gagal'
+                );
             }
 
             // (opsional) cepat-fail sebelum transaksi
             if (Broker::where('email', $email)->exists()) {
-                return response()->json([
-                    'meta' => [
-                        'code' => 422,
-                        'status' => 'fail',
-                        'message' => 'Validasi gagal',
-                    ],
-                    'errors' => ['email' => ['Email sudah terdaftar.']],
-                ], 422);
+                return ResponseFormatter::validationError(
+                    errors: ['email' => ['Email sudah terdaftar.']],
+                    message: 'Validasi gagal'
+                );
             }
 
             // 3) TRANSAKSI
             /** @var Broker $broker */
             $broker = DB::transaction(function () use ($name, $email, $pass) {
-                $brokerId = $this->generateBrokerCode();          // BRK-00001, ...
-                $apiKey = $this->uniqueKeyHex(32, 'api_key');   // 32 hex chars
-                $secretKey = $this->uniqueKeyHex(64, 'secret_key');// 64 hex chars
+                $brokerId = $this->generateBrokerCode();         // BRK-00001, ...
+                $apiKey = $this->uniqueKeyHex(32, 'api_key');  // 32 hex chars
+                $secretKey = $this->uniqueKeyHex(64, 'secret_key'); // 64 hex chars
 
                 $broker = Broker::create([
                     'broker_id' => $brokerId,
@@ -181,13 +171,8 @@ class BrokerController extends Controller
             });
 
             // 4) SUKSES
-            return response()->json([
-                'meta' => [
-                    'code' => 201,
-                    'status' => 'success',
-                    'message' => 'Broker berhasil didaftarkan',
-                ],
-                'data' => [
+            return ResponseFormatter::success(
+                data: [
                     'id' => $broker->id,
                     'broker_id' => $broker->broker_id,
                     'broker_name' => $broker->broker_name,
@@ -195,18 +180,16 @@ class BrokerController extends Controller
                     'api_key' => $broker->api_key,
                     'secret_key' => $broker->secret_key,
                 ],
-            ], 201);
+                message: 'Broker berhasil didaftarkan',
+                code: 201
+            );
 
         } catch (ValidationException $e) {
             // backup untuk validasi tambahan (jika ada)
-            return response()->json([
-                'meta' => [
-                    'code' => 422,
-                    'status' => 'fail',
-                    'message' => 'Validasi gagal',
-                ],
-                'errors' => $e->errors(),
-            ], 422);
+            return ResponseFormatter::validationError(
+                errors: $e->errors(),
+                message: 'Validasi gagal'
+            );
 
         } catch (QueryException $e) {
             // MySQL error codes
@@ -216,14 +199,13 @@ class BrokerController extends Controller
 
             // 1062 = duplicate key → 422
             if ($driverErr === 1062) {
-                return response()->json([
-                    'meta' => [
-                        'code' => 422,
-                        'status' => 'fail',
-                        'message' => 'Email sudah terdaftar.',
-                    ],
-                    'errors' => ['email' => ['Email sudah terdaftar.']],
-                ], 422);
+                return ResponseFormatter::customError(
+                    errorCode: 'EMAIL_ALREADY_REGISTERED',
+                    message: 'Email sudah terdaftar.',
+                    httpCode: 422,
+                    data: null,
+                    errors: ['email' => ['Email sudah terdaftar.']]
+                );
             }
 
             // 1213 = deadlock, 1205 = lock wait timeout → 409 (bisa retry)
@@ -234,13 +216,11 @@ class BrokerController extends Controller
                     'message' => $msg,
                 ]);
 
-                return response()->json([
-                    'meta' => [
-                        'code' => 409,
-                        'status' => 'fail',
-                        'message' => 'Permintaan tidak dapat diproses saat ini. Silakan coba lagi.',
-                    ],
-                ], 409);
+                return ResponseFormatter::customError(
+                    errorCode: 'DB_LOCK_CONTENTION',
+                    message: 'Permintaan tidak dapat diproses saat ini. Silakan coba lagi.',
+                    httpCode: 409
+                );
             }
 
             // 2002/2006 = connection issues → 503 (service unavailable)
@@ -251,13 +231,11 @@ class BrokerController extends Controller
                     'message' => $msg,
                 ]);
 
-                return response()->json([
-                    'meta' => [
-                        'code' => 503,
-                        'status' => 'error',
-                        'message' => 'Layanan database tidak tersedia. Coba beberapa saat lagi.',
-                    ],
-                ], 503);
+                return ResponseFormatter::customError(
+                    errorCode: 'DB_UNAVAILABLE',
+                    message: 'Layanan database tidak tersedia. Coba beberapa saat lagi.',
+                    httpCode: 503
+                );
             }
 
             // Default untuk QueryException lain → 409 (bukan 500)
@@ -267,27 +245,25 @@ class BrokerController extends Controller
                 'message' => $msg,
             ]);
 
-            return response()->json([
-                'meta' => [
-                    'code' => 409,
-                    'status' => 'fail',
-                    'message' => 'Pendaftaran broker gagal diproses saat ini.',
-                ],
-            ], 409);
+            return ResponseFormatter::customError(
+                errorCode: 'BROKER_REGISTER_CONFLICT',
+                message: 'Pendaftaran broker gagal diproses saat ini.',
+                httpCode: 409
+            );
 
         } catch (Throwable $e) {
-            // Semua error tak terduga → treat as 409 agar tidak 500
+            // Semua error tak terduga
             Log::error('BROKER_REGISTER_FAILED', [
                 'message' => $e->getMessage(),
             ]);
 
-            return response()->json([
-                'meta' => [
-                    'code' => 409,
-                    'status' => 'fail',
-                    'message' => 'Pendaftaran broker gagal diproses.',
-                ],
-            ], 409);
+            return ResponseFormatter::customError(
+                errorCode: 'BROKER_REGISTER_FAILED',
+                message: 'Pendaftaran broker gagal diproses.',
+                httpCode: 409,
+                data: null,
+                errors: ['exception' => $e->getMessage()]
+            );
         }
     }
 
