@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Helpers\LogHelper;
 use App\Helpers\ResponseFormatter;
 use App\Http\Controllers\Controller;
 use App\Models\QuestionnaireAnswer;
@@ -17,10 +18,18 @@ class QuestionnaireAnswerController extends Controller
     {
         // ✅ Validasi format QNR ID (contoh: QNR-00047)
         if (!preg_match('/^QNR-\d{5}$/', $qnr_id)) {
-            return ResponseFormatter::error(
-                null,
-                'Format QNR ID tidak valid. Contoh: QNR-00047',
-                400
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: $qnr_id,
+                action: 'get_answer_invalid_qnr_format',
+                oldData: null,
+                newData: ['qnr_id' => $qnr_id]
+            );
+
+            return ResponseFormatter::customError(
+                errorCode: 'INVALID_QNR_ID_FORMAT',
+                message: 'Format QNR ID tidak valid. Contoh: QNR-00047',
+                httpCode: 400,
+                data: ['qnr_id' => $qnr_id]
             );
         }
 
@@ -31,10 +40,18 @@ class QuestionnaireAnswerController extends Controller
             ->get();
 
         if ($answers->isEmpty()) {
-            return ResponseFormatter::error(
-                null,
-                'Jawaban tidak ditemukan untuk QNR ID tersebut.',
-                404
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: $qnr_id,
+                action: 'get_answer_not_found',
+                oldData: null,
+                newData: null
+            );
+
+            return ResponseFormatter::customError(
+                errorCode: 'ANSWER_NOT_FOUND',
+                message: 'Jawaban tidak ditemukan untuk QNR ID tersebut.',
+                httpCode: 404,
+                data: ['qnr_id' => $qnr_id]
             );
         }
 
@@ -59,11 +76,15 @@ class QuestionnaireAnswerController extends Controller
         })->values();
 
         // ✅ Response sukses (biar formatter kamu yang set "code" & "status")
-        return ResponseFormatter::success(
-            $data,
-            'Success', // atau 'Data jawaban berhasil diambil.'
-
+        LogHelper::logQuestionnaireChange(
+            questionnaireIdOrCode: $qnr_id,
+            action: 'get_answer_success',
+            oldData: null,
+            newData: $data->toArray()
         );
+
+        // Response sukses
+        return ResponseFormatter::success(data: $data, message: 'Data Jawaban berhasil diambil.');
     }
 
     /**

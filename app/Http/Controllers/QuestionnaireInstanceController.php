@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\LogHelper;
 use App\Helpers\ResponseFormatter;
 use App\Http\Requests\CancelQuestionnaireRequest;
 use App\Http\Requests\SubmitAnswerRequest;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
 use Throwable;
+use Exception;
 
 class QuestionnaireInstanceController extends Controller
 {
@@ -36,7 +38,7 @@ class QuestionnaireInstanceController extends Controller
      *   summary="Submit partial answers for a questionnaire instance",
      *   description="Menyimpan jawaban parsial untuk suatu instance (opsional jika dipakai oleh frontend internal).",
      *   tags={"Questionnaire Instances"},
-     *   security={{"BasicAuth": {}},{"XApiKey": {}},{"XSecretKey": {}}},
+     *   security={{ "BasicAuth": { }},{"XApiKey": {}},{"XSecretKey": {}}},
      *   @OA\Parameter(
      *     name="qnr_id", in="path", required=true,
      *     description="QNR ID instance questionnaire",
@@ -75,11 +77,82 @@ class QuestionnaireInstanceController extends Controller
      *   )
      * )
      */
-    public function submitAnswer(SubmitAnswerRequest $request, string $qnr_id, AnswerService $answerService)
-    {
-        $answers = $request->validatedAnswer();
-        $instance = $answerService->saveAnswers($qnr_id, $answers);
-        return ResponseFormatter::success($instance, 'Berhasil menyimpan jawaban');
+    public function submitAnswer(
+        SubmitAnswerRequest $request,
+        string $qnr_id,
+        AnswerService $answerService
+    ) {
+        try {
+            // ✅ Jawaban sudah divalidasi di FormRequest
+            $answers = $request->validatedAnswer();
+
+            // ✅ Simpan jawaban via service layer
+            $instance = $answerService->saveAnswers($qnr_id, $answers);
+
+            // ✅ Logging sukses (opsional, sesuaikan pola log lu)
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: $qnr_id,
+                action: 'submit_answer_success',
+                oldData: null,
+                newData: [
+                    'answers' => $answers,
+                    'instance' => $instance ? $instance->toArray() : null,
+                ]
+            );
+
+            return ResponseFormatter::success(
+                data: [
+                    'qnr_id' => $instance->qnr_id ?? $qnr_id,
+                    'instance' => $instance,
+                ],
+                message: 'Berhasil menyimpan jawaban'
+            );
+        } catch (ValidationException $e) {
+
+            // 🔴 Validation dari FormRequest (harusnya jarang masuk sini, tapi kita siapin aja)
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: $qnr_id,
+                action: 'submit_answer_validation_error',
+                oldData: null,
+                newData: ['errors' => $e->errors()]
+            );
+
+            return ResponseFormatter::validationError(
+                errors: $e->errors(),
+                message: 'Validasi jawaban questionnaire gagal'
+            );
+        } catch (ModelNotFoundException $e) {
+
+            // 🔴 QNR ID tidak ditemukan
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: $qnr_id,
+                action: 'submit_answer_not_found',
+                oldData: null,
+                newData: ['exception' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::customError(
+                errorCode: 'QUESTIONNAIRE_NOT_FOUND',
+                message: 'Questionnaire tidak ditemukan atau sudah tidak aktif.',
+                httpCode: 404,
+                data: ['qnr_id' => $qnr_id],
+                errors: ['exception' => $e->getMessage()]
+            );
+        } catch (Exception $e) {
+
+            // 🔴 Error umum (bisa error di AnswerService: expired, already answered, dsb)
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: $qnr_id,
+                action: 'submit_answer_error',
+                oldData: null,
+                newData: ['exception' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::internalError(
+                'Gagal menyimpan jawaban questionnaire',
+                ['exception' => $e->getMessage()]
+            );
+        }
     }
 
     // TODO: submit yang digunakan oleh frontend untuk jawab questionnaire nya
@@ -92,7 +165,7 @@ class QuestionnaireInstanceController extends Controller
      *   summary="Submit questionnaire answers (final)",
      *   description="Simpan jawaban final, kirim callback bila configured, dan kembalikan data jawaban.",
      *   tags={"Questionnaire Instances"},
-     *   security={{"BasicAuth": {}},{"XApiKey": {}},{"XSecretKey": {}}},
+     *   security={{ "BasicAuth": { }},{"XApiKey": {}},{"XSecretKey": {}}},
      *   @OA\RequestBody(
      *     required=true,
      *     @OA\JsonContent(
@@ -428,7 +501,6 @@ class QuestionnaireInstanceController extends Controller
                 'message' => $e->getMessage(),
                 'errors' => $e->errors(),
             ], $e->status ?? 422);
-
         } catch (\Exception $e) {
             AuditLogger::log(
                 $request->input('qnr_id') ?? ($qnrIdFromRequest ?? 'unknown'),
@@ -462,7 +534,7 @@ class QuestionnaireInstanceController extends Controller
      *   path="/api/v1/questionnaire-instances/{qnr_id}",
      *   summary="Get Questionnaire Instance by QNR ID",
      *   tags={"Questionnaire Instances"},
-     *   security={{"BasicAuth": {}},{"XApiKey": {}},{"XSecretKey": {}}},
+     *   security={{ "BasicAuth": { }},{"XApiKey": {}},{"XSecretKey": {}}},
      *   @OA\Parameter(
      *     name="qnr_id", in="path", required=true,
      *     @OA\Schema(type="string", example="QNR-20240909-00001")
@@ -867,7 +939,7 @@ class QuestionnaireInstanceController extends Controller
      *   path="/api/v1/cancel-questionnaire/cancel/{qnr_id}",
      *   summary="Cancel questionnaire instance",
      *   tags={"Questionnaire Instances"},
-     *   security={{"BasicAuth": {}},{"XApiKey": {}},{"XSecretKey": {}}},
+     *   security={{ "BasicAuth": { }},{"XApiKey": {}},{"XSecretKey": {}}},
      *   @OA\Parameter(name="qnr_id", in="path", required=true,
      *     @OA\Schema(type="string", example="QNR-20240909-00001")
      *   ),
@@ -937,7 +1009,7 @@ class QuestionnaireInstanceController extends Controller
      *   path="/api/v1/status-questionnaire/status/{qnr_id}",
      *   summary="Get current status of a questionnaire instance",
      *   tags={"Questionnaire Instances"},
-     *   security={{"BasicAuth": {}},{"XApiKey": {}},{"XSecretKey": {}}},
+     *   security={{ "BasicAuth": { }},{"XApiKey": {}},{"XSecretKey": {}}},
      *   @OA\Parameter(name="qnr_id", in="path", required=true,
      *     @OA\Schema(type="string", example="QNR-20240909-00001")
      *   ),
@@ -1073,7 +1145,6 @@ class QuestionnaireInstanceController extends Controller
                 'new_instance_qnr_id' => $new->qnr_id,
                 'url' => $url,
             ], 200);
-
         } catch (Throwable $e) {
             DB::rollBack();
             Log::error('Error reissue questionnaire: ' . $e->getMessage(), [

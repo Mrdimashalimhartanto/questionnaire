@@ -96,11 +96,33 @@ class BrokerApiController extends Controller
 
     public function getAllTemplates(Request $request, BrokerQuestionnaireService $service)
     {
-        $broker = $request->get('broker');
+        try {
+            // Di injek dari middleware broker.basic / AuhenticateBroker
+            $broker = $request->get('broker');
 
-        $data = $service->getAllTemplates($broker);
+            $data = $service->getAllTemplates($broker);
 
-        return ResponseFormatter::success($data, 'All broker questionnaire templates retrieved');
+            // Loggin sukses (opsional)
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: null,
+                action: 'broker_get_all_templates',
+                oldData: ['broker' => $broker],
+                newData: is_array($data) ? $data : (method_exists($data, 'toArray') ? $data->toArray() : $data)
+            );
+
+            return ResponseFormatter::success(data: $data, message: 'All broker questionnaire template retrieved successfully.');
+        } catch (Exception $e) {
+
+            // Logging error
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: null,
+                action: 'broker_get_all_templates_error',
+                oldData: ['broker' => $broker],
+                newData: ['error' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::internalError('Failed to retrieve broker questionnaire templates', ['exception' => $e->getMessage()]);
+        }
     }
 
 

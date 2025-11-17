@@ -7,66 +7,141 @@ use App\Helpers\ResponseFormatter;
 use App\Models\Questionnaire;
 use App\Models\QuestionnaireInstance;
 use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class QuestionnaireController extends Controller
 {
     public function index(): JsonResponse
     {
         try {
-            // $questionnaires = Questionnaire::all();
-
-            $user = auth()->user(); // ambil user login
+            $user = auth()->user();
             $brokerId = $user->broker_id ?? null;
 
-            // Jika broker_id ada → filter berdasarkan broker
-            // Jika broker_id tidak ada (misalnya superadmin) → bisa lihat semua
+            // Base query
             $query = Questionnaire::query();
 
+            // Jika broker login → hanya show questionnaire miliknya
             if ($brokerId) {
                 $query->where('broker_id', $brokerId);
             }
 
             $questionnaires = $query->get();
 
-            LogHelper::logQuestionnaireChange(null, 'fetch_all', null, $questionnaires->toArray());
+            // Logging sukses
+            LogHelper::logQuestionnaireChange(
+                null,
+                'fetch_all',
+                null,
+                $questionnaires->toArray()
+            );
 
-            return ResponseFormatter::success($questionnaires, 'Data retrieved successfully')->setStatusCode(200);
+            return ResponseFormatter::success(
+                data: $questionnaires,
+                message: 'Data retrieved successfully'
+            );
+
+        } catch (\Illuminate\Database\QueryException $e) {
+
+            LogHelper::logQuestionnaireChange(
+                null,
+                'fetch_all_query_error',
+                null,
+                ['exception' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::customError(
+                errorCode: 'DATABASE_QUERY_ERROR',
+                message: 'Database query error while fetching questionnaires.',
+                httpCode: 500,
+                data: null,
+                errors: ['exception' => $e->getMessage()]
+            );
+
         } catch (Exception $e) {
-            LogHelper::logQuestionnaireChange(null, 'fetch_all_error', null, ['error' => $e->getMessage()]);
-            return ResponseFormatter::error(null, 'Failed to fetch questionnaires', 500);
+
+            LogHelper::logQuestionnaireChange(
+                null,
+                'fetch_all_error',
+                null,
+                ['exception' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::internalError(
+                'Failed to fetch questionnaires',
+                ['exception' => $e->getMessage()]
+            );
         }
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'questionnaire_name' => 'required|string|max:255',
-            'questionnaire_description' => 'required|string|max:500',
-            'questionnaire_json' => 'required|array|min:1',
-        ]);
-
         try {
-            $user = auth()->user();
-
-            $questionnaire = Questionnaire::create([
-                'questionnaire_name' => $request->questionnaire_name,
-                'questionnaire_description' => $request->questionnaire_description,
-                'questionnaire_json' => $request->questionnaire_json,
-                'broker_id' => $user->broker_id ?? null, // <— auto isi broker
+            // ✅ Validasi pakai try-catch biar bisa balikin ResponseFormatter::validationError
+            $validated = $request->validate([
+                'questionnaire_name' => ['required', 'string', 'max:255'],
+                'questionnaire_description' => ['required', 'string', 'max:500'],
+                'questionnaire_json' => ['required', 'array', 'min:1'],
             ]);
 
-            LogHelper::logQuestionnaireChange($questionnaire->id, 'create', null, $questionnaire->toArray());
+            $user = auth()->user();
+            $brokerId = $user->broker_id ?? null;
 
-            return response()->json([
-                'message' => 'Questionnaire created successfully',
-                'data' => $questionnaire
-            ], 201);
+            // ✅ Create questionnaire
+            $questionnaire = Questionnaire::create([
+                'questionnaire_name' => $validated['questionnaire_name'],
+                'questionnaire_description' => $validated['questionnaire_description'],
+                'questionnaire_json' => $validated['questionnaire_json'],
+                'broker_id' => $brokerId, // auto isi broker kalau ada
+            ]);
+
+            // ✅ Logging sukses
+            LogHelper::logQuestionnaireChange(
+                $questionnaire->id,
+                'create',
+                null,
+                $questionnaire->toArray()
+            );
+
+            // ✅ Gunakan ResponseFormatter dengan HTTP 201
+            return ResponseFormatter::success(
+                data: $questionnaire,
+                message: 'Questionnaire created successfully',
+                code: 201
+            );
+
+        } catch (ValidationException $e) {
+
+            // ✅ Logging validation error
+            LogHelper::logQuestionnaireChange(
+                null,
+                'create_validation_error',
+                null,
+                ['errors' => $e->errors()]
+            );
+
+            return ResponseFormatter::validationError(
+                errors: $e->errors(),
+                message: 'Validation failed when creating questionnaire'
+            );
+
         } catch (Exception $e) {
-            LogHelper::logQuestionnaireChange(null, 'create_error', null, ['error' => $e->getMessage()]);
-            return response()->json(['error' => 'Failed to create questionnaire', 'message' => $e->getMessage()], 500);
+
+            // ✅ Logging internal error
+            LogHelper::logQuestionnaireChange(
+                null,
+                'create_error',
+                null,
+                ['exception' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::internalError(
+                'Failed to create questionnaire',
+                ['exception' => $e->getMessage()]
+            );
         }
     }
 
@@ -88,7 +163,7 @@ class QuestionnaireController extends Controller
                 $questionnaire->toArray()
             );
 
-            return ResponseFormatter::success($questionnaire, 'Questionnaire found');
+            return ResponseFormatter::success(data: $questionnaire, message: 'Questionnaire found');
         } catch (Exception $e) {
             LogHelper::logQuestionnaireChange(
                 $questionnaire_id,
@@ -97,42 +172,148 @@ class QuestionnaireController extends Controller
                 ['error' => $e->getMessage()]
             );
 
-            return ResponseFormatter::error(null, 'Questionnaire not found or unauthorized', 404);
+            return ResponseFormatter::notFound('Questionnaire not found or unauthorized');
         }
     }
 
 
-    public function update(Request $request, $id)
+    public function update(Request $request, $id): JsonResponse
     {
         try {
+            // Optional: validasi simple (kalau mau lebih strict, tinggal tambahin rules)
+            $validated = $request->validate([
+                'name' => ['nullable', 'string', 'max:255'],
+                'description' => ['nullable', 'string'],
+            ]);
+
+            // Cari questionnaire
             $questionnaire = Questionnaire::findOrFail($id);
             $dataBefore = $questionnaire->toArray();
 
-            $questionnaire->update($request->only(['name', 'description']));
+            // Update hanya field tertentu
+            $questionnaire->update([
+                'name' => $validated['name'] ?? $questionnaire->name,
+                'description' => $validated['description'] ?? $questionnaire->description,
+            ]);
 
-            LogHelper::logQuestionnaireChange($id, 'update', $dataBefore, $questionnaire->toArray());
+            LogHelper::logQuestionnaireChange(
+                $id,
+                'update',
+                $dataBefore,
+                $questionnaire->toArray()
+            );
 
-            return ResponseFormatter::success($questionnaire, 'Questionnaire updated successfully')->setStatusCode(200);
+            return ResponseFormatter::success(
+                data: $questionnaire,
+                message: 'Questionnaire updated successfully',
+            );
+
+        } catch (ModelNotFoundException $e) {
+
+            LogHelper::logQuestionnaireChange(
+                $id,
+                'update_not_found',
+                null,
+                ['exception' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::notFound('Questionnaire not found');
+
+        } catch (ValidationException $e) {
+
+            LogHelper::logQuestionnaireChange(
+                $id,
+                'update_validation_error',
+                null,
+                ['errors' => $e->errors()]
+            );
+
+            return ResponseFormatter::validationError(
+                errors: $e->errors(),
+                message: 'Validation failed when updating questionnaire'
+            );
+
         } catch (Exception $e) {
-            LogHelper::logQuestionnaireChange($id, 'update_error', null, ['error' => $e->getMessage()]);
-            return ResponseFormatter::error(null, 'Failed to update questionnaire', 500);
+
+            LogHelper::logQuestionnaireChange(
+                $id,
+                'update_error',
+                null,
+                ['exception' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::internalError(
+                'Failed to update questionnaire',
+                ['exception' => $e->getMessage()]
+            );
         }
     }
 
-    public function destroy($id)
+    public function destroy($id): JsonResponse
     {
         try {
+            // Ambil record
             $questionnaire = Questionnaire::findOrFail($id);
             $dataBefore = $questionnaire->toArray();
 
+            // Hapus record
             $questionnaire->delete();
 
-            LogHelper::logQuestionnaireChange($id, 'delete', $dataBefore, null);
+            // Logging
+            LogHelper::logQuestionnaireChange(
+                $id,
+                'delete',
+                $dataBefore,
+                null
+            );
 
-            return ResponseFormatter::success(null, 'Questionnaire deleted successfully');
+            return ResponseFormatter::success(
+                data: null,
+                message: 'Questionnaire deleted successfully'
+            );
+
+        } catch (ModelNotFoundException $e) {
+
+            LogHelper::logQuestionnaireChange(
+                $id,
+                'delete_not_found',
+                null,
+                ['exception' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::notFound('Questionnaire not found');
+
+        } catch (\Illuminate\Database\QueryException $e) {
+
+            // Misal: gagal delete karena foreign key constraints, record terkait masih ada
+            LogHelper::logQuestionnaireChange(
+                $id,
+                'delete_constraint_error',
+                null,
+                ['exception' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::customError(
+                errorCode: 'DELETE_CONSTRAINT_ERROR',
+                message: 'Cannot delete questionnaire because it is linked to other records.',
+                httpCode: 409, // Conflict
+                data: ['questionnaire_id' => $id],
+                errors: ['exception' => $e->getMessage()]
+            );
+
         } catch (Exception $e) {
-            LogHelper::logQuestionnaireChange($id, 'delete_error', null, ['error' => $e->getMessage()]);
-            return ResponseFormatter::error(null, 'Failed to delete questionnaire', 500);
+
+            LogHelper::logQuestionnaireChange(
+                $id,
+                'delete_error',
+                null,
+                ['exception' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::internalError(
+                'Failed to delete questionnaire',
+                ['exception' => $e->getMessage()]
+            );
         }
     }
 
@@ -140,13 +321,21 @@ class QuestionnaireController extends Controller
     // Create from template questionnaire
     public function createFromTemplate(Request $request): JsonResponse
     {
-        $request->validate([
-            'template_questionnaire_id' => 'required|string|exists:questionnaires,questionnaire_id',
-        ]);
-
         try {
-            $template = Questionnaire::where('questionnaire_id', $request->template_questionnaire_id)->first();
+            // ✅ Validasi request
+            $validated = $request->validate([
+                'template_questionnaire_id' => [
+                    'required',
+                    'string',
+                    'exists:questionnaires,questionnaire_id',
+                ],
+            ]);
 
+            // ✅ Ambil template questionnaire berdasarkan questionnaire_id
+            $template = Questionnaire::where('questionnaire_id', $validated['template_questionnaire_id'])
+                ->firstOrFail();
+
+            // ✅ Buat instance baru (simulasi / clone dari template)
             $newInstance = QuestionnaireInstance::create([
                 'template_questionnaire_id' => $template->questionnaire_id,
                 'questionnaire_name' => $template->questionnaire_name,
@@ -154,8 +343,10 @@ class QuestionnaireController extends Controller
                 'questionnaire_json' => $template->questionnaire_json,
             ]);
 
+            // ✅ Generate URL akses (frontend)
             $accessUrl = url('/questionnaire/' . $newInstance->qnr_id);
 
+            // ✅ Logging
             LogHelper::logQuestionnaireChange(
                 questionnaireIdOrCode: $newInstance->qnr_id,
                 action: 'create_from_template',
@@ -163,41 +354,97 @@ class QuestionnaireController extends Controller
                 newData: $newInstance->toArray()
             );
 
-            return ResponseFormatter::success([
-                'questionnaire_id' => $newInstance->qnr_id,
-                'access_url' => $accessUrl,
-                'data' => $newInstance
-            ], 'Simulasi questionnaire berhasil dibuat dari template')->setStatusCode(201);
+            // ✅ Response sukses (201 Created)
+            return ResponseFormatter::success(
+                data: [
+                    'qnr_id' => $newInstance->qnr_id,
+                    'access_url' => $accessUrl,
+                    'instance' => $newInstance,
+                    'template_id' => $template->questionnaire_id,
+                    'template_name' => $template->questionnaire_name,
+                ],
+                message: 'Simulasi questionnaire berhasil dibuat dari template',
+                code: 201
+            );
+
+        } catch (ValidationException $e) {
+
+            // 🔴 Validation gagal
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: null,
+                action: 'create_from_template_validation_error',
+                oldData: null,
+                newData: ['errors' => $e->errors()]
+            );
+
+            return ResponseFormatter::validationError(
+                errors: $e->errors(),
+                message: 'Validasi gagal saat membuat questionnaire dari template'
+            );
+
         } catch (Exception $e) {
+
+            // 🔴 Error lain (DB, logic, dsb)
             LogHelper::logQuestionnaireChange(
                 questionnaireIdOrCode: null,
                 action: 'create_from_template_error',
                 oldData: null,
-                newData: ['error' => $e->getMessage()]
+                newData: ['exception' => $e->getMessage()]
             );
 
-            return ResponseFormatter::error(null, 'Gagal membuat questionnaire dari template', 500);
+            return ResponseFormatter::internalError(
+                'Gagal membuat questionnaire dari template',
+                ['exception' => $e->getMessage()]
+            );
         }
     }
 
-    public function getTemplateById($template_id)
+    public function getTemplateById($template_id): JsonResponse
     {
-        $template = Questionnaire::where('questionnaire_id', $template_id)->first();
+        try {
+            $template = Questionnaire::where('questionnaire_id', $template_id)->first();
 
-        if (!$template) {
-            return response()->json([
-                'code' => 404,
-                'status' => 'error',
-                'message' => 'Template questionnaire tidak ditemukan.'
-            ], 404);
+            if (!$template) {
+                // 🔴 Logging not found (opsional)
+                LogHelper::logQuestionnaireChange(
+                    questionnaireIdOrCode: $template_id,
+                    action: 'get_template_not_found',
+                    oldData: null,
+                    newData: null
+                );
+
+                return ResponseFormatter::notFound('Template questionnaire tidak ditemukan.');
+            }
+
+            // 🔵 Logging sukses (opsional)
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: $template->questionnaire_id,
+                action: 'get_template_success',
+                oldData: null,
+                newData: ['questionnaire_json' => $template->questionnaire_json]
+            );
+
+            return ResponseFormatter::success(
+                data: [
+                    'questionnaire_json' => $template->questionnaire_json
+                ],
+                message: 'Template questionnaire ditemukan'
+            );
+
+        } catch (Exception $e) {
+
+            // 🔴 Logging error
+            LogHelper::logQuestionnaireChange(
+                questionnaireIdOrCode: $template_id,
+                action: 'get_template_error',
+                oldData: null,
+                newData: ['exception' => $e->getMessage()]
+            );
+
+            return ResponseFormatter::internalError(
+                'Gagal mengambil template questionnaire',
+                ['exception' => $e->getMessage()]
+            );
         }
-
-        return response()->json([
-            'code' => 200,
-            'status' => 'success',
-            'data' => [
-                'questionnaire_json' => $template->questionnaire_json
-            ]
-        ]);
     }
 }
