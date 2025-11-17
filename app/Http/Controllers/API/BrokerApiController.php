@@ -238,10 +238,23 @@ class BrokerApiController extends Controller
 
     public function listbroker()
     {
-        return Broker::query()
-            ->select(['id', 'broker_id', 'broker_name', 'email', 'created_at'])
-            ->orderBy('id', 'asc')
-            ->latest('id')
-            ->get();
+        try {
+            $data = Broker::query()
+                ->select(['id', 'broker_id', 'broker_name', 'email', 'created_at'])
+                ->orderBy('id', 'asc')
+                ->get();
+
+            return ResponseFormatter::success(
+                data: $data,
+                message: 'Daftar broker berhasil diambil'
+            );
+
+        } catch (Exception $e) {
+
+            return ResponseFormatter::internalError(
+                'Gagal mengambil daftar broker',
+                ['exception' => $e->getMessage()]
+            );
+        }
     }
 }
