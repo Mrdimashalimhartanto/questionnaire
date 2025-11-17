@@ -126,18 +126,20 @@ class BrokerApiController extends Controller
 
             $result = $service->listQuestionnaireByBroker($broker);
 
+            // Jika kosong → tetap sukses (200)
             if ($result['empty']) {
-                return response()->json([
-                    'code' => 200,
-                    'status' => 'success',
-                    'message' => $result['message'],
-                    'data' => [],
-                ], 200);
+                return ResponseFormatter::success(
+                    data: [],
+                    message: $result['message']
+                );
             }
 
-            // ===== helper: konversi nilai apapun ke STRING JSON =====
+            /*
+            |--------------------------------------------------------------------------
+            | Helper: Convert value → STRING JSON
+            |--------------------------------------------------------------------------
+            */
             $toJsonString = function ($val): string {
-                // normalize arrayable/object -> array
                 if ($val instanceof \Illuminate\Contracts\Support\Arrayable) {
                     $val = $val->toArray();
                 } elseif (is_object($val) && method_exists($val, 'toArray')) {
@@ -150,19 +152,20 @@ class BrokerApiController extends Controller
 
                 if (is_string($val)) {
                     $trim = ltrim($val);
-                    // sudah string JSON? (diawali { atau [) → biarkan
                     if ($trim !== '' && in_array($trim[0], ['{', '['])) {
                         return $val;
                     }
-                    // string biasa → jadikan JSON string valid
                     return json_encode($val, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 }
 
-                // tipe lain/null → kosong
                 return '';
             };
 
-            // ===== helper: str_ends_with fallback untuk PHP < 8.0 =====
+            /*
+            |--------------------------------------------------------------------------
+            | Fallback str_ends_with untuk PHP < 8
+            |--------------------------------------------------------------------------
+            */
             if (!function_exists('str_ends_with')) {
                 function str_ends_with($haystack, $needle)
                 {
@@ -173,9 +176,12 @@ class BrokerApiController extends Controller
                 }
             }
 
-            // ===== helper rekursif: convert semua *_json / kandidat jadi STRING JSON, di semua level =====
+            /*
+            |--------------------------------------------------------------------------
+            | Recursive JSON converter untuk semua key *_json
+            |--------------------------------------------------------------------------
+            */
             $convertJsonKeysRecursively = function ($data) use (&$convertJsonKeysRecursively, $toJsonString) {
-                // normalisasi awal
                 if ($data instanceof \Illuminate\Contracts\Support\Arrayable) {
                     $data = $data->toArray();
                 } elseif (is_object($data)) {
@@ -183,53 +189,58 @@ class BrokerApiController extends Controller
                 }
 
                 if (!is_array($data)) {
-                    return $data; // scalar → kembalikan apa adanya
+                    return $data;
                 }
 
                 $out = [];
                 foreach ($data as $k => $v) {
-                    // jika key kandidat JSON → paksa STRING JSON
                     if (
                         is_string($k) && (
-                            $k === 'questionnaire_json'
-                            || $k === 'answers_json'
-                            || $k === 'survey_answer'
-                            || str_ends_with($k, '_json')
+                            $k === 'questionnaire_json' ||
+                            $k === 'answers_json' ||
+                            $k === 'survey_answer' ||
+                            str_ends_with($k, '_json')
                         )
                     ) {
                         $out[$k] = $toJsonString($v);
                     } else {
-                        // lanjutkan rekursi ke bawah
                         $out[$k] = $convertJsonKeysRecursively($v);
                     }
                 }
+
                 return $out;
             };
 
-            // ===== normalisasi & konversi seluruh struktur data dari service =====
+            /*
+            |--------------------------------------------------------------------------
+            | Apply converter ke hasil dari service
+            |--------------------------------------------------------------------------
+            */
             $raw = $result['data'] ?? [];
             $data = $convertJsonKeysRecursively($raw);
 
-            // response standar
-            return response()->json([
-                'code' => 200,
-                'status' => 'success',
-                'message' => 'Daftar questionnaire milik broker berhasil diambil',
-                'data' => $data,
-            ], 200, [], JSON_UNESCAPED_SLASHES);
+            /*
+            |--------------------------------------------------------------------------
+            | FINAL RESPONSE — pakai ResponseFormatter (consistent dengan health)
+            |--------------------------------------------------------------------------
+            */
+            return ResponseFormatter::success(
+                data: $data,
+                message: 'Daftar questionnaire milik broker berhasil diambil'
+            );
 
         } catch (Throwable $e) {
-            Log::error('listByBroker_error', [
-                'msg' => $e->getMessage(),
+
+            Log::error('listQuestionnaireByBroker_error', [
+                'message' => $e->getMessage(),
                 'line' => $e->getLine(),
                 'file' => $e->getFile(),
             ]);
 
-            return response()->json([
-                'code' => 500,
-                'status' => 'error',
-                'message' => 'Terjadi kesalahan pada server',
-            ], 500);
+            return ResponseFormatter::internalError(
+                'Terjadi kesalahan pada server',
+                ['exception' => $e->getMessage()]
+            );
         }
     }
 
