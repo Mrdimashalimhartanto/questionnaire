@@ -23,54 +23,49 @@ use OpenApi\Annotations as OA;
 class BrokerApiController extends Controller
 {
 
-    public function brokerCreateTemplate(BrokerCreateTemplateRequest $request, QuestionnaireInstanceService $service)
-    {
+    public function brokerCreateTemplate(
+        BrokerCreateTemplateRequest $request,
+        QuestionnaireInstanceService $service
+    ) {
         try {
-            $data = $service->createFromTemplate($request->validated(), $request->broker);
+            // data sudah di-validate di FormRequest
+            $payload = $request->validated();
 
-            return response()->json([
-                'meta' => [
-                    'code' => 201,
-                    'status' => 'success',
-                    'message' => 'Questionnaire instance berhasil dibuat',
-                ],
-                'data' => $data,
-            ], 201);
+            // biasanya broker di-inject via middleware
+            $broker = $request->broker ?? $request->get('broker');
+
+            $data = $service->createFromTemplate($payload, $broker);
+
+            return ResponseFormatter::success(
+                data: $data,
+                message: 'Questionnaire instance berhasil dibuat',
+                code: 201
+            );
 
         } catch (ValidationException $e) {
-            // Validasi dari service (mis. expired_in_days) → 422
-            return response()->json([
-                'meta' => [
-                    'code' => 422,
-                    'status' => 'fail',
-                    'message' => 'Validasi gagal',
-                ],
-                'errors' => $e->errors(),
-            ], 422);
+
+            return ResponseFormatter::validationError(
+                errors: $e->errors(),
+                message: 'Validasi gagal'
+            );
 
         } catch (ModelNotFoundException $e) {
-            // Template tidak ditemukan → 404
-            return response()->json([
-                'meta' => [
-                    'code' => 404,
-                    'status' => 'fail',
-                    'message' => 'Template tidak ditemukan',
-                ],
-            ], 404);
+
+            return ResponseFormatter::notFound('Template tidak ditemukan');
 
         } catch (Exception $e) {
-            // Bisnis error dari service (duplicate external_id / sudah dijawab / FRONTEND_URL/QNR ID)
-            // → 409 Conflict agar tidak dianggap server error
-            return response()->json([
-                'meta' => [
-                    'code' => 409,
-                    'status' => 'fail',
-                    'message' => $e->getMessage(),
-                ],
-            ], 409);
+            // Bisnis error dari service (duplicate external_id / sudah dijawab / dsb)
+            // → 409 Conflict
+            return ResponseFormatter::customError(
+                errorCode: 'QUESTIONNAIRE_INSTANCE_CONFLICT',
+                message: $e->getMessage(),
+                httpCode: 409,
+                data: null,
+                errors: null
+            );
 
         } catch (Throwable $e) {
-            // Semua error tak terduga → log + 500 (jangan expose message internal)
+            // Error tak terduga → log + 500
             LogHelper::logQuestionnaireChange(
                 questionnaireIdOrCode: null,
                 action: 'create_from_template_error',
@@ -83,13 +78,10 @@ class BrokerApiController extends Controller
                 'trace' => $e->getTraceAsString(),
             ]);
 
-            return response()->json([
-                'meta' => [
-                    'code' => 500,
-                    'status' => 'error',
-                    'message' => 'Terjadi kesalahan pada server',
-                ],
-            ], 500);
+            return ResponseFormatter::internalError(
+                'Terjadi kesalahan pada server',
+                ['exception' => $e->getMessage()]
+            );
         }
     }
 
