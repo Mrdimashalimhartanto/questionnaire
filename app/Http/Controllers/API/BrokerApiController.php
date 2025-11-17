@@ -23,10 +23,8 @@ use OpenApi\Annotations as OA;
 class BrokerApiController extends Controller
 {
 
-    public function brokerCreateTemplate(
-        BrokerCreateTemplateRequest $request,
-        QuestionnaireInstanceService $service
-    ) {
+    public function brokerCreateTemplate(BrokerCreateTemplateRequest $request, QuestionnaireInstanceService $service)
+    {
         try {
             // data sudah di-validate di FormRequest
             $payload = $request->validated();

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Helpers\ResponseFormatter;
 use App\Http\Controllers\Controller;
 use App\Models\Questionnaire;
 use App\Models\QuestionnaireInstance;
@@ -136,16 +137,17 @@ class QuestionnaireTemplateController extends Controller
                     $payload = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 }
             }
-            return response()->json([
-                'status' => 'success',
-                'message' => 'Successfully retrieved questionnaire template by code.',
-                'data' => $payload, // sekarang selalu STRING JSON
-            ], 200, [], JSON_UNESCAPED_SLASHES);
+            
+            // SUCCESS RESPONSE dengan ResponseFormatter
+            return ResponseFormatter::success(
+                data: $payload,
+                message: 'Successfully retrieved questionnaire template by code.',
+                code: 200,
+            );
         } catch (ModelNotFoundException) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Questionnaire template instance not found.',
-            ], 404);
+           return ResponseFormatter::notFound(
+            message: 'Questionnaire template instance not found.'
+        );
         }
     }
 
