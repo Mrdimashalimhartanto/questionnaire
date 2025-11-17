@@ -60,6 +60,7 @@ class BrokerCreateTemplateRequest extends FormRequest
         $this->merge([
             'external_id' => (string) (Arr::get($payload, 'external_id', $this->input('external_id')) ?? ''),
             'template_id' => (string) (Arr::get($payload, 'template_id', $this->input('template_id')) ?? ''),
+            // biarkan nullable, nanti di-controller ambil dari template kalau null
             'questionnaire_name' => $questionnaireName === '' ? null : $questionnaireName,
             'questionnaire_description' => $questionnaireDescription === '' ? null : $questionnaireDescription,
             'callback_url' => $callbackUrl === '' ? null : $callbackUrl,
@@ -106,8 +107,11 @@ class BrokerCreateTemplateRequest extends FormRequest
         return [
             'external_id' => ['bail', 'required', 'string'],
             'template_id' => ['bail', 'required', 'string', 'exists:questionnaires,questionnaire_id'],
-            'questionnaire_name' => ['bail', 'required', 'string', 'max:400'],
-            'questionnaire_description' => ['bail', 'required', 'string', 'max:400'],
+
+            // 🔥 sekarang optional (nullable), tidak wajib dikirim broker
+            'questionnaire_name' => ['bail', 'nullable', 'string', 'max:400'],
+            'questionnaire_description' => ['bail', 'nullable', 'string', 'max:400'],
+
             'callback_url' => ['bail', 'nullable', 'url'],
             'redirect_url' => ['bail', 'nullable', 'url'],
             'expired_in_days' => [
@@ -169,8 +173,6 @@ class BrokerCreateTemplateRequest extends FormRequest
             'redirect_url.url' => 'Redirect URL tidak valid.',
             'email_to.email' => 'Email tujuan tidak valid.',
             'contact_email.email' => 'Email penerima tidak valid.',
-            'questionnaire_name.required' => 'Questionnaire Name wajib diisi.',
-            'questionnaire_description.required' => 'Questionnaire Description wajib diisi.',
             'delivery_method.in' => 'Metode pengiriman tidak valid. Pilih email atau whatsapp.',
         ];
     }
