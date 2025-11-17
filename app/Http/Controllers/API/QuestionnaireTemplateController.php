@@ -6,6 +6,7 @@ use App\Helpers\ResponseFormatter;
 use App\Http\Controllers\Controller;
 use App\Models\Questionnaire;
 use App\Models\QuestionnaireInstance;
+use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -19,68 +20,76 @@ class QuestionnaireTemplateController extends Controller
      */
     public function index(Request $request)
     {
-        $q = QuestionnaireInstance::query();
+        try {
+            $q = QuestionnaireInstance::query();
 
-        if ($code = $request->query('template_id')) {
-            $q->where('template_id', $code);
-        }
-
-        // kolom yang diambil dari instances
-        $fields = ['id', 'template_id'];
-        if (Schema::hasColumn('questionnaire_instances', 'questionnaire_json')) {
-            $fields[] = 'questionnaire_json';
-        }
-        if (Schema::hasColumn('questionnaire_instances', 'questionnaire_id')) {
-            $fields[] = 'questionnaire_id';
-        }
-
-        $items = $q->latest('id')->get($fields);
-
-        $data = $items->map(function ($inst) {
-            $json = null;
-
-            if (Schema::hasColumn('questionnaire_instances', 'questionnaire_json') && !empty($inst->questionnaire_json)) {
-                $json = $inst->questionnaire_json;
-            } elseif (Schema::hasColumn('questionnaire_instances', 'questionnaire_id') && $inst->questionnaire_id) {
-                $tpl = Questionnaire::find($inst->questionnaire_id);
-                $json = $tpl?->questionnaire_json;
+            if ($code = $request->query('template_id')) {
+                $q->where('template_id', $code);
             }
 
-            // === Convert ke STRING JSON ===
-            $jsonString = '';
-            if ($json !== null) {
-                // normalize arrayable/object -> array
-                if ($json instanceof \Illuminate\Contracts\Support\Arrayable) {
-                    $json = $json->toArray();
-                } elseif (is_object($json) && method_exists($json, 'toArray')) {
-                    $json = $json->toArray();
-                }
-
-                if (is_array($json) || is_object($json)) {
-                    $jsonString = json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                } elseif (is_string($json)) {
-                    $trim = ltrim($json);
-                    // jika sudah string JSON ({ atau [) biarkan; jika bukan, jadikan JSON string
-                    $jsonString = ($trim !== '' && in_array($trim[0], ['{', '[']))
-                        ? $json
-                        : json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                } else {
-                    // tipe lain (int/bool/null) -> kosong saja biar aman
-                    $jsonString = '';
-                }
+            // kolom yang diambil dari instances
+            $fields = ['id', 'template_id'];
+            if (Schema::hasColumn('questionnaire_instances', 'questionnaire_json')) {
+                $fields[] = 'questionnaire_json';
+            }
+            if (Schema::hasColumn('questionnaire_instances', 'questionnaire_id')) {
+                $fields[] = 'questionnaire_id';
             }
 
-            return [
-                'id' => $inst->id,
-                'template_id' => $inst->template_id,
-                'questionnaire_json' => $jsonString, // selalu STRING JSON
-            ];
-        });
+            $items = $q->latest('id')->get($fields);
 
-        return response()->json([
-            'status' => 'success',
-            'data' => $data,
-        ], 200, [], JSON_UNESCAPED_SLASHES);
+            $data = $items->map(function ($inst) {
+                $json = null;
+
+                if (Schema::hasColumn('questionnaire_instances', 'questionnaire_json') && !empty($inst->questionnaire_json)) {
+                    $json = $inst->questionnaire_json;
+                } elseif (Schema::hasColumn('questionnaire_instances', 'questionnaire_id') && $inst->questionnaire_id) {
+                    $tpl = Questionnaire::find($inst->questionnaire_id);
+                    $json = $tpl?->questionnaire_json;
+                }
+
+                // === Convert ke STRING JSON ===
+                $jsonString = '';
+                if ($json !== null) {
+                    // normalize arrayable/object → array
+                    if ($json instanceof \Illuminate\Contracts\Support\Arrayable) {
+                        $json = $json->toArray();
+                    } elseif (is_object($json) && method_exists($json, 'toArray')) {
+                        $json = $json->toArray();
+                    }
+
+                    if (is_array($json) || is_object($json)) {
+                        $jsonString = json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    } elseif (is_string($json)) {
+                        $trim = ltrim($json);
+                        $jsonString = ($trim !== '' && in_array($trim[0], ['{', '[']))
+                            ? $json
+                            : json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    } else {
+                        $jsonString = '';
+                    }
+                }
+
+                return [
+                    'id' => $inst->id,
+                    'template_id' => $inst->template_id,
+                    'questionnaire_json' => $jsonString, // selalu STRING JSON
+                ];
+            });
+
+            // SUCCESS RESPONSE
+            return ResponseFormatter::success(
+                data: $data,
+                message: 'Questionnaire instances retrieved successfully'
+            );
+
+        } catch (Exception $e) {
+
+            return ResponseFormatter::internalError(
+                'Failed to retrieve questionnaire instances',
+                ['exception' => $e->getMessage()]
+            );
+        }
     }
 
 
@@ -137,7 +146,7 @@ class QuestionnaireTemplateController extends Controller
                     $payload = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 }
             }
-            
+
             // SUCCESS RESPONSE dengan ResponseFormatter
             return ResponseFormatter::success(
                 data: $payload,
@@ -145,9 +154,9 @@ class QuestionnaireTemplateController extends Controller
                 code: 200,
             );
         } catch (ModelNotFoundException) {
-           return ResponseFormatter::notFound(
-            message: 'Questionnaire template instance not found.'
-        );
+            return ResponseFormatter::notFound(
+                message: 'Questionnaire template instance not found.'
+            );
         }
     }
 
