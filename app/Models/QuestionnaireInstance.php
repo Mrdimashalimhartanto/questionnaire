@@ -11,9 +11,12 @@ class QuestionnaireInstance extends Model
 {
     use HasFactory;
 
+    public const STATUS_PENDING = 'pending';
     public const STATUS_ACTIVE = 'active';
     public const STATUS_EXPIRED = 'expired';
     public const STATUS_ANSWERED = 'answered';
+    public const STATUS_CANCELLED = 'cancelled';
+
     protected $fillable = [
         'qnr_id',
         'template_id',
@@ -47,6 +50,7 @@ class QuestionnaireInstance extends Model
     {
         parent::boot();
 
+        // generate qnr_id otomatis saat create
         static::creating(function ($instance) {
             $instance->qnr_id = self::generateQnrId();
         });
@@ -54,11 +58,6 @@ class QuestionnaireInstance extends Model
 
     protected static function booted()
     {
-        // generate qnr_id otomatis saat create
-        static::creating(function ($instance) {
-            $instance->qnr_id = self::generateQnrId();
-        });
-
         // auto-update expired saat record diambil
         static::retrieved(function ($instance) {
             try {
@@ -69,7 +68,6 @@ class QuestionnaireInstance extends Model
                 ]);
             }
         });
-
     }
 
     public static function generateQnrId(): string
@@ -115,20 +113,27 @@ class QuestionnaireInstance extends Model
     }
 
     // ✅ check expired status
-    public function isExpired()
+    public function isExpired(): bool
     {
         return $this->expired_at !== null && $this->expired_at->lte(now());
     }
 
-    // ✅ update expired otomatis
     /**
-     * Update status → expired jika sudah lewat expired_at
+     * Update status → expired jika sudah lewat expired_at,
+     * TAPI tidak menimpa jika sudah expired / cancelled.
      */
     public function checkAndExpire(): void
     {
-        if ($this->status !== 'expired' && $this->isExpired()) {
-            $this->status = 'expired';
-            $this->saveQuietly(); // update tanpa event besar2an
+        $rawStatus = $this->getRawOriginal('status');
+
+        // jangan ubah kalau sudah expired atau cancelled
+        if (\in_array($rawStatus, [self::STATUS_EXPIRED, self::STATUS_CANCELLED], true)) {
+            return;
+        }
+
+        if ($this->isExpired()) {
+            $this->forceFill(['status' => self::STATUS_EXPIRED])->saveQuietly();
+
             Log::info("QuestionnaireInstance auto-expired", [
                 'qnr_id' => $this->qnr_id,
                 'expired_at' => $this->expired_at,
@@ -137,22 +142,27 @@ class QuestionnaireInstance extends Model
     }
 
     /**
-     * Compute status dynamically:
-     * - answered   => user sudah jawab
-     * - expired    => belum dijawab dan expired_at < now
-     * - active     => belum dijawab dan belum expired
+     * Accessor status:
+     * - Kalau kolom 'status' di DB sudah ada (pending/answered/expired/cancelled/etc) → pakai itu.
+     * - Kalau kosong, hitung otomatis dari is_answered & expired_at.
      */
-    public function getStatusAttribute()
+    public function getStatusAttribute($value)
     {
+        // 1. Kalau DB sudah punya nilai eksplisit, hormati itu.
+        if ($value !== null && $value !== '') {
+            return $value;
+        }
+
+        // 2. Fallback: hitung otomatis
         if ($this->is_answered) {
-            return 'answered';
+            return self::STATUS_ANSWERED;
         }
 
         if ($this->expired_at instanceof Carbon && $this->expired_at->isPast()) {
-            return 'expired';
+            return self::STATUS_EXPIRED;
         }
 
-        return 'pending'; // default kalau masih aktif & belum dijawab
+        return self::STATUS_PENDING;
     }
 
     // ======================================================
@@ -160,30 +170,22 @@ class QuestionnaireInstance extends Model
     // ======================================================
 
     /**
-     * Status terhitung otomatis:
-     * - answered => user sudah isi
-     * - expired  => belum isi tapi sudah kadaluarsa
-     * - pending  => belum isi dan masih aktif
+     * Status terhitung otomatis, selalu dihitung ulang tapi tetap
+     * mempertimbangkan status raw dari DB sebagai prioritas.
      */
-
     public function getComputedStatusAttribute()
     {
-        if ($this->is_answered) {
-            return 'answered';
-        }
+        // Pakai accessor di atas tapi dengan raw value dari DB
+        $rawStatus = $this->getRawOriginal('status');
 
-        if ($this->expired_at instanceof Carbon && $this->expired_at->isPast()) {
-            return 'expired';
-        }
-
-        return 'pending'; // default kalau masih aktif & belum dijawab
+        return $this->getStatusAttribute($rawStatus);
     }
 
-    public function markAsAnswered()
+    public function markAsAnswered(): void
     {
         if (!$this->is_answered) {
             $this->is_answered = true;
-            $this->attributes['status'] = 'answered';
+            $this->attributes['status'] = self::STATUS_ANSWERED;
             $this->saveQuietly();
 
             Log::info("QuestionnaireInstance marked as answered", [
