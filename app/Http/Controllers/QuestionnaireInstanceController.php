@@ -993,7 +993,7 @@ class QuestionnaireInstanceController extends Controller
                 'status' => 'error',
                 'message' => 'Questionnaire not found.',
             ], 404);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return response()->json([
                 'status' => 'error',
                 'message' => $e->getMessage(),

@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\BrokerApiController;
 use App\Http\Controllers\API\BrokerController;
 use App\Http\Controllers\API\CallbackController;
+use App\Http\Controllers\API\CancelQuestionnaireController;
 use App\Http\Controllers\API\HealthCheckController;
 use App\Http\Controllers\API\KtpOcrGeminiController;
 use App\Http\Controllers\API\QuestionnaireAnswerController;
@@ -13,7 +14,7 @@ use App\Http\Controllers\API\QuestionnaireInstanceStatusController;
 use App\Http\Controllers\API\QuestionnaireTemplateController;
 use App\Http\Controllers\API\QuestionnaireNotificationController;
 use App\Http\Controllers\PDFGeneratorController;
-
+use App\Http\Controllers\QuestionnaireInstanceController;
 
 /*
 |--------------------------------------------------------------------------
@@ -83,7 +84,7 @@ Route::prefix('v1')->group(function () {
         });
 
         // Questionnaire Instance API
-        Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
+        Route::controller(CancelQuestionnaireController::class)->group(function (): void {
             Route::post('cancel-questionnaire/cancel/{qnr_id}', 'cancel');
             Route::get('status-questionnaire/status/{qnr_id}', 'getStatus');
         });
