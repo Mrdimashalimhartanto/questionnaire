@@ -85,7 +85,11 @@ Route::prefix('v1')->group(function () {
 
         // Questionnaire Instance API
         Route::controller(CancelQuestionnaireController::class)->group(function (): void {
-            Route::post('cancel-questionnaire/cancel/{qnr_id}', 'cancel');
+            Route::post('cancel-questionnaire/cancel/{qnr_id}', 'cancel')
+                ->name('api.cancel-questionnaire');
+        });
+        
+        Route::controller(QuestionnaireInstanceController::class)->group(function (): void {
             Route::get('status-questionnaire/status/{qnr_id}', 'getStatus');
         });
 

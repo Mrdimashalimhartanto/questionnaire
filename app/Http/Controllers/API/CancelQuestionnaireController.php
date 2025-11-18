@@ -17,13 +17,9 @@ class CancelQuestionnaireController extends Controller
         $this->service = $service;
     }
 
-    /**
-     * Cancel questionnaire by QNR ID.
-     */
     public function cancel(CancelQuestionnaireRequest $request, string $qnr_id)
     {
         try {
-            // Ambil alasan cancel dari FormRequest (misal dari field "cancel_reason")
             $cancelReason = $request->cancelReason();
 
             $result = $this->service->cancel($qnr_id, $cancelReason);
