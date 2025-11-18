@@ -270,6 +270,7 @@ class QuestionnaireInstanceResource extends Resource
                         'success' => 'answered',
                         'warning' => 'pending',
                         'danger' => 'expired',
+                        'orange' => 'cancelled',
                     ])
                     ->sortable()
                     ->searchable(),
