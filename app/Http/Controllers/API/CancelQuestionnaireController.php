@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\CancelQuestionnaireRequest;
 use App\Services\Questionnaire\QuestionnaireCancellationService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 
 class CancelQuestionnaireController extends Controller
 {
@@ -18,50 +20,52 @@ class CancelQuestionnaireController extends Controller
     }
 
     /**
-     * Cancel questionnaire by QNR ID (broker only).
+     * Cancel questionnaire by QNR ID (BROKER).
      */
-    public function cancel(CancelQuestionnaireRequest $request, string $qnr_id)
+    public function cancel(Request $request, string $qnr_id): JsonResponse
     {
-        // Log request awal biar gampang trace di log
-        Log::info('Cancel questionnaire request received', [
+        // Log awal buat pastikan route ini KE-TRIGGER
+        Log::info('HIT CancelQuestionnaireController@cancel', [
             'qnr_id' => $qnr_id,
             'payload' => $request->all(),
         ]);
 
+        // =========================
+        // 1) VALIDASI MANUAL
+        // =========================
+        $validator = Validator::make($request->all(), [
+            'cancel_reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Validation error.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $cancelReason = $validator->validated()['cancel_reason'];
+
         try {
-            // Ambil data yang sudah divalidasi dari FormRequest
-            $validated = $request->validated();
-            $cancelReason = $validated['cancel_reason'] ?? $request->input('cancel_reason');
-
-            // Guard tambahan (jaga-jaga kalau rule di FormRequest berubah)
-            if (!is_string($cancelReason) || trim($cancelReason) === '') {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Cancel reason is required.',
-                    'errors' => [
-                        'cancel_reason' => ['Cancel reason is required.'],
-                    ],
-                ], 422);
-            }
-
-            // Panggil service untuk proses bisnis cancel
+            // =========================
+            // 2) PANGGIL SERVICE
+            // =========================
             $result = $this->service->cancel($qnr_id, $cancelReason);
 
-            // Normalisasi status dari service (kalau service balikin bool)
-            // Asumsi awal dari code lo: kalau "answered" → sudah dijawab
-            // selain itu dianggap "cancelled".
+            // Normalisasi bentuk status dari service
             if ($result === true) {
                 $result = 'cancelled';
-            } elseif ($result === false) {
+            } elseif ($result === false || $result === null || $result === '') {
                 $result = 'failed';
-            } elseif (!is_string($result) || $result === '') {
-                $result = 'cancelled';
             }
 
-            // Susun message sesuai status
+            // =========================
+            // 3) SUSUN PESAN
+            // =========================
             $message = match ($result) {
                 'answered' => 'Questionnaire already answered. Cancel reason updated.',
-                'cancelled' => 'Questionnaire cancelled successfully.',
+                'cancelled', 'canceled' => 'Questionnaire cancelled successfully.',
                 default => 'Questionnaire cancellation processed.',
             };
 
