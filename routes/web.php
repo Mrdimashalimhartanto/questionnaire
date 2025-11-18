@@ -73,13 +73,23 @@ Route::get('pdf/preview/{qnr_id}', function ($qnr_id) {
 
 // Route web kendala jaringan
 Route::get('/health', fn() => response()->json(['ok' => true]));
+
 Route::middleware(['auth'])->group(function () {
-    Route::get('admin/callback-logs', [CallbackController::class, 'index'])->name('callback.index');
-    Route::get('admin/callback-logs/{id}', [CallbackController::class, 'show'])->name('callback.show');
-    Route::post('admin/callback-logs/clear', [CallbackController::class, 'clear'])->name('callback.clear');
+    Route::get('admin/callback-logs', [CallbackController::class, 'index'])
+        ->name('callback.index');
+
+    // GANTI nama route ini, jangan lagi 'callback.show'
+    Route::get('admin/callback-logs/{id}', [CallbackController::class, 'show'])
+        ->name('callback.admin.show');
+
+    Route::post('admin/callback-logs/clear', [CallbackController::class, 'clear'])
+        ->name('callback.clear');
 });
 
+Route::get('/callback/view', [CallbackController::class, 'show'])
+    ->name('callback.view');
 
+// Biarkan yang publik ini pakai nama 'callback.show'
+Route::get('/callback/show/{external_id}', [CallbackController::class, 'show'])
+    ->name('callback.show');
 
-Route::get('/callback/view', [CallbackController::class, 'show'])->name('callback.view');
-Route::get('/callback/show/{external_id}', [CallbackController::class, 'show'])->name('callback.show');
