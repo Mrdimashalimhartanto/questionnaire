@@ -285,6 +285,7 @@ class QuestionnaireInstanceResource extends Resource
                     'pending' => 'Pending',
                     'answered' => 'Answered',
                     'expired' => 'Expired',
+                    'cancelled' => 'Cancelled',
                 ]),
                 TernaryFilter::make('is_answered')->label('Answered'),
             ])
