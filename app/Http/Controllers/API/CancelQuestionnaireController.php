@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CancelQuestionnaireRequest;
 use App\Services\Questionnaire\QuestionnaireCancellationService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class CancelQuestionnaireController extends Controller
 {
@@ -17,17 +17,27 @@ class CancelQuestionnaireController extends Controller
         $this->service = $service;
     }
 
+    /**
+     * Cancel questionnaire by QNR ID.
+     */
     public function cancel(CancelQuestionnaireRequest $request, string $qnr_id)
     {
         try {
-            // pakai method cancelReason() dari FormRequest
-            $result = $this->service->cancel($qnr_id, $request->cancelReason());
+            // Ambil alasan cancel dari FormRequest (misal dari field "cancel_reason")
+            $cancelReason = $request->cancelReason();
+
+            $result = $this->service->cancel($qnr_id, $cancelReason);
 
             return response()->json([
                 'status' => 'success',
                 'message' => $result === 'answered'
                     ? 'Questionnaire already answered. Cancel reason updated.'
                     : 'Questionnaire cancelled successfully.',
+                'data' => [
+                    'qnr_id' => $qnr_id,
+                    'cancel_reason' => $cancelReason,
+                    'status' => $result,
+                ],
             ], 200);
 
         } catch (ModelNotFoundException $e) {
@@ -37,12 +47,14 @@ class CancelQuestionnaireController extends Controller
             ], 404);
 
         } catch (\Throwable $e) {
-            // optional: log error
-            // Log::error('Cancel questionnaire error', ['qnr_id' => $qnr_id, 'error' => $e->getMessage()]);
+            Log::error('Cancel questionnaire error', [
+                'qnr_id' => $qnr_id,
+                'error' => $e->getMessage(),
+            ]);
 
             return response()->json([
                 'status' => 'error',
-                'message' => 'Internal server error: ' . $e->getMessage(),
+                'message' => 'Internal server error.',
             ], 500);
         }
     }
