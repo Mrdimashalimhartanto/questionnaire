@@ -80,7 +80,7 @@ Route::prefix('v1')->group(function () {
         Route::controller(BrokerApiController::class)->group(function (): void {
             Route::post('questionnaire/create', 'brokerCreateTemplate');
             Route::get('broker/questionnaire-broker', 'listQuestionnaireByBroker');
-            Route::get('broker/list', 'listbroker');
+            
         });
 
         // Questionnaire Instance API
@@ -92,6 +92,9 @@ Route::prefix('v1')->group(function () {
         // Questionnaire Answer API
         Route::get('questionnaire-answer/search/{qnr_id}', [QuestionnaireAnswerController::class, 'getByQnrId']);
     });
+
+    // List Brokers
+    Route::get('broker/list', 'listbroker');
 
     // --------------------------------------------------
     // ADMIN — Internal Basic Auth
