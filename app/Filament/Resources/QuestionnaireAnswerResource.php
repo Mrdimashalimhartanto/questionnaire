@@ -41,11 +41,12 @@ class QuestionnaireAnswerResource extends Resource
             ->columns([
                 TextColumn::make('qnr_id')->label('QNR ID'),
                 TextColumn::make('questionnaire_id'),
-                TextColumn::make('answers_json')
-                    ->label('Answers')
-                    ->html()
-                    ->formatStateUsing(fn($state) => "<pre class='whitespace-pre-wrap'>" . e(json_encode(json_decode($state, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) . "</pre>")
-                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('answers_json')->label('Answers Json')->sortable()->searchable(),
+                // TextColumn::make('answers_json')
+                //     ->label('Answers')
+                //     ->html()
+                //     ->formatStateUsing(fn($state) => "<pre class='whitespace-pre-wrap'>" . e(json_encode(json_decode($state, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) . "</pre>")
+                //     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 //
