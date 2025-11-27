@@ -73,7 +73,7 @@ Route::prefix('v1')->group(function () {
     // --------------------------------------------------
     Route::middleware(['broker.basic'])->group(function (): void {
 
-        // Health (protected)
+        // Health (protected) untuk broker
         Route::get('health/broker', [HealthCheckController::class, 'broker']);
 
         // Broker API
