@@ -1,3 +1,10 @@
+# [1.3.0-dev.3](https://github.com/samidhalim/backend-facinsurance/compare/v1.3.0-dev.2...v1.3.0-dev.3) (2025-11-27)
+
+
+### Bug Fixes
+
+* hapus file KtpOCRController.php karena tidak terpakai ([834a1b3](https://github.com/samidhalim/backend-facinsurance/commit/834a1b398dfd0774c0b9b5590d1e5db74b01df1b))
+
 # [1.3.0-dev.2](https://github.com/samidhalim/backend-facinsurance/compare/v1.3.0-dev.1...v1.3.0-dev.2) (2025-11-27)
 
 
