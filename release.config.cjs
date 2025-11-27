@@ -1,12 +1,11 @@
 // release.config.cjs
 module.exports = {
-    // URL repo di GitHub (ganti kalau beda)
     repositoryUrl: "https://github.com/samidhalim/backend-facinsurance.git",
 
-    // Branch yang boleh rilis
+    // branch yang boleh rilis
     branches: ["main", "dev"],
 
-    // Format tag versi
+    // format tag
     tagFormat: "v${version}",
 
     plugins: [
@@ -26,7 +25,7 @@ module.exports = {
                     "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}",
             },
         ],
-        // Plugin yang bikin GitHub Release + attach changelog
+        // 👉 ini yang membuat GitHub Release
         [
             "@semantic-release/github",
             {
