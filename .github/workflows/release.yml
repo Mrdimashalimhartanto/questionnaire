@@ -4,8 +4,8 @@ on:
   push:
     branches:
       - dev
+      - main
 
-# IZIN untuk GITHUB_TOKEN bawaan (harus ada supaya bisa push tag & release)
 permissions:
   contents: write
   issues: write
@@ -25,13 +25,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22.14.0'
 
       - name: Install Dependencies
-        run: npm install
+        run: npm ci
 
       - name: Release
         env:
-          # pakai token bawaan GitHub, bukan SEMANTIC_RELEASE_TOKEN lagi
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx semantic-release --debug
