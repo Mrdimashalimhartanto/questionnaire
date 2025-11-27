@@ -138,7 +138,7 @@ class ResponseFormatter
             data: null,
             message: $message,
             code: 500,
-            errorCode: 'INTERNAL_ERROR',
+            errorCode: 'INTERNAL_ERROR', // penanda kalo ini error server bukan client
             errors: $details
         );
     }
