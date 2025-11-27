@@ -1,3 +1,10 @@
+# [1.3.0-dev.5](https://github.com/samidhalim/backend-facinsurance/compare/v1.3.0-dev.4...v1.3.0-dev.5) (2025-11-27)
+
+
+### Bug Fixes
+
+* update tambah comment route api broker list ([c096340](https://github.com/samidhalim/backend-facinsurance/commit/c0963409cc1eea8c35ebffdaaa7b91c510660745))
+
 # [1.3.0-dev.4](https://github.com/samidhalim/backend-facinsurance/compare/v1.3.0-dev.3...v1.3.0-dev.4) (2025-11-27)
 
 
