@@ -1,3 +1,15 @@
+# [1.3.0-dev.1](https://github.com/samidhalim/backend-facinsurance/compare/v1.2.0...v1.3.0-dev.1) (2025-11-27)
+
+
+### Bug Fixes
+
+* fixing penambahan comment di bagian ResponseFormatter ([91cbb57](https://github.com/samidhalim/backend-facinsurance/commit/91cbb5729c52823969c8d9ceb6b22dd1fe139a86))
+
+
+### Features
+
+* tambah route health check di questionnaire ([251c1fb](https://github.com/samidhalim/backend-facinsurance/commit/251c1fb06e1247852190e18df80d6ef078abe6a2))
+
 # [1.2.0](https://github.com/samidhalim/backend-facinsurance/compare/v1.1.0...v1.2.0) (2025-11-27)
 
 
