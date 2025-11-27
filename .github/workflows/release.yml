@@ -3,7 +3,13 @@ name: Semantic Release
 on:
   push:
     branches:
-      - dev   # branch tempat lu develop
+      - dev
+
+# IZIN untuk GITHUB_TOKEN bawaan (harus ada supaya bisa push tag & release)
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
 
 jobs:
   release:
@@ -12,12 +18,12 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: 20
 
@@ -26,5 +32,6 @@ jobs:
 
       - name: Release
         env:
-          GITHUB_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          # pakai token bawaan GitHub, bukan SEMANTIC_RELEASE_TOKEN lagi
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx semantic-release --debug
