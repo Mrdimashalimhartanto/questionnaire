@@ -1,3 +1,10 @@
+# [1.3.0-dev.2](https://github.com/samidhalim/backend-facinsurance/compare/v1.3.0-dev.1...v1.3.0-dev.2) (2025-11-27)
+
+
+### Bug Fixes
+
+* update penambahan branch main di release.yml ([51b6824](https://github.com/samidhalim/backend-facinsurance/commit/51b6824856b543b488077354733182d9dc683568))
+
 # [1.3.0-dev.1](https://github.com/samidhalim/backend-facinsurance/compare/v1.2.0...v1.3.0-dev.1) (2025-11-27)
 
 
