@@ -34,6 +34,10 @@
   "directories": {
     "test": "tests"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/samidhalim/backend-facinsurance.git"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC"

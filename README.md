@@ -7,6 +7,24 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+# Backend FACInsurance – Questionnaire System
+
+[![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/samidhalim/backend-facinsurance?sort=semver)](https://github.com/samidhalim/backend-facinsurance/releases/latest)
+![Version](./.github/badges/version.svg)
+[![semantic-release](https://img.shields.io/badge/semantic--release-enabled-brightgreen?logo=semantic-release)](https://github.com/semantic-release/semantic-release)
+
+
+Backend Laravel untuk sistem questionnaire FACInsurance:
+- Template builder (QTC)
+- Questionnaire instance generator (QNR)
+- Broker API (registration, login, send questionnaire)
+- Callback handler
+- PDF Generator (DOMPDF)
+- Logging system (template, QNR, broker logs)
+- Job queue for PDF
+- OCR KTP (optional module)
+- Semantic Release Auto Versioning
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
@@ -64,3 +82,5 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+
