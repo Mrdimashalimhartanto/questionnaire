@@ -3,7 +3,11 @@ module.exports = {
   repositoryUrl: 'https://github.com/samidhalim/backend-facinsurance.git',
 
   // branch yang boleh rilis (ini contoh)
-  branches: ['dev'], // sementara dev dulu biar simple
+  branches: [{
+    name: 'dev',
+    channel: "dev",
+    prerelease: 'dev',
+  }], // sementara dev dulu biar simple
 
   tagFormat: 'v${version}',
 
