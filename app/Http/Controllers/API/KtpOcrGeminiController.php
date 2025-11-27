@@ -116,7 +116,7 @@ class KtpOcrGeminiController extends Controller
             // ✅ 6. SUCCESS (format sama kayak health endpoint)
             return ResponseFormatter::success(
                 data: $normalized,
-                message: 'OCR KTP berhasil diproses dengan Gemini.'
+                message: 'OCR KTP berhasil diproses'
             );
 
         } catch (\Throwable $e) {
