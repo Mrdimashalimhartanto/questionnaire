@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/samidhalim/backend-facinsurance/compare/v1.0.0...v1.1.0) (2025-11-27)
+
+
+### Features
+
+* initial semantic release version ([4c2042e](https://github.com/samidhalim/backend-facinsurance/commit/4c2042eab7060d41849929d5e80106ca443f34d1))
+
 # 1.0.0 (2025-11-27)
 
 
