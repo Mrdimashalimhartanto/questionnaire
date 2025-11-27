@@ -93,7 +93,7 @@ Route::prefix('v1')->group(function () {
         Route::get('questionnaire-answer/search/{qnr_id}', [QuestionnaireAnswerController::class, 'getByQnrId']);
     });
 
-    // List Brokers
+    // List Brokers questionnaire untuk list berapa banyak broker
     Route::get('broker/list', [BrokerApiController::class, 'listbroker']);
 
     // --------------------------------------------------
