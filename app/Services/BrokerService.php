@@ -53,7 +53,7 @@ class BrokerService
                 // (opsional) assign role "Broker"
                 if (method_exists($broker, 'assignRole')) {
                     try {
-                        $broker->assignRole('Broker');
+                        $broker->assignRole('broker');
                     } catch (\Throwable $e) {
                         // ignore—jangan gagalkan pendaftaran hanya karena role gagal
                     }

@@ -4,23 +4,18 @@ namespace App\Filament\Broker\Pages\Auth;
 
 use App\Models\Broker;
 use Filament\Facades\Filament;
-use Filament\Forms\Form;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Form;
 use Filament\Pages\Auth\Register as BaseRegister;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
+use Spatie\Permission\Models\Role;
 
 class BrokerRegisterPage extends BaseRegister
 {
-    // Pakai blade kustom ini:
     protected static string $view = 'filament.broker.pages.auth.register';
-
-    protected function getModel(): string
-    {
-        return Broker::class;
-    }
 
     public function form(Form $form): Form
     {
@@ -32,7 +27,7 @@ class BrokerRegisterPage extends BaseRegister
 
             TextInput::make('email')
                 ->email()
-                ->unique(Broker::class, 'email') // cek di tabel brokers
+                ->unique(Broker::class, 'email')
                 ->required(),
 
             TextInput::make('password')
@@ -40,29 +35,39 @@ class BrokerRegisterPage extends BaseRegister
                 ->rule(Password::min(8))
                 ->required(),
 
-            TextInput::make('password_confirmation')
+            TextInput::make('passwordConfirmation')
+                ->label('Confirm Password')
                 ->password()
                 ->same('password')
-                ->required(),
+                ->required()
+                ->dehydrated(false),
         ])->statePath('data');
     }
 
-    protected function mutateFormDataBeforeCreate(array $data): array
+    protected function mutateFormDataBeforeRegister(array $data): array
     {
         $data['password'] = Hash::make($data['password']);
         $data['api_key'] = Str::random(32);
         $data['secret_key'] = Str::random(64);
+
+        unset($data['passwordConfirmation']);
+
         return $data;
     }
 
-    protected function afterCreate($record)
+    protected function handleRegistration(array $data): Model
     {
-        Auth::guard('broker')->login($record);
+        /** @var Broker $broker */
+        $broker = Broker::create($data);
+
+        $role = Role::firstOrCreate(['name' => 'broker', 'guard_name' => 'broker']);
+        $broker->assignRole($role);
+
+        return $broker;
     }
 
     protected function getRedirectUrl(): string
     {
-        // Redirect ke home panel broker
         return Filament::getPanel('broker')->getUrl();
     }
 }

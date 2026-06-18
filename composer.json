@@ -13,6 +13,7 @@
         "php": "^8.2",
         "barryvdh/laravel-dompdf": "^3.1",
         "bezhansalleh/filament-shield": "^3.3",
+        "cms-multi/filament-clear-cache": "^2.1",
         "darkaonline/l5-swagger": "^9.0",
         "devonab/filament-easy-footer": "^1.1",
         "dotswan/filament-laravel-pulse": "^1.1",

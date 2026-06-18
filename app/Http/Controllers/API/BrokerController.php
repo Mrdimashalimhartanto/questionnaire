@@ -133,7 +133,7 @@ class BrokerController extends Controller
             }
 
             // (opsional) cepat-fail sebelum transaksi
-            if (Broker::where('email', $email)->exists()) {
+            if (Broker::where('email', '=', $email, 'and')->exists()) {
                 return ResponseFormatter::validationError(
                     errors: ['email' => ['Email sudah terdaftar.']],
                     message: 'Validasi gagal'
@@ -158,7 +158,7 @@ class BrokerController extends Controller
 
                 if (method_exists($broker, 'assignRole')) {
                     try {
-                        $broker->assignRole('Broker');
+                        $broker->assignRole('broker');
                     } catch (Throwable $e) {
                         Log::warning('ASSIGN_ROLE_BROKER_FAILED', [
                             'broker_id' => $brokerId,
@@ -344,7 +344,7 @@ class BrokerController extends Controller
     {
         do {
             $token = bin2hex(random_bytes((int) ($length / 2)));
-        } while (Broker::where($column, $token)->exists());
+        } while (Broker::where($column, '=', $token, 'and')->exists());
 
         return $token;
     }

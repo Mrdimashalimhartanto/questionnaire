@@ -3,9 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
+use Illuminate\Support\Facades\Hash;
 
 class SuperAdminSeeder extends Seeder
 {
@@ -14,22 +14,23 @@ class SuperAdminSeeder extends Seeder
         $superAdminEmails = [
             'lisawidiyanti@testing.com',
             'yolandasafitri@example.com',
+            'dimas@testing.com',
         ];
 
-        $role = Role::firstOrCreate(['name' => 'super_admin']);
-        $permission = Permission::firstOrCreate(['name' => 'access_filament']);
-        $role->givePermissionTo($permission);
+        $role = FilamentShield::createRole();
 
         foreach ($superAdminEmails as $email) {
             $user = User::firstOrCreate(
                 ['email' => $email],
                 [
                     'name' => 'Super Admin',
-                    'password' => bcrypt('password123'), // ubah sesuai kebutuhan
+                    'password' => Hash::make('password123'),
                 ]
             );
 
-            $user->assignRole($role);
+            if (! $user->hasRole($role)) {
+                $user->assignRole($role);
+            }
         }
     }
 }

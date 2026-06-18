@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use CmsMulti\FilamentClearCache\FilamentClearCachePlugin;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Browsershot\Browsershot;
@@ -10,6 +11,8 @@ use Spatie\Health\Checks\Checks\DebugModeCheck;
 use Spatie\Health\Checks\Checks\EnvironmentCheck;
 use Spatie\Health\Checks\Checks\OptimizedAppCheck;
 use Spatie\Health\Facades\Health;
+use CmsMulti\FilamentClearCache\Facades\FilamentClearCache;
+
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -35,5 +38,7 @@ class AppServiceProvider extends ServiceProvider
             DebugModeCheck::new(),
             EnvironmentCheck::new(),
         ]);
+
+        FilamentClearCache::addCommand('page-cache:clear');
     }
 }

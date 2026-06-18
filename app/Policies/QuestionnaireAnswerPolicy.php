@@ -2,115 +2,107 @@
 
 namespace App\Policies;
 
-use App\Models\Broker;
+use App\Models\User;
 use App\Models\QuestionnaireAnswer;
 use Illuminate\Auth\Access\HandlesAuthorization;
-use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
 
 class QuestionnaireAnswerPolicy
 {
     use HandlesAuthorization;
 
-    /** Menu & index (tidak ada $model di sini!) */
-    public function viewAny(AuthorizableContract $user): bool
+    /**
+     * Determine whether the user can view any models.
+     */
+    public function viewAny(User $user): bool
     {
-        // Broker: tampilkan
-        if ($user instanceof Broker) {
-            return true;
-        }
-
-        // Test Command ambil data
-
-        // Admin (guard web) tetap pakai permission
         return $user->can('view_any_questionnaire::answer');
     }
 
-    /** Lihat satu record */
-    public function view(AuthorizableContract $user, QuestionnaireAnswer $model): bool
+    /**
+     * Determine whether the user can view the model.
+     */
+    public function view(User $user, QuestionnaireAnswer $questionnaireAnswer): bool
     {
-        if ($user instanceof Broker) {
-            // cek via relasi instance (answers tidak punya broker_id)
-            return (int) optional($model->instance)->broker_id === (int) $user->id;
-        }
-
         return $user->can('view_questionnaire::answer');
     }
 
-    /** Create */
-    public function create(AuthorizableContract $user): bool
+    /**
+     * Determine whether the user can create models.
+     */
+    public function create(User $user): bool
     {
-        if ($user instanceof Broker) {
-            return true;
-        }
-
         return $user->can('create_questionnaire::answer');
     }
 
-    /** Update */
-    public function update(AuthorizableContract $user, QuestionnaireAnswer $model): bool
+    /**
+     * Determine whether the user can update the model.
+     */
+    public function update(User $user, QuestionnaireAnswer $questionnaireAnswer): bool
     {
-        if ($user instanceof Broker) {
-            return (int) optional($model->instance)->broker_id === (int) $user->id;
-        }
-
         return $user->can('update_questionnaire::answer');
     }
 
-    /** Delete */
-    public function delete(AuthorizableContract $user, QuestionnaireAnswer $model): bool
+    /**
+     * Determine whether the user can delete the model.
+     */
+    public function delete(User $user, QuestionnaireAnswer $questionnaireAnswer): bool
     {
-        if ($user instanceof Broker) {
-            // amankan: biasanya tidak diizinkan
-            return false;
-        }
-
         return $user->can('delete_questionnaire::answer');
     }
 
-    /** Bulk delete */
-    public function deleteAny(AuthorizableContract $user): bool
+    /**
+     * Determine whether the user can bulk delete.
+     */
+    public function deleteAny(User $user): bool
     {
-        if ($user instanceof Broker) {
-            return false;
-        }
-
         return $user->can('delete_any_questionnaire::answer');
     }
 
-    public function forceDelete(AuthorizableContract $user, QuestionnaireAnswer $model): bool
+    /**
+     * Determine whether the user can permanently delete.
+     */
+    public function forceDelete(User $user, QuestionnaireAnswer $questionnaireAnswer): bool
     {
-        return false;
-    }
-    public function forceDeleteAny(AuthorizableContract $user): bool
-    {
-        return false;
-    }
-    public function restore(AuthorizableContract $user, QuestionnaireAnswer $model): bool
-    {
-        return false;
-    }
-    public function restoreAny(AuthorizableContract $user): bool
-    {
-        return false;
+        return $user->can('force_delete_questionnaire::answer');
     }
 
-    /** Replicate */
-    public function replicate(AuthorizableContract $user, QuestionnaireAnswer $model): bool
+    /**
+     * Determine whether the user can permanently bulk delete.
+     */
+    public function forceDeleteAny(User $user): bool
     {
-        if ($user instanceof Broker) {
-            return (int) optional($model->instance)->broker_id === (int) $user->id;
-        }
+        return $user->can('force_delete_any_questionnaire::answer');
+    }
 
+    /**
+     * Determine whether the user can restore.
+     */
+    public function restore(User $user, QuestionnaireAnswer $questionnaireAnswer): bool
+    {
+        return $user->can('restore_questionnaire::answer');
+    }
+
+    /**
+     * Determine whether the user can bulk restore.
+     */
+    public function restoreAny(User $user): bool
+    {
+        return $user->can('restore_any_questionnaire::answer');
+    }
+
+    /**
+     * Determine whether the user can replicate.
+     */
+    public function replicate(User $user, QuestionnaireAnswer $questionnaireAnswer): bool
+    {
         return $user->can('replicate_questionnaire::answer');
     }
 
-    /** Reorder (biasanya tidak untuk broker) */
-    public function reorder(AuthorizableContract $user): bool
+    /**
+     * Determine whether the user can reorder.
+     */
+    public function reorder(User $user): bool
     {
-        if ($user instanceof Broker) {
-            return false;
-        }
-
         return $user->can('reorder_questionnaire::answer');
     }
 }

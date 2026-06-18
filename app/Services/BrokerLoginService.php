@@ -28,7 +28,7 @@ class BrokerLoginService
 
       // assign role Broker (Spatie)
       if (method_exists($user, 'assignRole')) {
-        $user->assignRole('Broker');
+        $user->assignRole('broker');
       }
     }
 

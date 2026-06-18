@@ -2,8 +2,8 @@
 
 namespace App\Providers\Filament;
 
-use App\Http\Middleware\OnlySuperAdmin;
-use Awcodes\FilamentStickyHeader\StickyHeaderPlugin;
+use App\Filament\Pages\Auth\AdminRegisterPage;
+use CmsMulti\FilamentClearCache\FilamentClearCachePlugin;
 use Devonab\FilamentEasyFooter\EasyFooterPlugin;
 use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -45,7 +45,7 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->profile(isSimple: false)
             ->font('Poppins', provider: GoogleFontProvider::class)
-            ->registration()
+            ->registration(AdminRegisterPage::class)
             ->colors([
                 'primary' => Color::hex("#0C8160"),
             ])
@@ -73,7 +73,6 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
-                OnlySuperAdmin::class,
             ])
             ->navigationGroups([
                 NavigationGroup::make()
@@ -93,6 +92,7 @@ class AdminPanelProvider extends PanelProvider
                 FilamentOopsPlugin::make()
                     ->addEnvironment('local', 'Development', '#008000'),
                 FilamentSpatieLaravelHealthPlugin::make()->usingPage(HealthCheckResults::class),
+                FilamentClearCachePlugin::make(),
 
                 // Testing
 

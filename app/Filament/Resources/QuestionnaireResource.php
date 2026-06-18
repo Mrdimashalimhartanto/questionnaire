@@ -28,6 +28,8 @@ use Filament\Forms\Components\FileUpload;
 use Illuminate\View\View;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Illuminate\Support\Str;
+use CmsMulti\FilamentClearCache\Facades\FilamentClearCache;
+use Filament\Facades\Filament;
 
 class QuestionnaireResource extends Resource
 {
@@ -97,8 +99,7 @@ class QuestionnaireResource extends Resource
                                                 ->placeholder('Simple text answer')
                                                 ->visible(fn($get) => $get('question_type') == 1)
                                                 ->rules(fn($get) => $get('question_type') == 1 ? ['string', 'max:255'] : ['nullable'])
-                                                ->disabled()
-                                            ,
+                                                ->disabled(),
 
                                             // **Format Date**
                                             DatePicker::make('format_date')
@@ -106,8 +107,7 @@ class QuestionnaireResource extends Resource
                                                 ->placeholder('yyyy-MM-dd')
                                                 ->visible(fn($get) => $get('question_type') == 2)
                                                 ->rules(fn($get) => $get('question_type') == 2 ? ['date'] : ['nullable'])
-                                                ->disabled()
-                                            ,
+                                                ->disabled(),
 
                                             // **Single Choice**
                                             Repeater::make('single_choice_options')
@@ -235,7 +235,7 @@ class QuestionnaireResource extends Resource
                                                 ->label('Questionnaire')
                                                 ->options(function (Get $get) {
                                                     // $options = Questionnaire::all()->pluck('questionnaire_name', 'questionnaire_id');
-                                        
+
                                                     $options = Questionnaire::all()->pluck('questionnaire_name', 'questionnaire_id');
 
                                                     $selectedId = $get('questionnaire_id');
@@ -364,9 +364,7 @@ class QuestionnaireResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-
-        ];
+        return [];
     }
 
     public static function getPages(): array
@@ -377,4 +375,9 @@ class QuestionnaireResource extends Resource
             'edit' => Pages\EditQuestionnaire::route('/{record}/edit'),
         ];
     }
+
+    // public function boot()
+    // {
+    //     FilamentClearCache::addCommand('page-cache:clear');
+    // }
 }

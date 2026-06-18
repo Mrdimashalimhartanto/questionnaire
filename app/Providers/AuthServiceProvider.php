@@ -29,14 +29,7 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-
-        Gate::before(function ($user, $ability) {
-            // sesuaikan nama role & guard kamu
-            if (method_exists($user, 'hasRole') && $user->hasRole('super admin')) {
-                return true; // super admin bebas
-            }
-            return null;
-        });
+        //
     }
 
     protected $policies = [
