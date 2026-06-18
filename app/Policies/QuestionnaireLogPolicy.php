@@ -2,12 +2,14 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\QuestionnaireLog;
+use App\Models\User;
+use App\Policies\Concerns\AuthorizesFilamentAccess;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class QuestionnaireLogPolicy
 {
+    use AuthorizesFilamentAccess;
     use HandlesAuthorization;
 
     /**

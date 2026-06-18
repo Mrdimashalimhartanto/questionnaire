@@ -2,12 +2,14 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\BrokerQuestionnaire;
+use App\Models\User;
+use App\Policies\Concerns\AuthorizesFilamentAccess;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class BrokerQuestionnairePolicy
 {
+    use AuthorizesFilamentAccess;
     use HandlesAuthorization;
 
     /**

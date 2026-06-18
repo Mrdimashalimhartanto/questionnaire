@@ -2,12 +2,14 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\QuestionnaireAnswer;
+use App\Models\User;
+use App\Policies\Concerns\AuthorizesFilamentAccess;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class QuestionnaireAnswerPolicy
 {
+    use AuthorizesFilamentAccess;
     use HandlesAuthorization;
 
     /**

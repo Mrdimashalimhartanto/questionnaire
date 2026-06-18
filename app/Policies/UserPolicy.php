@@ -3,11 +3,12 @@
 namespace App\Policies;
 
 use App\Models\User;
-
+use App\Policies\Concerns\AuthorizesFilamentAccess;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class UserPolicy
 {
+    use AuthorizesFilamentAccess;
     use HandlesAuthorization;
 
     /**

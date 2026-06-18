@@ -2,12 +2,14 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\Broker;
+use App\Models\User;
+use App\Policies\Concerns\AuthorizesFilamentAccess;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class BrokerPolicy
 {
+    use AuthorizesFilamentAccess;
     use HandlesAuthorization;
 
     /**
