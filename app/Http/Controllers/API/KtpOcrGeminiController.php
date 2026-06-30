@@ -65,9 +65,7 @@ class KtpOcrGeminiController extends Controller
             $alamat = GeminiOcrService::cleanText(data_get($rawData, 'alamat'));
             $rt = GeminiOcrService::fixDigits(data_get($rawData, 'rt'));
             $rw = GeminiOcrService::fixDigits(data_get($rawData, 'rw'));
-
             [$rt, $rw] = GeminiOcrService::parseRtRw($rt, $rw, $alamat);
-
             $kelurahan = GeminiOcrService::upperOrNull(data_get($rawData, 'kelurahan'));
             $kecamatan = GeminiOcrService::upperOrNull(data_get($rawData, 'kecamatan'));
             $agama = GeminiOcrService::upperOrNull(data_get($rawData, 'agama'));
